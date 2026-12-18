@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9cfe2"/><stop offset="1" stop-color="#e8f0f7"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#lucht)"/>
+  <g stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".8">
+    <path d="M52 150l-12 34M352 140l-12 34M40 250l-12 34M372 244l-12 34M330 60l-8 22"/>
+  </g>
+  <!-- de regenbak -->
+  <path d="M84 150h232v206a26 26 0 0 1-26 26H110a26 26 0 0 1-26-26z" fill="#1b3350" stroke="#0f2238" stroke-width="12" stroke-linejoin="round"/>
+  <!-- blokken in de bak -->
+  <g stroke-width="0">
+    <g fill="#8a2e22"><rect x="96" y="322" width="50" height="50" rx="12"/><rect x="146" y="322" width="50" height="50" rx="12"/><rect x="96" y="272" width="50" height="50" rx="12"/></g>
+    <g fill="#ea5545"><rect x="96" y="322" width="50" height="45" rx="12"/><rect x="146" y="322" width="50" height="45" rx="12"/><rect x="96" y="272" width="50" height="45" rx="12"/></g>
+    <g fill="#96822a"><rect x="254" y="322" width="50" height="50" rx="12"/><rect x="254" y="272" width="50" height="50" rx="12"/><rect x="254" y="222" width="50" height="50" rx="12"/></g>
+    <g fill="#ffdc4a"><rect x="254" y="322" width="50" height="45" rx="12"/><rect x="254" y="272" width="50" height="45" rx="12"/><rect x="254" y="222" width="50" height="45" rx="12"/></g>
+    <g fill="#42835f"><rect x="146" y="272" width="50" height="50" rx="12"/><rect x="196" y="272" width="50" height="50" rx="12"/></g>
+    <g fill="#6fd08c"><rect x="146" y="272" width="50" height="45" rx="12"/><rect x="196" y="272" width="50" height="45" rx="12"/></g>
+  </g>
+  <!-- gezichtjes -->
+  <g fill="#17324a">
+    <circle cx="112" cy="342" r="4.500"/><circle cx="130" cy="342" r="4.500"/>
+    <circle cx="270" cy="242" r="4.500"/><circle cx="288" cy="242" r="4.500"/>
+    <circle cx="162" cy="292" r="4.500"/><circle cx="180" cy="292" r="4.500"/>
+  </g>
+  <g fill="none" stroke="#17324a" stroke-width="4" stroke-linecap="round">
+    <path d="M114 351q7 6 14 0M272 251q7 6 14 0M164 301q7 6 14 0"/>
+  </g>
+  <!-- schim -->
+  <g fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.65)" stroke-width="4">
+    <rect x="201" y="327" width="40" height="40" rx="9"/>
+  </g>
+  <!-- vallend blok -->
+  <g>
+    <g fill="#34789a"><rect x="146" y="176" width="50" height="50" rx="12"/><rect x="196" y="176" width="50" height="50" rx="12"/><rect x="196" y="226" width="50" height="50" rx="12" opacity="0"/></g>
+    <g fill="#58c7f3"><rect x="146" y="176" width="50" height="45" rx="12"/><rect x="196" y="176" width="50" height="45" rx="12"/></g>
+    <circle cx="162" cy="196" r="4.500" fill="#17324a"/><circle cx="180" cy="196" r="4.500" fill="#17324a"/>
+    <path d="M164 205q7 6 14 0" fill="none" stroke="#17324a" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="221" cy="198" r="8" fill="none" stroke="rgba(23,50,74,.5)" stroke-width="5"/>
+  </g>
+  <!-- de wolk -->
+  <path d="M96 150a46 46 0 0 1 8-90 62 62 0 0 1 118-14 50 50 0 0 1 82 26 40 40 0 0 1 4 78z" fill="#ffffff" stroke="#17324a" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="160" cy="98" r="8" fill="#17324a"/><circle cx="214" cy="98" r="8" fill="#17324a"/>
+  <path d="M170 118q17 14 34 0" fill="none" stroke="#17324a" stroke-width="8" stroke-linecap="round"/>
+  <!-- regenboogje -->
+  <g fill="none" stroke-width="9">
+    <path d="M316 132a34 34 0 0 1 68 0" stroke="#ea5545"/>
+    <path d="M326 132a24 24 0 0 1 48 0" stroke="#ffd23f"/>
+    <path d="M336 132a14 14 0 0 1 28 0" stroke="#5b8def"/>
+  </g>
+</svg>

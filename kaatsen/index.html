@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaatsen</title>
+<meta name="description" content="Kaatsen: een batjes-en-balspel in het zwembad. Leg de tablet plat op tafel en speel met z'n tweeën, of speel alleen tegen de tablet.">
+<meta name="theme-color" content="#12a9c2">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Idee: een zwembad van bovenaf gezien. Het water is het speelveld, de zandkleurige tegelrand is de rest.
+   De twee batjes zijn luchtbedden (oranje en roze), de bal is een strandbal, de middenlijn is een drijflijn.
+   Knoppen en panelen zijn zandkleurig met donkerblauwe inkt; de hoofdknop is zonnegeel. */
+:root{
+  color-scheme:light;
+  --water:#16b3c7;
+  --water-diep:#0b8fb0;
+  --water-licht:#63dbe2;
+  --zand:#fff0d2;
+  --zand-diep:#efd09a;
+  --wit:#fffdf6;
+  --inkt:#0d3b57;
+  --zacht:#4b6d84;
+  --oranje:#ff8436;
+  --oranje-diep:#cf5a10;
+  --roze:#ee4c8c;
+  --roze-diep:#b92a66;
+  --zon:#ffd447;
+  --zon-diep:#d39c06;
+  --kop:"Lilita One","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --tekst:"Quicksand","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background:var(--water);color:var(--inkt);font-family:var(--tekst);font-weight:700;font-size:19px;line-height:1.3;
+  overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:manipulation}
+h1,h2,p{margin:0}
+:focus-visible{outline:4px solid var(--inkt);outline-offset:3px}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:10px 26px;border-radius:20px;
+  background:var(--wit);color:var(--inkt);font-family:var(--kop);font-weight:400;font-size:24px;letter-spacing:.01em;line-height:1.1;text-align:center;
+  box-shadow:0 5px 0 var(--zand-diep),inset 0 0 0 3px var(--zand-diep)}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 var(--zand-diep),inset 0 0 0 3px var(--zand-diep)}
+.knop.zon{background:var(--zon);box-shadow:0 5px 0 var(--zon-diep)}
+.knop.zon:active{box-shadow:0 1px 0 var(--zon-diep)}
+.knop.groot{min-height:76px;font-size:36px;padding:10px 64px;border-radius:26px}
+.knop svg{width:28px;height:28px;flex:none}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .kruis{display:none}
+
+/* ---------- startscherm ---------- */
+#start{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;
+  padding:48px max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));
+  background:
+    radial-gradient(60px 22px at 12% 18%,rgba(255,255,255,.22),transparent 70%),
+    radial-gradient(90px 26px at 82% 12%,rgba(255,255,255,.18),transparent 70%),
+    radial-gradient(70px 20px at 70% 88%,rgba(255,255,255,.16),transparent 70%),
+    radial-gradient(80px 24px at 20% 80%,rgba(255,255,255,.14),transparent 70%),
+    linear-gradient(160deg,var(--water-licht) 0%,var(--water) 45%,var(--water-diep) 100%)}
+.start-in{max-width:1040px;min-height:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.kop{display:flex;align-items:center;gap:18px;color:var(--wit)}
+.kop .merk{width:112px;height:84px;flex:none}
+.kop .woorden{flex:1;min-width:0}
+.kop h1{font-family:var(--kop);font-weight:400;font-size:clamp(46px,7vw,68px);line-height:.95;letter-spacing:.01em;text-shadow:0 4px 0 rgba(13,59,87,.35)}
+.kop p{font-size:clamp(17px,2.2vw,21px);margin-top:6px;color:#eafcff;text-shadow:0 1px 0 rgba(13,59,87,.3)}
+/* De panelen staan in drie groepjes. Staand onder elkaar; liggend naast elkaar (twee kolommen, en drie op een brede tablet),
+   zodat alles op een liggende tablet zonder scrollen past. */
+.keuzes{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.kolom{display:flex;flex-direction:column;gap:16px;min-width:0}
+.paneel{background:var(--zand);border-radius:26px;padding:14px 16px 16px;box-shadow:0 6px 0 rgba(13,59,87,.28);display:flex;flex-direction:column;gap:10px;min-width:0}
+.paneel h2{font-family:var(--kop);font-weight:400;font-size:26px;line-height:1.1;letter-spacing:.01em}
+.paneel .uitleg{font-size:17px;color:var(--zacht);line-height:1.25}
+.kies{display:grid;gap:10px}
+.kies.twee{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kies.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keus{min-height:62px;border-radius:18px;background:var(--wit);box-shadow:inset 0 0 0 3px var(--zand-diep);min-width:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;text-align:center}
+.keus b{font-family:var(--kop);font-weight:400;font-size:24px;line-height:1.05;letter-spacing:.01em;max-width:100%}
+.keus small{font-size:15px;color:var(--zacht);line-height:1.15}
+.keus svg{width:92px;height:56px;display:block}
+.keus[aria-pressed="true"]{background:var(--zon);box-shadow:inset 0 0 0 4px var(--inkt)}
+.keus[aria-pressed="true"] small{color:var(--inkt)}
+.keus.cijfer b{font-size:34px}
+#hulp{display:flex;flex-direction:column;gap:10px}
+.hulprij{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;align-items:center}
+.hulprij .wie{display:flex;align-items:center;gap:8px;font-family:var(--kop);font-weight:400;font-size:22px}
+.hulprij .wie i{width:22px;height:34px;border-radius:11px;flex:none;box-shadow:inset 0 0 0 3px var(--inkt)}
+.hulprij .keus{min-height:56px}
+.hulprij .keus b{font-size:20px}
+.schuif{display:flex;align-items:center;gap:12px;min-height:60px;width:100%;border-radius:18px;background:var(--wit);box-shadow:inset 0 0 0 3px var(--zand-diep);padding:8px 14px;text-align:left}
+.schuif .spoor{width:58px;height:32px;border-radius:16px;background:#c9d6dc;flex:none;position:relative;box-shadow:inset 0 0 0 3px var(--inkt);transition:background .15s}
+.schuif .spoor::after{content:"";position:absolute;top:5px;left:5px;width:22px;height:22px;border-radius:50%;background:var(--inkt);transition:transform .15s}
+.schuif[aria-pressed="true"] .spoor{background:var(--zon)}
+.schuif[aria-pressed="true"] .spoor::after{transform:translateX(26px)}
+.schuif .wat{flex:1;min-width:0;display:flex;flex-direction:column}
+.schuif .wat b{font-family:var(--kop);font-weight:400;font-size:22px;line-height:1.1}
+.schuif .wat small{font-size:15px;color:var(--zacht);line-height:1.15}
+.schuiven{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px}
+/* 'Spelen!' blijft onderaan in beeld, ook als het scherm te klein is voor alle keuzes (die schuiven er dan onderdoor) */
+.onder{position:sticky;bottom:0;z-index:3;display:flex;justify-content:center;margin-top:auto;padding:8px 0 16px}
+.onder::before{content:"";position:absolute;z-index:-1;top:-14px;bottom:0;left:50%;width:100vw;transform:translateX(-50%);pointer-events:none;
+  background:linear-gradient(to bottom,rgba(9,104,140,0),rgba(9,104,140,.5) 55%)}
+/* De woorden op de keuzeknoppen krimpen mee met de breedte van hun rij en breken nooit midden in een woord. */
+@supports (width:1cqw){
+  .kies,#hulp{container-type:inline-size}
+  .kies.drie .keus b{font-size:clamp(13px,7.2cqw - 5px,24px)}
+  .kies.drie .keus.cijfer b{font-size:34px}
+  .kies.drie .keus small{font-size:clamp(12px,4cqw + 2px,15px)}
+  .hulprij .kies.drie .keus b{font-size:clamp(13px,9cqw - 4px,20px)}
+  @container (max-width:330px){.hulprij{grid-template-columns:minmax(0,1fr);gap:6px}}
+}
+@supports not (width:1cqw){
+  .keus b{overflow-wrap:anywhere}
+  @media (max-width:760px){.hulprij{grid-template-columns:minmax(0,1fr);gap:6px}}
+}
+
+/* ---------- speelscherm ---------- */
+#veld{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:var(--zand)}
+/* De pauzeknop ligt op de tegelrand naast het bad, in het midden van een lange zijde: nooit over het water.
+   (meet() houdt daar een strook van 64 px vrij.) */
+#pauzeknop{position:fixed;z-index:6;width:76px;height:56px;border-radius:20px;left:50%;bottom:4px;transform:translateX(-50%);
+  background:var(--zon);box-shadow:inset 0 0 0 4px var(--inkt),0 3px 0 rgba(13,59,87,.3);display:grid;place-items:center}
+#pauzeknop svg{width:28px;height:28px}
+#pauzeknop:active{background:var(--wit)}
+#pauzeknop:focus-visible{outline-offset:-9px;outline-width:3px}
+@media (orientation:portrait){
+  #pauzeknop{width:56px;height:76px;left:auto;right:4px;bottom:auto;top:50%;transform:translateY(-50%)}
+}
+@media (orientation:landscape){
+  .keuzes{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kolom.breed{grid-column:1/-1}
+}
+@media (orientation:landscape) and (min-width:1100px){
+  .start-in{max-width:1260px}
+  .keuzes{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kolom.breed{grid-column:auto}
+}
+@media (orientation:landscape) and (max-height:780px){
+  #start{padding-top:42px}
+  .start-in,.keuzes,.kolom{gap:12px}
+  .kop .merk{width:88px;height:66px}
+  .kop h1{font-size:clamp(40px,6vw,52px)}
+  .kop p{margin-top:2px}
+  .paneel{padding:11px 14px 13px;gap:8px;border-radius:22px}
+  .paneel h2{font-size:24px}
+  .paneel .uitleg{font-size:16px;line-height:1.2}
+  .keus svg{width:76px;height:46px}
+  .onder{padding:4px 0 12px}
+  .knop.groot{min-height:68px;font-size:34px}
+}
+@media (max-width:520px){
+  .kop .merk{width:78px;height:58px}
+  .keus svg{width:72px;height:44px}
+  .knop.groot{padding:10px 40px}
+}
+
+/* ---------- pauze en eindscherm ---------- */
+.laag{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow-y:auto;padding:46px 14px 18px;background:rgba(7,54,78,.62)}
+.blad{background:var(--zand);border-radius:30px;padding:22px 22px 24px;width:min(460px,100%);box-shadow:0 8px 0 rgba(13,59,87,.4);
+  display:flex;flex-direction:column;gap:12px;text-align:center;animation:op .35s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes op{from{opacity:0;transform:translateY(24px) scale(.92)}}
+.blad h2{font-family:var(--kop);font-weight:400;font-size:clamp(34px,6vw,44px);line-height:1.05;letter-spacing:.01em;overflow-wrap:anywhere}
+.blad p{font-size:20px;color:var(--zacht)}
+.blad .knop{width:100%}
+.blad .beker{width:120px;height:104px;margin:-4px auto -4px}
+.stand{display:flex;align-items:center;justify-content:center;gap:14px;font-family:var(--kop);font-size:54px;line-height:1}
+.stand span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:110px;padding:8px 10px 10px;border-radius:20px;background:var(--wit);box-shadow:inset 0 0 0 4px var(--k)}
+.stand small{font-family:var(--tekst);font-weight:700;font-size:17px;color:var(--zacht);line-height:1.1}
+.stand i{font-style:normal;font-size:34px;color:var(--zacht)}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= startscherm ======================= -->
+<main id="start">
+  <div class="start-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 112 84" aria-hidden="true">
+        <rect x="4" y="6" width="104" height="72" rx="16" fill="#fffdf6"/>
+        <rect x="10" y="12" width="92" height="60" rx="11" fill="#16b3c7"/>
+        <path d="M56 12v60" stroke="#fffdf6" stroke-width="4" stroke-dasharray="7 5"/>
+        <rect x="16" y="22" width="11" height="34" rx="5.500" fill="#ff8436" stroke="#0d3b57" stroke-width="3"/>
+        <rect x="85" y="30" width="11" height="34" rx="5.500" fill="#ee4c8c" stroke="#0d3b57" stroke-width="3"/>
+        <circle cx="44" cy="36" r="15" fill="none" stroke="#fffdf6" stroke-width="2" opacity=".6"/>
+        <circle cx="44" cy="36" r="9.500" fill="#fffdf6" stroke="#0d3b57" stroke-width="3"/>
+        <path d="M44 36 44 26.500A9.500 9.500 0 0 1 52.200 31.200zM44 36 52.200 40.800A9.500 9.500 0 0 1 44 45.500zM44 36 35.800 40.800A9.500 9.500 0 0 1 35.800 31.200z" fill="#ffd447"/>
+        <circle cx="44" cy="36" r="9.500" fill="none" stroke="#0d3b57" stroke-width="3"/>
+      </svg>
+      <div class="woorden">
+        <h1>Kaatsen</h1>
+        <p>Sla de strandbal terug met je luchtbed. Wie mist, geeft een punt weg!</p>
+      </div>
+    </header>
+
+    <div class="keuzes">
+      <div class="kolom">
+        <section class="paneel" aria-labelledby="h-vorm">
+          <h2 id="h-vorm">Hoe spelen we?</h2>
+          <div class="kies twee" id="kiesVorm" role="group" aria-labelledby="h-vorm"></div>
+          <p class="uitleg" id="vormUitleg"></p>
+        </section>
+        <section class="paneel" aria-labelledby="h-tot">
+          <h2 id="h-tot">Tot hoeveel punten?</h2>
+          <div class="kies drie" id="kiesTot" role="group" aria-labelledby="h-tot"></div>
+        </section>
+      </div>
+      <div class="kolom">
+        <section class="paneel" id="p-niveau" aria-labelledby="h-niveau">
+          <h2 id="h-niveau">Hoe goed is de tablet?</h2>
+          <div class="kies drie" id="kiesNiveau" role="group" aria-labelledby="h-niveau"></div>
+        </section>
+        <section class="paneel" aria-labelledby="h-hulp">
+          <h2 id="h-hulp">Een beetje hulp?</h2>
+          <p class="uitleg">Met hulp is je luchtbed groter en komt de bal rustiger naar je toe. Handig als klein tegen groot speelt.</p>
+          <div id="hulp"></div>
+        </section>
+      </div>
+      <div class="kolom breed">
+        <section class="paneel" aria-labelledby="h-meer">
+          <h2 id="h-meer">En verder</h2>
+          <div class="schuiven">
+          <button class="schuif" id="extraKnop" type="button" aria-pressed="true">
+            <span class="spoor" aria-hidden="true"></span>
+            <span class="wat"><b>Verrassingen</b><small>Soms drijft er een zwemband voorbij. Raak hem en je luchtbed groeit even.</small></span>
+          </button>
+          <button class="schuif geluid" id="geluidKnop" type="button" aria-pressed="true">
+            <span class="spoor" aria-hidden="true"></span>
+            <span class="wat"><b>Geluid</b><small>Plonsjes en piepjes</small></span>
+          </button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="onder"><button class="knop zon groot" id="speel" type="button">Spelen!</button></div>
+  </div>
+</main>
+
+<!-- ======================= speelscherm ======================= -->
+<canvas id="veld" hidden role="img" aria-label="Het zwembad. Sleep je luchtbed heen en weer om de strandbal terug te slaan."></canvas>
+<button id="pauzeknop" type="button" hidden aria-label="Pauze">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="2" fill="#0d3b57"/><rect x="14" y="4" width="5" height="16" rx="2" fill="#0d3b57"/></svg>
+</button>
+<div class="vh" id="meld" aria-live="polite"></div>
+
+<div class="laag" id="pauze" hidden role="dialog" aria-modal="true" aria-labelledby="pauzeKop">
+  <div class="blad">
+    <h2 id="pauzeKop">Even pauze</h2>
+    <p id="pauzeStand"></p>
+    <button class="knop zon" id="verder" type="button">Verder spelen</button>
+    <button class="knop" id="opnieuw" type="button">Opnieuw beginnen</button>
+    <button class="knop" id="stoppen" type="button">Stoppen</button>
+    <button class="knop geluid" id="geluidPauze" type="button" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+      <span id="geluidTekst">Geluid aan</span>
+    </button>
+  </div>
+</div>
+
+<div class="laag" id="eind" hidden role="dialog" aria-modal="true" aria-labelledby="eindKop">
+  <div class="blad">
+    <svg class="beker" viewBox="0 0 120 104" aria-hidden="true">
+      <ellipse cx="60" cy="88" rx="46" ry="10" fill="#16b3c7" opacity=".35"/>
+      <ellipse cx="60" cy="88" rx="30" ry="6" fill="#16b3c7" opacity=".45"/>
+      <circle cx="60" cy="48" r="38" fill="#fffdf6" stroke="#0d3b57" stroke-width="5"/>
+      <path id="bekerKleur" d="M60 48 60 10A38 38 0 0 1 92.900 29zM60 48 92.900 67A38 38 0 0 1 60 86zM60 48 27.100 67A38 38 0 0 1 27.100 29z" fill="#ff8436"/>
+      <circle cx="60" cy="48" r="38" fill="none" stroke="#0d3b57" stroke-width="5"/>
+      <circle cx="60" cy="48" r="7" fill="#ffd447" stroke="#0d3b57" stroke-width="4"/>
+      <path d="M12 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM104 8l2.500 5.500 5.500 2.500-5.500 2.500-2.500 5.500-2.500-5.500-5.500-2.500 5.500-2.500z" fill="#ffd447" stroke="#0d3b57" stroke-width="2.500" stroke-linejoin="round"/>
+    </svg>
+    <h2 id="eindKop"></h2>
+    <div class="stand" id="eindStand"></div>
+    <p id="eindTekst"></p>
+    <button class="knop zon" id="nogEens" type="button">Nog een keer</button>
+    <button class="knop" id="terug" type="button">Terug</button>
+  </div>
+</div>
+
+<!-- ======================= de spelregels en de natuurkunde (geen scherm, geen geluid) ======================= -->
+<script id="kern">
+/* Het veld in eigen maten: de korte kant is altijd H = 1000 breed, de lange kant is L (hangt af van het scherm).
+   x loopt over de lange kant: speler 0 staat bij x = 0, speler 1 bij x = L. y loopt over de korte kant.
+   De tijd gaat in vaste stapjes van 1/240 seconde: zo is het spel op elk scherm even snel en kan de bal
+   (hooguit 6 eenheden per stapje) nooit door een luchtbed (44 dik) of een muur heen schieten. */
+const Kern = (() => {
+  'use strict';
+  const H = 1000, R = 32, DIK = 44, BATX = 86, STAP = 1 / 240, BATV = 8000;
+  const HALF = [115, 155, 195];            // halve lengte van het luchtbed: geen hulp, beetje hulp, veel hulp
+  const TRAAG = [1, .88, .76];             // zo veel trager komt de bal naar een speler met hulp
+  const MAXHOEK = 48 * Math.PI / 180;      // schuinste hoek na een slag (nooit bijna recht omhoog)
+  const GROEI = 1.45, GROEITIJD = 10, BONUSR = 58;
+  const SAMEN = { start: 580, plus: 28, max: 1200 };
+  /* de tablet: v = hoe snel het luchtbed kan, reactie = seconden voor hij de bal volgt, ruis = hoe ver hij ernaast gokt,
+     dwaal = kans dat hij even niet oplet, blik = om de hoeveel seconden hij opnieuw kijkt */
+  const NIVEAU = [
+    { start: 520, plus: 20, max: 880,  v: 430,  reactie: .48, ruis: 300, dwaal: .28, blik: .30 },
+    { start: 600, plus: 30, max: 1150, v: 780,  reactie: .28, ruis: 150, dwaal: .10, blik: .20 },
+    { start: 660, plus: 34, max: 1300, v: 1150, reactie: .17, ruis: 100, dwaal: .04, blik: .12 }
+  ];
+  const klem = (x, a, b) => x < a ? a : x > b ? b : x;
+  const gauss = rng => { let u = 0; for (let i = 0; i < 6; i++) u += rng(); return (u - 3) / .7071; };
+
+  function maak(o) {
+    o = o || {};
+    const rng = typeof o.rng === 'function' ? o.rng : Math.random;
+    const solo = o.vorm === 'solo';
+    const niveau = [0, 1, 2].includes(o.niveau) ? o.niveau : 1;
+    const hulp = [0, 1].map(i => (Array.isArray(o.hulp) && [0, 1, 2].includes(o.hulp[i])) ? o.hulp[i] : 0);
+    if (solo) hulp[1] = 0;
+    const s = {
+      H, L: klem(Number.isFinite(o.lengte) ? o.lengte : 1600, 1250, 2100),
+      vorm: solo ? 'solo' : 'samen', niveau, tot: [5, 7, 11].includes(o.tot) ? o.tot : 7, extra: !!o.extra, hulp,
+      inst: solo ? NIVEAU[niveau] : SAMEN,
+      ai: solo ? { kwam: false, volgt: false, wacht: 0, kijk: 0, fout: 0, mik: 0, doel: H / 2 } : null,
+      bat: hulp.map(h => ({ y: H / 2, doel: H / 2, basis: HALF[h], half: HALF[h], groei: 0, v: 0, tik: 0 })),
+      traag: hulp.map(h => TRAAG[h]),
+      bal: { x: 0, y: H / 2, vx: 0, vy: 0, zicht: false },
+      score: [0, 0], fase: 'opslag', klok: 0, naar: 0, hoek: 0, slagen: 0, langste: 0, tempo: 0, laatste: null,
+      bonus: null, bonusKlok: 0, winnaar: null, puntVoor: 0, gebeurd: [], rng, rest: 0, tijd: 0
+    };
+    opslag(s, rng() < .5 ? 0 : 1, 1.9);
+    return s;
+  }
+  const batX = (s, p) => p === 0 ? BATX : s.L - BATX;
+
+  /* De bal ligt klaar in het midden en gaat straks naar speler 'naar' (degene die het punt verloor). */
+  function opslag(s, naar, wacht) {
+    const b = s.bal;
+    b.x = s.L / 2; b.y = 380 + s.rng() * 240; b.vx = 0; b.vy = 0; b.zicht = true;
+    s.naar = naar; s.hoek = (s.rng() * 2 - 1) * .36; s.fase = 'opslag'; s.klok = wacht;
+    s.tempo = s.inst.start; s.slagen = 0; s.laatste = null; s.bonus = null; s.bonusKlok = 5 + s.rng() * 5;
+    s.gebeurd.push({ t: 'klaar', p: naar });
+  }
+  function sla(s) {
+    const b = s.bal, v = s.tempo * .85 * s.traag[s.naar];
+    b.vx = (s.naar === 0 ? -1 : 1) * v * Math.cos(s.hoek); b.vy = v * Math.sin(s.hoek);
+    s.fase = 'rally'; s.gebeurd.push({ t: 'opslag', p: s.naar });
+  }
+
+  /* Waar komt de bal uit als hij bij x = xd is? (met kaatsen tegen de lange muren meegerekend) */
+  function voorspel(s, xd) {
+    const b = s.bal; if (!b.vx) return b.y;
+    const t = (xd - b.x) / b.vx; if (t <= 0) return b.y;
+    const lo = R, span = H - 2 * R;
+    let u = (b.y + b.vy * t - lo) % (2 * span); if (u < 0) u += 2 * span; if (u > span) u = 2 * span - u;
+    return lo + u;
+  }
+
+  /* De tablet speelt als een mens: hij kijkt pas na een reactietijd, schat de plek met een fout die kleiner wordt
+     naarmate de bal dichterbij komt, en stuurt met een luchtbed dat moet optrekken en afremmen. */
+  function aiStap(s, b) {
+    const a = s.ai, n = s.inst, bal = s.bal, rng = s.rng;
+    const komt = s.fase === 'rally' && bal.vx > 0;
+    if (komt !== a.kwam) {
+      a.kwam = komt; a.volgt = false;
+      if (komt) a.wacht = n.reactie * (.7 + .6 * rng());
+      else a.doel = H / 2 + (b.y - H / 2) * .45 + (rng() - .5) * 140;
+    }
+    if (komt) {
+      if (!a.volgt) {
+        a.wacht -= STAP;
+        if (a.wacht <= 0) { a.volgt = true; a.kijk = 0; a.fout = gauss(rng) * (rng() < n.dwaal ? 2.6 : 1); a.mik = (rng() * 2 - 1) * .6; }
+      } else {
+        a.kijk -= STAP;
+        if (a.kijk <= 0) {
+          a.kijk = n.blik * (.8 + .4 * rng());
+          const xd = s.L - BATX - DIK / 2 - R, ver = klem((xd - bal.x) / s.L * 1.5, 0, 1);
+          const moe = 1 + .7 * (s.tempo - n.start) / (n.max - n.start);          // hoe sneller de bal, hoe vaker hij ernaast zit
+          a.doel = voorspel(s, xd) + a.fout * n.ruis * moe * (.45 + .55 * ver) - a.mik * b.half;
+        }
+      }
+    }
+    const top = n.v * (komt && a.volgt ? 1 : .4), d = a.doel - b.y;
+    const wil = Math.abs(d) < 6 ? 0 : klem(d * 7, -top, top);
+    b.v += klem(wil - b.v, -n.v * 7 * STAP, n.v * 7 * STAP);
+    b.y += b.v * STAP;
+    if (b.y < b.half) { b.y = b.half; b.v = 0; } else if (b.y > H - b.half) { b.y = H - b.half; b.v = 0; }
+  }
+
+  function punt(s, p) {
+    s.score[p]++; s.bal.zicht = false; s.bal.vx = 0; s.bal.vy = 0; s.fase = 'punt'; s.klok = 1.15; s.bonus = null;
+    if (s.slagen > s.langste) s.langste = s.slagen;
+    if (s.score[p] >= s.tot) s.winnaar = p;
+    s.gebeurd.push({ t: 'punt', p, x: p === 0 ? s.L : 0, y: klem(s.bal.y, 0, H) });
+  }
+
+  /* Een stapje tijd. Met 'stil' (de aftelling na een pauze) staan de bal, de klokken en de tablet stil,
+     maar de spelers kunnen hun luchtbed al wel verleggen. */
+  function stap(s, stil) {
+    if (s.gebeurd.length > 400) s.gebeurd.splice(0, 200);      // niemand luistert: niet eindeloos opsparen
+    for (let p = 0; p < 2; p++) {
+      const b = s.bat[p];
+      const wens = b.basis * (b.groei > 0 ? GROEI : 1);
+      b.half += klem(wens - b.half, -260 * STAP, 260 * STAP);
+      if (b.tik > 0) b.tik = Math.max(0, b.tik - STAP * 5);
+      if (s.ai && p === 1) { if (!stil) aiStap(s, b); }
+      else {
+        b.doel = klem(Number.isFinite(b.doel) ? b.doel : b.y, b.half, H - b.half);
+        b.y += klem(b.doel - b.y, -BATV * STAP, BATV * STAP);
+        b.y = klem(b.y, b.half, H - b.half);
+      }
+    }
+    if (stil) return;
+    s.tijd += STAP;
+    if (s.fase === 'opslag') { s.klok -= STAP; if (s.klok <= 0) sla(s); return; }
+    if (s.fase === 'punt') {
+      s.klok -= STAP;
+      if (s.klok <= 0) {
+        if (s.winnaar !== null) { s.fase = 'klaar'; s.gebeurd.push({ t: 'einde', p: s.winnaar }); }
+        else opslag(s, 1 - s.puntVoor, 1.3);          // de opslag gaat naar wie het punt verloor
+      }
+      return;
+    }
+    if (s.fase !== 'rally') return;
+
+    const bal = s.bal;
+    bal.x += bal.vx * STAP; bal.y += bal.vy * STAP;
+    // de lange muren: altijd van de muur af, dus nooit blijven hangen
+    if (bal.y < R) { bal.y = 2 * R - bal.y; bal.vy = Math.abs(bal.vy); s.gebeurd.push({ t: 'muur', x: bal.x, y: 0 }); }
+    else if (bal.y > H - R) { bal.y = 2 * (H - R) - bal.y; bal.vy = -Math.abs(bal.vy); s.gebeurd.push({ t: 'muur', x: bal.x, y: H }); }
+    // de luchtbedden: een staande capsule. Alleen een bal die naar het doel toe gaat kan geraakt worden,
+    // en na de slag gaat hij er altijd vanaf. Daardoor kan hij nooit in het luchtbed blijven plakken.
+    for (let p = 0; p < 2; p++) {
+      if (p === 0 ? bal.vx >= 0 : bal.vx <= 0) continue;
+      const b = s.bat[p], cx = batX(s, p);
+      if (p === 0 ? bal.x < cx - DIK / 2 : bal.x > cx + DIK / 2) continue;          // al voorbij de achterkant: gemist
+      const lang = b.half - DIK / 2, dy = bal.y - klem(bal.y, b.y - lang, b.y + lang), dx = bal.x - cx;
+      if (dx * dx + dy * dy >= (R + DIK / 2) * (R + DIK / 2)) continue;
+      const hoek = klem((bal.y - b.y) / b.half, -1, 1) * MAXHOEK;
+      s.tempo = Math.min(s.inst.max, s.tempo + s.inst.plus);
+      const v = s.tempo * s.traag[1 - p];
+      bal.vx = (p === 0 ? 1 : -1) * v * Math.cos(hoek); bal.vy = v * Math.sin(hoek);
+      s.slagen++; s.laatste = p; b.tik = 1;
+      s.gebeurd.push({ t: 'bat', p, x: bal.x, y: bal.y });
+    }
+    // uit: de bal is helemaal achter de rand verdwenen
+    if (bal.x < -R - 8) { s.puntVoor = 1; punt(s, 1); return; }
+    if (bal.x > s.L + R + 8) { s.puntVoor = 0; punt(s, 0); return; }
+
+    for (let p = 0; p < 2; p++) if (s.bat[p].groei > 0) s.bat[p].groei = Math.max(0, s.bat[p].groei - STAP);
+    if (s.extra) {
+      if (s.bonus) {
+        const q = s.bonus; q.t -= STAP;
+        const dx = bal.x - q.x, dy = bal.y - q.y;
+        if (s.laatste !== null && dx * dx + dy * dy < (R + BONUSR) * (R + BONUSR)) {
+          s.bat[s.laatste].groei = GROEITIJD; s.bonus = null; s.bonusKlok = 9 + s.rng() * 8;
+          s.gebeurd.push({ t: 'pak', p: s.laatste, x: q.x, y: q.y });
+        } else if (q.t <= 0) { s.bonus = null; s.bonusKlok = 5 + s.rng() * 6; }
+      } else if (s.slagen >= 2) {
+        s.bonusKlok -= STAP;
+        if (s.bonusKlok <= 0) {
+          s.bonus = { x: s.L * (.32 + .36 * s.rng()), y: 150 + 700 * s.rng(), t: 8, sinds: s.tijd };
+          s.gebeurd.push({ t: 'band', x: s.bonus.x, y: s.bonus.y });
+        }
+      }
+    }
+  }
+
+  /* Laat de tijd 'dt' seconden lopen (in vaste stapjes; de rest schuift door naar de volgende keer). */
+  function vooruit(s, dt, stil) {
+    if (!(dt > 0)) return;
+    s.rest += Math.min(dt, .1);
+    while (s.rest >= STAP) { s.rest -= STAP; stap(s, stil); }
+  }
+
+  /* Het scherm is gedraaid of van maat veranderd: de einden (waar de luchtbedden liggen) blijven even groot,
+     het middenstuk rekt mee. Zo springt de bal nooit door een luchtbed heen. */
+  function zetLengte(s, L) {
+    L = klem(Number.isFinite(L) ? L : s.L, 1250, 2100);
+    if (L === s.L) return;
+    const oud = s.L, rand = 220;
+    const om = x => x < rand ? x : x > oud - rand ? L - (oud - x) : rand + (x - rand) * (L - 2 * rand) / (oud - 2 * rand);
+    s.bal.x = om(s.bal.x); if (s.bonus) s.bonus.x = om(s.bonus.x);
+    s.L = L;
+  }
+
+  return { H, R, DIK, BATX, STAP, HALF, TRAAG, MAXHOEK, NIVEAU, SAMEN, BONUSR, GROEITIJD, maak, stap, vooruit, zetLengte, voorspel, batX, klem };
+})();
+</script>
+
+<!-- ======================= scherm, vingers, geluid ======================= -->
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SLEUTEL = 'kaatsen-v1';
+const KLEUR = ['#ff8436', '#ee4c8c'], DIEP = ['#cf5a10', '#b92a66'], LICHT = ['#ffc089', '#ffa3c6'];
+const INKT = '#0d3b57', WIT = '#fffdf6', ZON = '#ffd447';
+const NAAM = ['Oranje', 'Roze'];
+const LETTER = '"Lilita One","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif';
+const { H, R, DIK } = Kern;
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- bewaren ---------- */
+const inst = { vorm: 'samen', niveau: 0, tot: 5, hulp: [0, 0], extra: true, geluid: true, winst: [0, 0, 0] };
+function laad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if (o.vorm === 'samen' || o.vorm === 'solo') inst.vorm = o.vorm;
+    if ([0, 1, 2].includes(o.niveau)) inst.niveau = o.niveau;
+    if ([5, 7, 11].includes(o.tot)) inst.tot = o.tot;
+    if (Array.isArray(o.hulp)) inst.hulp = [0, 1].map(i => [0, 1, 2].includes(o.hulp[i]) ? o.hulp[i] : 0);
+    if (typeof o.extra === 'boolean') inst.extra = o.extra;
+    if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+    if (Array.isArray(o.winst)) inst.winst = [0, 1, 2].map(i => Number.isInteger(o.winst[i]) && o.winst[i] > 0 ? Math.min(o.winst[i], 9999) : 0);
+  } catch (e) { /* geen of kapotte opslag: dan gewoon de standaardkeuzes */ }
+}
+function bewaar() {
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(inst)); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+laad();
+
+/* ---------- geluid: zelfgemaakte plonsjes, pas na een echte tik ---------- */
+let ac = null, wekt = null;
+function wekGeluid(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended' && !wekt) {
+      const p = ac.resume();
+      if (p && p.then) wekt = p.then(() => { wekt = null; }, () => { wekt = null; });
+    }
+  } catch (e2) { ac = null; wekt = null; }
+}
+for (const soort of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(soort, wekGeluid, { capture: true, passive: true });
+function toon(freq, duur, wacht = 0, soort = 'sine', sterkte = .16, naar = 0) {
+  if (!inst.geluid || !ac || ac.state !== 'running') return;
+  try {
+    const t = ac.currentTime + wacht, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soort; o.frequency.setValueAtTime(freq, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(sterkte, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur + .03);
+  } catch (e) { /* geluid is nooit belangrijker dan het spel */ }
+}
+const klank = {
+  bat(p, tempo) { const f = (p === 0 ? 330 : 392) * (1 + tempo * .25); toon(f, .11, 0, 'triangle', .2, f * 1.5); },
+  muur() { toon(520, .06, 0, 'sine', .1, 380); },
+  klaar() { toon(440, .09, 0, 'sine', .09); },
+  opslag() { toon(587, .12, 0, 'triangle', .12, 880); },
+  punt() { toon(523, .12, 0, 'triangle', .18); toon(784, .22, .1, 'triangle', .18); },
+  plons() { toon(300, .3, 0, 'sine', .16, 90); },
+  band() { toon(880, .1, 0, 'sine', .08, 1320); },
+  pak() { [660, 880, 1175].forEach((f, i) => toon(f, .12, i * .07, 'triangle', .15)); },
+  kies() { toon(600, .06, 0, 'triangle', .1); },
+  feest() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => toon(f, i === 5 ? .5 : .16, i * .13, 'triangle', .18)); }
+};
+
+/* ---------- tikken op knoppen ----------
+   Een knop reageert op het loslaten van dezelfde vinger die hem indrukte (pointerup). Dat werkt ook als er nog een
+   andere vinger op het scherm ligt; een gewone 'click' komt dan niet. Het toetsenbord (Enter, spatie) gaat via click.
+   Na elke schermwissel is alles een halve seconde op slot, zodat een dubbele tik niets wegvaagt. */
+let slotTot = 0, laatsteTik = -1e9;
+const wissel = () => { slotTot = performance.now() + 500; };
+function tik(el, doe) {
+  let vinger = null, x0 = 0, y0 = 0;
+  const ga = () => { if (performance.now() < slotTot || el.hidden) return; doe(); };
+  el.addEventListener('pointerdown', e => { if (e.button) return; vinger = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
+  el.addEventListener('pointercancel', () => { vinger = null; });
+  el.addEventListener('pointerup', e => {
+    if (vinger !== e.pointerId) return; vinger = null;
+    // losgelaten op de knop, of (als de knop intussen iets opschoof door een andere keuze) vrijwel op de plek van het indrukken
+    const r = el.getBoundingClientRect();
+    const erop = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!erop && Math.hypot(e.clientX - x0, e.clientY - y0) > 20) return;
+    laatsteTik = performance.now(); ga();
+  });
+  el.addEventListener('click', e => { if (e.pointerType || performance.now() - laatsteTik < 700) return; ga(); });
+}
+
+/* ---------- startscherm ---------- */
+const PLAATJE = {
+  samen: '<svg viewBox="0 0 92 56" aria-hidden="true"><rect x="2" y="4" width="88" height="48" rx="10" fill="#16b3c7" stroke="#0d3b57" stroke-width="3"/><path d="M46 6v44" stroke="#fffdf6" stroke-width="3" stroke-dasharray="5 4"/><rect x="9" y="14" width="9" height="26" rx="4.500" fill="#ff8436" stroke="#0d3b57" stroke-width="2.500"/><rect x="74" y="18" width="9" height="26" rx="4.500" fill="#ee4c8c" stroke="#0d3b57" stroke-width="2.500"/><circle cx="36" cy="26" r="6.500" fill="#fffdf6" stroke="#0d3b57" stroke-width="2.500"/></svg>',
+  solo: '<svg viewBox="0 0 92 56" aria-hidden="true"><rect x="2" y="4" width="88" height="48" rx="10" fill="#16b3c7" stroke="#0d3b57" stroke-width="3"/><path d="M46 6v44" stroke="#fffdf6" stroke-width="3" stroke-dasharray="5 4"/><rect x="9" y="14" width="9" height="26" rx="4.500" fill="#ff8436" stroke="#0d3b57" stroke-width="2.500"/><rect x="74" y="18" width="9" height="26" rx="4.500" fill="#ee4c8c" stroke="#0d3b57" stroke-width="2.500"/><circle cx="36" cy="26" r="6.500" fill="#fffdf6" stroke="#0d3b57" stroke-width="2.500"/><rect x="58" y="19" width="13" height="18" rx="3" fill="#fffdf6" stroke="#0d3b57" stroke-width="2.500"/><circle cx="62" cy="26" r="1.300" fill="#0d3b57"/><circle cx="67" cy="26" r="1.300" fill="#0d3b57"/><path d="M61.500 30.500q3 2.500 6 0" fill="none" stroke="#0d3b57" stroke-width="1.600" stroke-linecap="round"/></svg>'
+};
+/* De keuzeknoppen worden een keer gemaakt en daarna alleen bijgewerkt. Zo blijft de toetsenbordfocus op de knop staan
+   en gaat een tweede vinger die tegelijk een andere keuze aantikt niet verloren. */
+function maakKeuze(vak, opties, kies, klasse) {
+  const knoppen = opties.map(o => {
+    const k = document.createElement('button');
+    k.type = 'button'; k.className = 'keus' + (klasse ? ' ' + klasse : '');
+    k.innerHTML = (o.plaatje || '') + '<b></b>' + (o.klein ? '<small></small>' : '');
+    k.querySelector('b').textContent = o.naam;
+    if (o.klein) k.querySelector('small').textContent = o.klein;
+    if (o.label) k.setAttribute('aria-label', o.label);
+    tik(k, () => { wekGeluid(); klank.kies(); kies(o.w); });
+    vak.appendChild(k);
+    return k;
+  });
+  return (huidige, klein) => knoppen.forEach((k, i) => {
+    k.setAttribute('aria-pressed', String(opties[i].w === huidige));
+    if (klein) k.querySelector('small').textContent = klein[i];
+  });
+}
+const NIVEAUTEKST = ['Hij let niet zo goed op', 'Een eerlijke partij', 'Hij is er snel bij'];
+const zetVorm = maakKeuze($('kiesVorm'), [
+  { w: 'samen', naam: 'Samen', klein: 'Twee spelers', plaatje: PLAATJE.samen },
+  { w: 'solo', naam: 'Tegen de tablet', klein: 'Eén speler', plaatje: PLAATJE.solo }
+], w => { inst.vorm = w; bewaar(); toonStart(); });
+const zetNiveau = maakKeuze($('kiesNiveau'), ['Makkelijk', 'Gewoon', 'Lastig'].map((naam, w) => ({ w, naam, klein: NIVEAUTEKST[w] })),
+  w => { inst.niveau = w; bewaar(); toonStart(); });
+const zetTot = maakKeuze($('kiesTot'), [5, 7, 11].map(n => ({ w: n, naam: String(n), label: 'Tot ' + n + ' punten' })),
+  w => { inst.tot = w; bewaar(); toonStart(); }, 'cijfer');
+const hulpRij = [0, 1].map(p => {
+  const rij = document.createElement('div'); rij.className = 'hulprij';
+  const wie = document.createElement('div'); wie.className = 'wie'; wie.id = 'wie' + p;
+  wie.innerHTML = '<i style="background:' + KLEUR[p] + '"></i><span></span>';
+  const vak = document.createElement('div'); vak.className = 'kies drie'; vak.setAttribute('role', 'group'); vak.setAttribute('aria-labelledby', 'wie' + p);
+  const zet = maakKeuze(vak, [{ w: 0, naam: 'Geen' }, { w: 1, naam: 'Beetje' }, { w: 2, naam: 'Veel' }], w => { inst.hulp[p] = w; bewaar(); toonStart(); });
+  rij.append(wie, vak); $('hulp').appendChild(rij);
+  return { rij, naam: wie.querySelector('span'), zet };
+});
+function toonStart() {
+  const solo = inst.vorm === 'solo';
+  zetVorm(inst.vorm);
+  $('vormUitleg').textContent = solo
+    ? 'Jouw luchtbed is oranje. Sleep het met je vinger heen en weer.'
+    : 'Leg de tablet plat op tafel en ga elk aan een korte kant zitten. Sleep je luchtbed met je vinger.';
+  $('p-niveau').hidden = !solo;
+  zetNiveau(inst.niveau, NIVEAUTEKST.map((tekst, n) => inst.winst[n] ? inst.winst[n] + '× gewonnen' : tekst));
+  zetTot(inst.tot);
+  hulpRij.forEach((r, p) => { r.rij.hidden = solo && p === 1; r.naam.textContent = solo ? 'Jij' : NAAM[p]; r.zet(inst.hulp[p]); });
+  $('extraKnop').setAttribute('aria-pressed', String(inst.extra));
+  toonGeluid();
+}
+function toonGeluid() {
+  for (const k of document.querySelectorAll('.geluid')) k.setAttribute('aria-pressed', String(inst.geluid));
+  $('geluidTekst').textContent = inst.geluid ? 'Geluid aan' : 'Geluid uit';
+}
+tik($('extraKnop'), () => { inst.extra = !inst.extra; bewaar(); toonStart(); wekGeluid(); klank.kies(); });
+for (const k of document.querySelectorAll('.geluid')) tik(k, () => { inst.geluid = !inst.geluid; bewaar(); toonGeluid(); wekGeluid(); klank.kies(); });
+
+/* ---------- het veld op het scherm ---------- */
+const cv = $('veld'), ctx = cv.getContext('2d');
+const bg = document.createElement('canvas'), bctx = bg.getContext('2d');
+let scherm = 'start', s = null, pauze = false, hervat = 0, eindKlok = -1, raf = 0, vorige = 0;
+let maat = { b: 0, h: 0, dpr: 1, staand: false, sc: 1, ox: 0, oy: 0, L: 1600 };
+let golven = [], spatten = [], spoor = [], bericht = null, flits = null, klokNu = 0;
+const vingers = new Map(), actief = [null, null], toets = new Set();
+const KNOPRAND = 64;          // zo breed is de strook naast het bad waar de pauzeknop ligt (knop 56 + lucht)
+
+function meet() {
+  const b = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = Math.min(3, Math.max(1, devicePixelRatio || 1));
+  const staand = h > b;
+  /* De randen rond het bad. Liggend: bovenaan ruimte voor het huisje, onderaan een strook voor de pauzeknop.
+     Staand zitten de spelers boven en onder: daar een ruime strook, zodat de speler bovenaan met zijn vinger achter
+     het luchtbed niet bij het huisje komt (onderaan evenveel, dan is het voor allebei gelijk); de pauzeknop staat rechts. */
+  const eind = staand ? Math.round(Kern.klem(h * .066, 56, 84)) : 0;
+  const boven = staand ? eind : 40, onder = staand ? eind : KNOPRAND, links = 14, rechts = staand ? KNOPRAND : 14;
+  const vb = Math.max(60, b - links - rechts), vh = Math.max(60, h - boven - onder);
+  const langs = staand ? vh : vb, dwars = staand ? vb : vh;          // langs: van speler naar speler
+  const L = Kern.klem(langs / dwars * H, 1250, 2100);
+  const sc = Math.min(dwars / H, langs / L);
+  const pb = (staand ? H : L) * sc, ph = (staand ? L : H) * sc;
+  maat = { b, h, dpr, staand, sc, L, ox: links + (vb - pb) / 2, oy: boven + (vh - ph) / 2 };
+  const pw = Math.round(b * dpr), phh = Math.round(h * dpr);
+  if (cv.width !== pw || cv.height !== phh) { cv.width = pw; cv.height = phh; }
+  bg.width = pw; bg.height = phh;
+  if (s) Kern.zetLengte(s, L);
+  herpak();
+  tekenAchtergrond();
+}
+/* veldmaten -> schermpixels. Liggend: x naar rechts, y omlaag. Staand: een kwartslag gedraaid, speler 0 zit onderaan. */
+function zetVeld(c) {
+  const { dpr, sc, ox, oy, staand, L } = maat;
+  if (staand) c.setTransform(0, -sc * dpr, sc * dpr, 0, ox * dpr, (oy + L * sc) * dpr);
+  else c.setTransform(sc * dpr, 0, 0, sc * dpr, ox * dpr, oy * dpr);
+}
+function naarVeld(px, py) {
+  const { sc, ox, oy, staand, L } = maat;
+  return staand ? { x: L - (py - oy) / sc, y: (px - ox) / sc } : { x: (px - ox) / sc, y: (py - oy) / sc };
+}
+function naarScherm(x, y) {
+  const { sc, ox, oy, staand, L } = maat;
+  return staand ? { x: ox + y * sc, y: oy + (L - x) * sc } : { x: ox + x * sc, y: oy + y * sc };
+}
+function rond(c, x, y, b, h, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + b, y, x + b, y + h, r); c.arcTo(x + b, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + b, y, r); c.closePath();
+}
+function tekenAchtergrond() {
+  const c = bctx, { dpr, b, h, L } = maat;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#fff0d2'; c.fillRect(0, 0, b, h);
+  c.strokeStyle = '#f1d9a8'; c.lineWidth = 2; c.beginPath();           // tegels rond het bad
+  for (let x = (b / 2) % 56; x < b; x += 56) { c.moveTo(x, 0); c.lineTo(x, h); }
+  for (let y = 20; y < h; y += 56) { c.moveTo(0, y); c.lineTo(b, y); }
+  c.stroke();
+  zetVeld(c);
+  rond(c, -16, -10, L + 32, H + 32, 46); c.fillStyle = 'rgba(13,59,87,.18)'; c.fill();    // schaduw van de rand
+  rond(c, -16, -16, L + 32, H + 32, 46); c.fillStyle = WIT; c.fill();
+  c.save(); c.clip();                                                      // de korte randen in de kleur van de speler die daar zit
+  c.fillStyle = KLEUR[0]; c.fillRect(-16, -16, 16, H + 32); c.fillStyle = KLEUR[1]; c.fillRect(L, -16, 16, H + 32);
+  c.restore();
+  rond(c, -16, -16, L + 32, H + 32, 46); c.strokeStyle = '#e4c88f'; c.lineWidth = 3; c.stroke();
+  rond(c, 0, 0, L, H, 30);
+  const g = c.createRadialGradient(L / 2, H / 2, 80, L / 2, H / 2, L * .62);
+  g.addColorStop(0, '#49d3dc'); g.addColorStop(.6, '#16b3c7'); g.addColorStop(1, '#0b93b4');
+  c.fillStyle = g; c.fill();
+  c.save(); c.clip();
+  c.strokeStyle = 'rgba(255,255,255,.11)'; c.lineWidth = 3; c.beginPath();   // tegeltjes op de bodem
+  for (let x = (L / 2) % 100; x < L; x += 100) { c.moveTo(x, 0); c.lineTo(x, H); }
+  for (let y = 0; y <= H; y += 100) { c.moveTo(0, y); c.lineTo(L, y); }
+  c.stroke();
+  for (const p of [0, 1]) {                                                // elke kant een zweem van de eigen kleur
+    const k = c.createLinearGradient(p ? L : 0, 0, p ? L - 420 : 420, 0);
+    k.addColorStop(0, p ? 'rgba(255,163,198,.42)' : 'rgba(255,192,137,.42)'); k.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = k; c.fillRect(p ? L - 420 : 0, 0, 420, H);
+  }
+  c.restore();
+  rond(c, 0, 0, L, H, 30); c.strokeStyle = 'rgba(13,59,87,.3)'; c.lineWidth = 5; c.stroke();
+  // de drijflijn in het midden
+  c.strokeStyle = 'rgba(13,59,87,.35)'; c.lineWidth = 4; c.beginPath(); c.moveTo(L / 2, 0); c.lineTo(L / 2, H); c.stroke();
+  for (let i = 0, y = 8; y < H - 20; y += 52, i++) {
+    rond(c, L / 2 - 10, y, 20, 40, 10);
+    c.fillStyle = i % 2 ? ZON : WIT; c.fill(); c.strokeStyle = 'rgba(13,59,87,.55)'; c.lineWidth = 3; c.stroke();
+  }
+}
+
+/* tekst die de speler recht voor zich ziet. Samen: ieder kijkt vanaf zijn eigen korte kant. Alleen: gewoon rechtop. */
+function draaiVoor(p) {
+  if (s.vorm === 'solo') return maat.staand ? Math.PI / 2 : 0;
+  return p === 0 ? Math.PI / 2 : -Math.PI / 2;
+}
+function inBeeldVan(p, x, y, doe) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(draaiVoor(p)); doe(); ctx.restore();
+}
+function capsule(c, cx, cy, half, dik) { rond(c, cx - dik / 2, cy - half, dik, half * 2, dik / 2); }
+
+function teken() {
+  const c = ctx, { L } = maat;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.drawImage(bg, 0, 0);
+  if (!s) return;
+  zetVeld(c);
+  const t = rustig.matches ? 0 : klokNu;
+  c.save(); rond(c, 0, 0, L, H, 30); c.clip();
+
+  // lichtgolfjes op het water
+  c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
+  for (let i = 0; i < 5; i++) {
+    const y0 = 120 + i * 190; c.beginPath();
+    for (let x = -40; x <= L + 40; x += 28) {
+      const y = y0 + Math.sin(x * .006 + t * .7 + i * 1.7) * 26 + Math.sin(x * .013 - t * .5 + i) * 12;
+      x === -40 ? c.moveTo(x, y) : c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+
+  // de stand: groot in het water, met bolletjes voor het aantal punten dat je nodig hebt
+  for (const p of [0, 1]) {
+    const plop = flits && flits.p === p ? 1 + .35 * Math.max(0, flits.t) : 1;
+    inBeeldVan(p, p === 0 ? L * .27 : L * .73, H / 2, () => {
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.save(); c.scale(plop, plop);
+      c.font = '300px ' + LETTER; c.fillStyle = 'rgba(255,255,255,.34)';
+      c.fillText(String(s.score[p]), 0, -30);
+      c.restore();
+      const n = s.tot, stap = Math.min(44, 460 / n), r = Math.min(13, stap * .34);
+      for (let i = 0; i < n; i++) {
+        c.beginPath(); c.arc((i - (n - 1) / 2) * stap, 120, r, 0, 7);
+        if (i < s.score[p]) { c.fillStyle = KLEUR[p]; c.fill(); c.strokeStyle = WIT; c.lineWidth = 4; c.stroke(); }
+        else { c.fillStyle = 'rgba(255,255,255,.28)'; c.fill(); }
+      }
+      c.font = '40px ' + LETTER; c.fillStyle = 'rgba(255,255,255,.6)';
+      c.fillText(s.vorm === 'solo' ? (p === 0 ? 'Jij' : 'Tablet') : NAAM[p], 0, 178);
+    });
+  }
+
+  // kringen in het water
+  for (const g of golven) {
+    const k = g.t / g.duur; c.beginPath(); c.arc(g.x, g.y, g.r0 + (g.r1 - g.r0) * (1 - (1 - k) * (1 - k)), 0, 7);
+    c.strokeStyle = g.kleur; c.globalAlpha = (1 - k) * .8; c.lineWidth = g.dik * (1 - k * .6); c.stroke();
+  }
+  c.globalAlpha = 1;
+
+  // de zwemband (verrassing)
+  if (s.bonus) {
+    const q = s.bonus, groei = Math.min(1, (s.tijd - q.sinds) * 4), knipper = q.t < 2 ? .55 + .45 * Math.sin(q.t * 14) : 1;
+    const rr = Kern.BONUSR * groei * (1 + .04 * Math.sin(t * 3));
+    c.save(); c.translate(q.x, q.y); c.rotate(t * .6); c.globalAlpha = knipper;
+    c.beginPath(); c.arc(0, 0, rr * .72, 0, 7); c.lineWidth = rr * .56; c.strokeStyle = WIT; c.stroke();
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(0, 0, rr * .72, i * Math.PI / 2, i * Math.PI / 2 + .7); c.strokeStyle = '#f0493e'; c.stroke(); }
+    c.lineWidth = 4; c.strokeStyle = INKT;
+    c.beginPath(); c.arc(0, 0, rr, 0, 7); c.stroke(); c.beginPath(); c.arc(0, 0, rr * .44, 0, 7); c.stroke();
+    c.restore();
+  }
+
+  // belletjes achter de bal
+  for (const b of spoor) { c.beginPath(); c.arc(b.x, b.y, b.r * (b.t / .45), 0, 7); c.fillStyle = 'rgba(255,255,255,' + (.35 * b.t / .45) + ')'; c.fill(); }
+
+  // de strandbal
+  const bal = s.bal;
+  if (bal.zicht) {
+    const wacht = s.fase === 'opslag' || hervat > 0;
+    const pols = s.fase === 'opslag' ? 1 + .06 * Math.sin(t * 9) : 1;
+    if (wacht) {
+      const rest = hervat > 0 ? hervat / .9 : Math.min(1, s.klok / 1.3);
+      c.beginPath(); c.arc(bal.x, bal.y, R + 14 + rest * 70, 0, 7); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 7; c.stroke();
+      if (s.fase === 'opslag') {                               // pijl: daar gaat de bal heen
+        const ri = s.naar === 0 ? -1 : 1, a = Math.atan2(Math.sin(s.hoek), ri * Math.cos(s.hoek));
+        c.save(); c.translate(bal.x, bal.y); c.rotate(a); c.translate(R + 34 + 10 * Math.sin(t * 7), 0);
+        c.beginPath(); c.moveTo(0, -26); c.lineTo(44, 0); c.lineTo(0, 26); c.closePath();
+        c.fillStyle = KLEUR[s.naar]; c.fill(); c.strokeStyle = WIT; c.lineWidth = 6; c.lineJoin = 'round'; c.stroke();
+        c.restore();
+      }
+    }
+    c.beginPath(); c.ellipse(bal.x + 7, bal.y + 9, R, R, 0, 0, 7); c.fillStyle = 'rgba(13,59,87,.22)'; c.fill();
+    c.save(); c.translate(bal.x, bal.y); c.scale(pols, pols); c.rotate(balDraai);
+    c.beginPath(); c.arc(0, 0, R, 0, 7); c.fillStyle = WIT; c.fill();
+    const part = ['#ff8436', ZON, '#ee4c8c'];
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, i * 2.0944, i * 2.0944 + 1.0472); c.closePath(); c.fillStyle = part[i]; c.fill(); }
+    c.beginPath(); c.arc(0, 0, R, 0, 7); c.strokeStyle = INKT; c.lineWidth = 5; c.stroke();
+    c.beginPath(); c.arc(0, 0, R * .22, 0, 7); c.fillStyle = WIT; c.fill(); c.lineWidth = 3.5; c.stroke();
+    c.restore();
+    c.beginPath(); c.arc(bal.x - R * .38, bal.y - R * .42, R * .2, 0, 7); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill();
+  }
+
+  // de luchtbedden
+  for (const p of [0, 1]) {
+    const b = s.bat[p], cx = Kern.batX(s, p), duw = b.tik * b.tik, half = b.half * (1 + .05 * duw), dik = DIK * (1 - .18 * duw);
+    capsule(c, cx + 6, b.y + 8, half, dik); c.fillStyle = 'rgba(13,59,87,.22)'; c.fill();
+    if (b.groei > 0 && (b.groei > 2 || Math.sin(b.groei * 14) > 0)) { capsule(c, cx, b.y, half + 10, dik + 20); c.fillStyle = 'rgba(255,212,71,.55)'; c.fill(); }
+    capsule(c, cx, b.y, half, dik); c.fillStyle = KLEUR[p]; c.fill();
+    c.save(); c.clip();
+    c.fillStyle = LICHT[p];
+    for (let y = b.y - half + 36; y < b.y + half - 30; y += 62) c.fillRect(cx - dik, y, dik * 2, 26);
+    c.fillStyle = DIEP[p]; c.fillRect(p === 0 ? cx - dik / 2 : cx + dik / 2 - 9, b.y - half, 9, half * 2);
+    c.restore();
+    capsule(c, cx, b.y, half, dik); c.strokeStyle = INKT; c.lineWidth = 5; c.stroke();
+    c.beginPath(); const hx = cx + (p === 0 ? 1 : -1) * dik * .2;
+    c.moveTo(hx, b.y - half + 26); c.lineTo(hx, b.y + half - 26); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 6; c.lineCap = 'round'; c.stroke();
+  }
+
+  // druppels
+  for (const d of spatten) { c.beginPath(); c.arc(d.x, d.y, d.r * (d.t / d.duur), 0, 7); c.fillStyle = d.kleur; c.fill(); }
+  c.restore();
+
+  // berichtjes, voor elke speler naar zijn eigen kant gedraaid
+  if (bericht) {
+    const k = Math.min(1, (bericht.duur - bericht.t) * 6), uit = Math.min(1, bericht.t * 4);
+    const schrijf = (p, x, y, omhoog) => inBeeldVan(p, x, y, () => {
+      const tekst = bericht.tekst[p]; if (!tekst) return;
+      c.globalAlpha = uit; c.translate(0, omhoog); c.scale(.7 + .3 * k, .7 + .3 * k);
+      c.font = '74px ' + LETTER; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      c.strokeStyle = INKT; c.lineWidth = 16; c.strokeText(tekst, 0, 0);
+      c.fillStyle = bericht.kleur; c.fillText(tekst, 0, 0);
+    });
+    if (s.vorm === 'solo') schrijf(0, L / 2, H / 2, maat.staand ? -115 : -300);
+    else { schrijf(0, L * .27, H / 2, -250); schrijf(1, L * .73, H / 2, -250); }
+    c.globalAlpha = 1;
+  }
+}
+
+/* ---------- effecten ---------- */
+let balDraai = 0;
+function kring(x, y, kleur, r1, dik, duur) { golven.push({ x, y, kleur, r0: 20, r1, dik, duur, t: 0 }); if (golven.length > 30) golven.shift(); }
+function spat(x, y, n, kleur, kracht, rx, ry) {
+  if (rustig.matches) n = Math.min(n, 4);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.283, v = kracht * (.35 + Math.random() * .65);
+    spatten.push({ x, y, vx: Math.cos(a) * v + rx * kracht * .6, vy: Math.sin(a) * v + ry * kracht * .6, r: 6 + Math.random() * 9, kleur, duur: .45 + Math.random() * .35, t: 0 });
+  }
+  while (spatten.length > 160) spatten.shift();
+}
+function zeg(tekst, kleur, duur) { bericht = { tekst, kleur, duur, t: duur }; }
+function meld(tekst) { $('meld').textContent = tekst; }
+function wie(p) { return s.vorm === 'solo' ? (p === 0 ? 'jou' : 'de tablet') : NAAM[p]; }
+
+function verwerk() {
+  const lijst = s.gebeurd; if (!lijst.length) return;
+  for (const g of lijst) {
+    if (g.t === 'bat') {
+      const tempo = (s.tempo - s.inst.start) / (s.inst.max - s.inst.start);
+      klank.bat(g.p, tempo); kring(g.x, g.y, LICHT[g.p], 110, 10, .5); spat(g.x, g.y, 7, WIT, 420, g.p === 0 ? 1 : -1, 0);
+    } else if (g.t === 'muur') {
+      klank.muur(); kring(g.x, g.y, 'rgba(255,255,255,.9)', 90, 8, .45); spat(g.x, g.y, 4, 'rgba(255,255,255,.9)', 300, 0, g.y === 0 ? 1 : -1);
+    } else if (g.t === 'klaar') { klank.klaar(); }
+    else if (g.t === 'opslag') { klank.opslag(); }
+    else if (g.t === 'punt') {
+      klank.plons(); klank.punt();
+      kring(g.x, g.y, WIT, 300, 16, .9); kring(g.x, g.y, LICHT[g.p], 190, 12, .7); spat(g.x, g.y, 26, WIT, 900, g.p === 0 ? -1 : 1, 0);
+      flits = { p: g.p, t: 1 };
+      const tekst = 'Punt voor ' + wie(g.p) + '!';
+      if (s.winnaar === null) zeg([tekst, tekst], LICHT[g.p], 1.6);
+      meld(tekst + ' ' + standTekst());
+    } else if (g.t === 'band') { klank.band(); kring(g.x, g.y, ZON, 130, 8, .6); }
+    else if (g.t === 'pak') {
+      klank.pak(); kring(g.x, g.y, ZON, 220, 14, .7); spat(g.x, g.y, 14, ZON, 600, 0, 0);
+      const t = 'Groot luchtbed!'; zeg(s.vorm === 'solo' ? [t, t] : [g.p === 0 ? t : '', g.p === 1 ? t : ''], ZON, 1.4);
+    } else if (g.t === 'einde') {
+      klank.feest(); eindKlok = 2;
+      zeg(s.vorm === 'solo' ? [g.p === 0 ? 'Gewonnen!' : 'De tablet wint', ''] : [g.p === 0 ? 'Gewonnen!' : 'Goed gespeeld!', g.p === 1 ? 'Gewonnen!' : 'Goed gespeeld!'], ZON, 60);
+      for (let i = 0; i < 5; i++) kring(maat.L * (.2 + .15 * i), 200 + (i * 331) % 600, i % 2 ? LICHT[g.p] : WIT, 240, 12, .9 + i * .15);
+      if (s.vorm === 'solo' && g.p === 0) { inst.winst[s.niveau] = Math.min(9999, inst.winst[s.niveau] + 1); bewaar(); }
+    }
+  }
+  lijst.length = 0;
+}
+function standTekst() {
+  return s.vorm === 'solo' ? 'Jij ' + s.score[0] + ', tablet ' + s.score[1] + '.' : NAAM[0] + ' ' + s.score[0] + ', ' + NAAM[1] + ' ' + s.score[1] + '.';
+}
+function effecten(dt) {
+  klokNu += dt;
+  for (const g of golven) g.t += dt;
+  golven = golven.filter(g => g.t < g.duur);
+  for (const d of spatten) { d.t += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.vx *= 1 - 3 * dt; d.vy *= 1 - 3 * dt; }
+  spatten = spatten.filter(d => d.t < d.duur);
+  for (const b of spoor) b.t -= dt;
+  spoor = spoor.filter(b => b.t > 0);
+  if (bericht) { bericht.t -= dt; if (bericht.t <= 0) bericht = null; }
+  if (flits) { flits.t -= dt * 2.2; if (flits.t <= 0) flits = null; }
+  if (s && s.fase === 'rally' && !rustig.matches) {
+    balDraai += dt * (s.bal.vx > 0 ? 1 : -1) * Math.hypot(s.bal.vx, s.bal.vy) / 160;
+    spoorKlok -= dt;
+    if (spoorKlok <= 0) { spoorKlok = .05; spoor.push({ x: s.bal.x + (Math.random() - .5) * 18, y: s.bal.y + (Math.random() - .5) * 18, r: 7 + Math.random() * 7, t: .45 }); }
+  }
+}
+let spoorKlok = 0;
+
+/* ---------- de lus ---------- */
+function toetsen(dt) {
+  if (!toets.size) return;
+  const stuur = (p, min, plus) => {
+    const r = (plus ? 1 : 0) - (min ? 1 : 0); if (!r) return;
+    const b = s.bat[p]; b.doel = Kern.klem(b.doel + r * 1250 * dt, b.half, H - b.half);
+  };
+  const ws = [toets.has('w') || toets.has('a'), toets.has('s') || toets.has('d')];
+  const pijl = [toets.has('arrowup') || toets.has('arrowleft'), toets.has('arrowdown') || toets.has('arrowright')];
+  if (s.vorm === 'solo') stuur(0, ws[0] || pijl[0], ws[1] || pijl[1]);
+  else { stuur(0, ws[0], ws[1]); stuur(1, pijl[0], pijl[1]); }
+}
+function beeld(nu) {
+  raf = requestAnimationFrame(beeld);
+  let dt = (nu - vorige) / 1000; vorige = nu;
+  if (!(dt > 0)) dt = 0; if (dt > .05) dt = .05;                // na een hapering nooit een sprong
+  if (scherm !== 'spel' || pauze || document.hidden) return;
+  toetsen(dt);
+  if (hervat > 0) { hervat -= dt; Kern.vooruit(s, dt, true); }          // aftelling na een pauze: alleen de luchtbedden bewegen
+  else Kern.vooruit(s, dt);
+  verwerk();
+  effecten(dt);
+  if (eindKlok > 0) { eindKlok -= dt; if (eindKlok <= 0) toonEind(); }
+  teken();
+}
+function loop(aan) {
+  cancelAnimationFrame(raf); raf = 0;
+  if (aan) { vorige = performance.now(); raf = requestAnimationFrame(beeld); }
+}
+
+/* ---------- schermen ---------- */
+/* Een vinger die op het bad blijft liggen terwijl iemand anders op pauze, 'Verder spelen' of 'Nog een keer' tikt,
+   blijft bij zijn luchtbed horen. Alleen de greep wordt opnieuw gepakt, zodat het luchtbed niet verspringt. */
+function herpak() {
+  for (const v of vingers.values()) { v.y = naarVeld(v.cx, v.cy).y; if (s) v.greep = s.bat[v.p].doel - v.y; }
+}
+const badStil = () => pauze || !$('eind').hidden;          // er ligt een venster over het bad: de luchtbedden liggen stil
+function laatLos() { vingers.clear(); actief[0] = actief[1] = null; toets.clear(); }
+function begin() {
+  wekGeluid();
+  scherm = 'spel'; pauze = false; hervat = 0; eindKlok = -1;
+  golven = []; spatten = []; spoor = []; bericht = null; flits = null;
+  $('start').hidden = true; $('eind').hidden = true; $('pauze').hidden = true;
+  cv.hidden = false; $('pauzeknop').hidden = false;
+  s = null; meet();
+  s = Kern.maak({ vorm: inst.vorm, niveau: inst.niveau, tot: inst.tot, hulp: inst.hulp, extra: inst.extra, lengte: maat.L });
+  herpak();
+  wissel(); teken(); loop(true);
+  meld(s.vorm === 'solo' ? 'Het spel begint. Jij tegen de tablet, tot ' + s.tot + ' punten.' : 'Het spel begint. Oranje tegen Roze, tot ' + s.tot + ' punten.');
+  try { $('pauzeknop').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function pauzeer() {
+  if (scherm !== 'spel' || pauze || !s || s.fase === 'klaar' || !$('eind').hidden) return;
+  pauze = true; loop(false);
+  $('pauzeStand').textContent = 'Het staat ' + s.score[0] + ' – ' + s.score[1] + '.';
+  $('pauze').hidden = false; $('pauzeknop').hidden = true; wissel(); teken();
+  try { $('verder').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function ganaVerder() {
+  if (!pauze) return;
+  pauze = false; hervat = s.fase === 'rally' ? .9 : 0; herpak();
+  $('pauze').hidden = true; $('pauzeknop').hidden = false; wissel(); loop(true);
+  try { $('pauzeknop').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function naarStart() {
+  scherm = 'start'; pauze = false; s = null; loop(false); laatLos();
+  cv.hidden = true; $('pauzeknop').hidden = true; $('pauze').hidden = true; $('eind').hidden = true;
+  $('start').hidden = false; toonStart(); wissel();
+  try { $('speel').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function toonEind() {
+  if (!s || s.winnaar === null) return;
+  const w = s.winnaar, solo = s.vorm === 'solo';
+  $('eindKop').textContent = solo ? (w === 0 ? 'Jij wint!' : 'De tablet wint') : NAAM[w] + ' wint!';
+  $('bekerKleur').setAttribute('fill', KLEUR[w]);
+  const stand = $('eindStand'); stand.textContent = '';
+  [0, 1].forEach(p => {
+    if (p) { const i = document.createElement('i'); i.textContent = '–'; stand.appendChild(i); }
+    const vak = document.createElement('span'); vak.style.setProperty('--k', KLEUR[p]);
+    vak.append(String(s.score[p]));
+    const k = document.createElement('small'); k.textContent = solo ? (p === 0 ? 'Jij' : 'Tablet') : NAAM[p]; vak.appendChild(k);
+    stand.appendChild(vak);
+  });
+  $('eindTekst').textContent = (solo && w === 1 ? 'Volgende keer win jij vast. ' : 'Knap gedaan! ') +
+    (s.langste >= 4 ? 'Langste rally: ' + s.langste + ' keer geslagen.' : '');
+  $('eind').hidden = false; $('pauzeknop').hidden = true; wissel(); teken(); loop(false);
+  meld($('eindKop').textContent + ' ' + standTekst());
+  try { $('nogEens').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+tik($('speel'), begin);
+tik($('pauzeknop'), pauzeer);
+tik($('verder'), ganaVerder);
+tik($('opnieuw'), begin);
+tik($('stoppen'), naarStart);
+tik($('nogEens'), begin);
+tik($('terug'), naarStart);
+
+/* ---------- vingers: elke speler sleept zijn eigen luchtbed, ook tegelijk ----------
+   Een vinger hoort bij de helft waar hij neerkomt en blijft daarbij tot hij loslaat. Het luchtbed verspringt niet
+   naar de vinger maar schuift evenveel mee als de vinger beweegt (je hoeft het dus niet precies vast te pakken). */
+function pak(e) {
+  const q = naarVeld(e.clientX, e.clientY), p = s.vorm === 'solo' ? 0 : (q.x < s.L / 2 ? 0 : 1);
+  vingers.set(e.pointerId, { p, cx: e.clientX, cy: e.clientY, y: q.y, greep: s.bat[p].doel - q.y });
+  actief[p] = e.pointerId;
+  try { cv.setPointerCapture(e.pointerId); } catch (e2) { /* niet erg */ }
+}
+cv.addEventListener('pointerdown', e => {
+  if (scherm !== 'spel' || !s || (e.pointerType === 'mouse' && e.button)) return;
+  e.preventDefault();
+  pak(e);
+});
+cv.addEventListener('pointermove', e => {
+  if (scherm !== 'spel' || !s) return;
+  const v = vingers.get(e.pointerId);
+  if (!v) { if (e.buttons & 1) pak(e); return; }          // een ingedrukte vinger die we nog niet kenden: verse greep, geen sprong
+  v.cx = e.clientX; v.cy = e.clientY; v.y = naarVeld(e.clientX, e.clientY).y;
+  if (actief[v.p] !== e.pointerId) return;
+  const b = s.bat[v.p];
+  if (badStil()) { v.greep = b.doel - v.y; return; }          // pauze of eindscherm: het luchtbed blijft liggen, de greep schuift mee
+  const wens = v.y + v.greep;
+  b.doel = Kern.klem(wens, b.half, H - b.half);
+  if (b.doel !== wens) v.greep = b.doel - v.y;          // tegen de rand: de greep schuift mee, terug bewegen werkt meteen
+});
+function vingerWeg(e) {
+  const v = vingers.get(e.pointerId); if (!v) return;
+  vingers.delete(e.pointerId);
+  if (actief[v.p] !== e.pointerId) return;
+  actief[v.p] = null;
+  for (const [id, w] of vingers) if (w.p === v.p && s) { actief[v.p] = id; w.greep = s.bat[v.p].doel - w.y; }   // nog een vinger van dezelfde speler neemt het over
+}
+cv.addEventListener('pointerup', vingerWeg);
+cv.addEventListener('pointercancel', vingerWeg);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('contextmenu', e => { if (scherm === 'spel') e.preventDefault(); });
+
+/* ---------- toetsenbord ---------- */
+const STUUR = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+addEventListener('keydown', e => {
+  const k = (e.key || '').toLowerCase();
+  if (scherm !== 'spel' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'escape' || k === 'p') {
+    if (e.repeat || performance.now() < slotTot) return;
+    e.preventDefault();
+    if (pauze) ganaVerder(); else pauzeer();
+    return;
+  }
+  if (!pauze && $('eind').hidden && STUUR.includes(k)) { toets.add(k); e.preventDefault(); }
+});
+addEventListener('keyup', e => { toets.delete((e.key || '').toLowerCase()); });
+addEventListener('blur', () => toets.clear());
+
+/* ---------- achtergrond en draaien ---------- */
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauzeer(); else vorige = performance.now(); });
+addEventListener('pagehide', pauzeer);
+let meetKlok = 0;
+function opnieuwMeten() {
+  if (scherm !== 'spel') return;
+  meet(); teken();
+  clearTimeout(meetKlok); meetKlok = setTimeout(() => { if (scherm === 'spel') { meet(); teken(); } }, 250);   // sommige tablets melden de nieuwe maat iets te vroeg
+}
+addEventListener('resize', opnieuwMeten);
+addEventListener('orientationchange', opnieuwMeten);
+if (window.visualViewport) visualViewport.addEventListener('resize', opnieuwMeten);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (scherm === 'spel' && pauze) teken(); });
+
+toonStart();
+wissel();
+
+/* voor wie wil testen: het spel van buitenaf bekijken en besturen */
+window.KAATSEN = {
+  Kern, inst, begin, pauzeer, verder: ganaVerder, naarStart, naarScherm, naarVeld,
+  get spel() { return s; }, get maat() { return maat; }, get scherm() { return scherm; }, get pauze() { return pauze; }, get hervat() { return hervat; }
+};
+</script>
+<script src="../platform.js" defer></script>
+</body>
+</html>

@@ -4,7 +4,7 @@
    - start:     de pagina die opent
    - tegel:     plaatje op de tegel (svg of png, vierkant)
    - bestanden: alles wat de app nodig heeft om zonder internet te werken */
-self.VERSIE = '2';
+self.VERSIE = '3';
 self.APPS = [
   {
     id: 'toetsenheld',
@@ -45,5 +45,45 @@ self.APPS = [
     tegel: 'paren/tegel.svg',
     kleur: '#14564d',
     bestanden: ['paren/index.html', 'paren/plaatjes.js', 'paren/tegel.svg']
+  },
+  {
+    id: 'rekenraket',
+    naam: 'Rekenraket',
+    tekst: 'Reken sommen en vlieg van planeet naar planeet.',
+    soort: 'spel',
+    start: 'rekenraket/index.html',
+    tegel: 'rekenraket/tegel.svg',
+    kleur: '#3a2590',
+    bestanden: ['rekenraket/index.html', 'rekenraket/sommen.js', 'rekenraket/tegel.svg']
+  },
+  {
+    id: 'kaatsen',
+    naam: 'Kaatsen',
+    tekst: 'Sla de bal terug, met twee aan één tablet.',
+    soort: 'spel',
+    start: 'kaatsen/index.html',
+    tegel: 'kaatsen/tegel.svg',
+    kleur: '#16b3c7',
+    bestanden: ['kaatsen/index.html', 'kaatsen/tegel.svg']
+  },
+  {
+    id: 'blokkenregen',
+    naam: 'Blokkenregen',
+    tekst: 'Draai de vallende blokken en maak rijen vol.',
+    soort: 'spel',
+    start: 'blokkenregen/index.html',
+    tegel: 'blokkenregen/tegel.svg',
+    kleur: '#17324a',
+    bestanden: ['blokkenregen/index.html', 'blokkenregen/tegel.svg']
+  },
+  {
+    id: 'speurneus',
+    naam: 'Speurneus',
+    tekst: 'Los het raadsel op met de aanwijzingen.',
+    soort: 'spel',
+    start: 'speurneus/index.html',
+    tegel: 'speurneus/tegel.svg',
+    kleur: '#2c2043',
+    bestanden: ['speurneus/index.html', 'speurneus/puzzels.js', 'speurneus/tegel.svg']
   }
 ];

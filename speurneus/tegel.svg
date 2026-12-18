@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="nacht" cx="35%" cy="10%" r="100%"><stop offset="0" stop-color="#4a3569"/><stop offset=".55" stop-color="#2c2043"/><stop offset="1" stop-color="#1d1430"/></radialGradient>
+    <radialGradient id="gloed" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fff" stop-opacity=".9"/><stop offset=".8" stop-color="#ffd24a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient>
+    <clipPath id="kaart"><rect x="46" y="58" width="264" height="264" rx="22"/></clipPath>
+  </defs>
+  <rect width="400" height="400" fill="url(#nacht)"/>
+  <g transform="rotate(-5 200 200)">
+    <rect x="46" y="68" width="264" height="264" rx="22" fill="#140d22" opacity=".55"/>
+    <g clip-path="url(#kaart)">
+      <rect x="46" y="58" width="132" height="88" fill="#ffd3a1"/>
+      <rect x="178" y="58" width="132" height="176" fill="#bcdcf7"/>
+      <rect x="46" y="146" width="132" height="88" fill="#f9c6d6"/>
+      <rect x="46" y="234" width="88" height="88" fill="#cdea9c"/>
+      <rect x="134" y="234" width="176" height="88" fill="#fff0a3"/>
+      <g stroke="#2a1f3d" stroke-opacity=".16" stroke-width="2"><path d="M134 58v264M222 58v264M46 146h264M46 234h264"/></g>
+      <g stroke="#2a1f3d" stroke-width="7" stroke-linecap="round" fill="none"><path d="M178 58v176M46 146h132M46 234h264M134 234v88"/></g>
+    </g>
+    <rect x="46" y="58" width="264" height="264" rx="22" fill="none" stroke="#2a1f3d" stroke-width="9"/>
+    <!-- de taart -->
+    <circle cx="90" cy="104" r="44" fill="url(#gloed)"/>
+    <g stroke="#2a1f3d" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round" transform="translate(54 66) scale(1.500)">
+      <path d="M8 26h32v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#f4a6bd"/>
+      <path d="M8 26c0-6 7-9 16-9s16 3 16 9c-2 4-5 4-7 1-2 4-6 4-8 0-2 4-6 4-8 0-2 3-7 3-9-1z" fill="#fffdf7"/>
+      <path d="M24 8c1-3 3-4 5-4" fill="none"/><circle cx="24" cy="12" r="4.500" fill="#e2574c"/>
+    </g>
+    <!-- twee personen -->
+    <g stroke="#2a1f3d" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="90" cy="278" r="31" fill="#fffdf7"/>
+      <path d="M66 298c2-13 12-18 24-18s22 5 24 18a31 31 0 0 1-48 0z" fill="#4f8fe6"/>
+      <circle cx="90" cy="268" r="15" fill="#f8d3b4"/>
+      <path d="M74 266l-.500-9 4.500 3.500 1-9 5 5.500 5.500-8 5.500 8 5-5.500 1 9 4.500-3.500-.500 9c-4-5-9.500-7.500-15.500-7.500S78 261 74 266z" fill="#e8622c"/>
+      <circle cx="90" cy="278" r="31" fill="none" stroke="#4f8fe6" stroke-width="5"/>
+    </g>
+    <g fill="#2a1f3d"><circle cx="84.500" cy="269" r="2.200"/><circle cx="95.500" cy="269" r="2.200"/></g>
+    <path d="M84.500 275q5.500 4.500 11 0" fill="none" stroke="#2a1f3d" stroke-width="2.600" stroke-linecap="round"/>
+    <path d="M250 80l14 14M264 80l-14 14" stroke="#2a1f3d" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
+    <path d="M214 270l14 14M228 270l-14 14" stroke="#2a1f3d" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- het vergrootglas met de verdachte -->
+  <g stroke="#2a1f3d" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M300 286l58 62" stroke-width="36"/>
+    <path d="M304 290l52 56" stroke="#ffd24a" stroke-width="18"/>
+    <circle cx="246" cy="226" r="84" fill="#fffdf7" stroke-width="12"/>
+    <circle cx="246" cy="226" r="84" fill="none" stroke="#ffd24a" stroke-width="5" stroke-opacity=".0"/>
+    <g stroke-width="6">
+      <circle cx="246" cy="182" r="19" fill="#dcd9e3"/>
+      <path d="M186 284c4-30 30-42 60-42s56 12 60 42a84 84 0 0 1-120 0z" fill="#b79be8"/>
+      <circle cx="246" cy="222" r="38" fill="#f6cfae"/>
+      <path d="M209 220c-4-28 13-44 37-44s41 16 37 44c-8-16-21-24-37-24s-29 8-37 24z" fill="#dcd9e3"/>
+    </g>
+    <g fill="none" stroke-width="5"><circle cx="232" cy="226" r="12"/><circle cx="260" cy="226" r="12"/><path d="M244 226h4"/></g>
+    <path d="M233 245q13 10 26 0" fill="none" stroke-width="5"/>
+    <circle cx="246" cy="226" r="84" fill="none" stroke-width="12"/>
+  </g>
+  <g fill="#2a1f3d"><circle cx="232" cy="226" r="4.500"/><circle cx="260" cy="226" r="4.500"/></g>
+  <path d="M196 188c8-22 26-36 48-38" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+</svg>

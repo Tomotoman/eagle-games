@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Blokkenregen</title>
+<meta name="description" content="Blokkenregen: het regent blokken! Schuif en draai ze in de regenbak en maak rijen vol.">
+<meta name="theme-color" content="#d6e4f0">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Layout-idee: een regenachtige dag. Lichte, grijsblauwe lucht; in het midden een diepe regenbak waar de blokken in vallen.
+   Alles wat je aanraakt is wit, regenjas-geel of laarzen-rood. */
+:root{
+  color-scheme:light;
+  --lucht:#d6e4f0;
+  --lucht-licht:#f1f6fa;
+  --wolk:#ffffff;
+  --inkt:#17324a;
+  --zacht:#52687c;
+  --bak:#1b3350;
+  --bak-rand:#0f2238;
+  --geel:#ffd23f;
+  --geel-diep:#c99700;
+  --rood:#ea5545;
+  --rood-diep:#a8301f;
+  --rand:#b3c6d8;
+  --kop:"Lilita One","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --letter:"Rubik","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background:var(--lucht) linear-gradient(180deg,#c3d6e6 0%,var(--lucht) 40%,var(--lucht-licht) 100%) fixed;
+  color:var(--inkt);font-family:var(--letter);font-weight:500;font-size:19px;line-height:1.3;
+  overflow:hidden;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+/* schuine regenstreepjes over de hele lucht (stilstaand) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg stroke='%23ffffff' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M22 10l-8 22M82 4l-8 22M54 58l-8 22M108 70l-8 22M16 88l-8 22'/%3E%3C/g%3E%3C/svg%3E")}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+h1,h2,p{margin:0}
+:focus-visible{outline:4px solid var(--inkt);outline-offset:3px}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:10px 26px;border-radius:20px;
+  background:var(--wolk);color:var(--inkt);font-family:var(--kop);font-weight:400;font-size:24px;letter-spacing:.01em;
+  box-shadow:0 5px 0 var(--rand);text-align:center}
+.knop:active,.knop.in{transform:translateY(4px);box-shadow:0 1px 0 var(--rand)}
+.knop.geel{background:var(--geel);box-shadow:0 5px 0 var(--geel-diep)}
+.knop.geel:active,.knop.geel.in{box-shadow:0 1px 0 var(--geel-diep)}
+.knop.rood{background:var(--rood);color:#fff;box-shadow:0 5px 0 var(--rood-diep)}
+.knop.rood:active,.knop.rood.in{box-shadow:0 1px 0 var(--rood-diep)}
+.knop.groot{min-height:76px;font-size:34px;padding:10px 60px}
+.knop svg{width:28px;height:28px;flex:none}
+.rondje{width:60px;height:60px;min-height:60px;padding:0;flex:none;border-radius:20px}
+.rondje svg{width:32px;height:32px}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .kruis{display:none}
+
+/* ---------- startscherm ---------- */
+#start{position:relative;height:100%;overflow-y:auto;overflow-x:hidden;padding:44px max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+.start-in{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:14px;min-height:100%}
+.kop{display:flex;align-items:center;gap:18px}
+.kop .merk{width:102px;height:84px;flex:none}
+.kop .tekst{flex:1;min-width:0}
+.kop h1{font-family:var(--kop);font-weight:400;font-size:clamp(40px,6.6vw,60px);line-height:1;letter-spacing:.01em}
+.kop h1 span{color:var(--rood)}
+.kop p{font-size:clamp(17px,2.2vw,21px);color:var(--zacht);margin-top:6px}
+.niveaus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.niveau{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;min-height:64px;min-width:0;
+  padding:14px 16px 14px;border-radius:24px;background:var(--wolk);box-shadow:inset 0 0 0 3px var(--rand),0 6px 0 rgba(23,50,74,.14)}
+.niveau strong{font-family:var(--kop);font-weight:400;font-size:30px;line-height:1}
+.niveau .wat{font-size:17px;color:var(--zacht);line-height:1.25}
+.niveau .vormpjes{display:flex;flex-wrap:wrap;gap:7px 8px;align-items:flex-end;margin:6px 0 4px;min-height:36px}
+.niveau .vormpjes canvas{display:block}
+.niveau .beste{margin-top:auto;display:flex;align-items:center;gap:6px;font-weight:700;font-size:17px}
+.niveau .beste svg{width:20px;height:20px;flex:none}
+.niveau[aria-pressed="true"]{background:#fff8d9;box-shadow:inset 0 0 0 5px var(--inkt),0 6px 0 rgba(23,50,74,.14)}
+.niveau .vink{position:absolute;top:10px;right:10px;width:34px;height:34px;display:none}
+.niveau[aria-pressed="true"] .vink{display:block}
+.opties{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.schakel{font-family:var(--letter);font-weight:700;font-size:19px;min-height:60px;padding:8px 18px 8px 12px;gap:12px}
+.schakel .bolletje{width:52px;height:32px;border-radius:16px;background:#c3d0dc;position:relative;flex:none;transition:background .15s}
+.schakel .bolletje::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.schakel[aria-pressed="true"] .bolletje{background:#2a9d6f}
+.schakel[aria-pressed="true"] .bolletje::after{transform:translateX(20px)}
+.tips{background:rgba(255,255,255,.62);border-radius:22px;padding:10px 18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 22px;font-size:17px}
+.tips div{display:flex;gap:10px;align-items:center}
+.tips svg{width:30px;height:30px;flex:none}
+/* de startknop blijft altijd onderaan in beeld, ook als de rest op een klein scherm moet schuiven */
+.onder{display:flex;justify-content:center;margin-top:auto;position:sticky;bottom:0;padding:12px 0 max(16px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(241,246,250,0) 0,rgba(236,242,248,.92) 30%,rgba(236,242,248,.98) 100%)}
+
+/* ---------- speelscherm ---------- */
+#spel{height:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0}
+.zij{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;min-height:0;width:100%;max-width:340px;padding:14px 0}
+#links{justify-self:start;padding-left:max(14px,env(safe-area-inset-left))}
+#rechts{justify-self:end;padding-right:max(14px,env(safe-area-inset-right))}
+.paneel{background:rgba(255,255,255,.86);border-radius:22px;padding:12px 16px 14px;box-shadow:0 4px 0 rgba(23,50,74,.12);min-width:0}
+.etiket{font-size:15px;font-weight:700;color:var(--zacht);text-transform:uppercase;letter-spacing:.06em;line-height:1.1}
+#punten{font-family:var(--kop);font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
+.tweetal{display:flex;gap:18px;margin-top:8px}
+.tweetal b{display:block;font-family:var(--kop);font-weight:400;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+#doelbalk{height:14px;border-radius:7px;background:#c9d6e2;margin-top:10px;overflow:hidden}
+#doelvul{height:100%;width:0;background:var(--rood);border-radius:7px;transition:width .25s}
+#doeltekst{font-size:16px;margin-top:5px;color:var(--inkt)}
+#bestetekst{font-size:16px;color:var(--zacht);margin-top:2px}
+#boven{display:flex;gap:10px;align-items:flex-start}
+#hierna{flex:1;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+#hierna canvas{display:block;width:112px;height:84px;align-self:center}
+#volgnaam{font-family:var(--kop);font-size:22px;line-height:1.1;align-self:center;text-align:center}
+.bovenknoppen{display:flex;flex-direction:column;gap:10px}
+.bediening{display:grid;gap:12px}
+#bedL{grid-template-columns:1fr 1fr}
+#bedL #k-omlaag{grid-column:1/3}
+.stuur{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:104px;border-radius:26px;padding:6px 4px;
+  background:var(--wolk);color:var(--inkt);box-shadow:0 6px 0 var(--rand);touch-action:none;font-weight:700;font-size:17px;min-width:0}
+.stuur svg{width:50px;height:50px;flex:none;pointer-events:none}
+.stuur span{pointer-events:none;line-height:1.1}
+.stuur.in,.stuur:active{transform:translateY(5px);box-shadow:0 1px 0 var(--rand)}
+.stuur.geel{background:var(--geel);box-shadow:0 6px 0 var(--geel-diep)}
+.stuur.geel.in,.stuur.geel:active{box-shadow:0 1px 0 var(--geel-diep)}
+.stuur.rood{background:var(--rood);color:#fff;box-shadow:0 6px 0 var(--rood-diep)}
+.stuur.rood.in,.stuur.rood:active{box-shadow:0 1px 0 var(--rood-diep)}
+.stuur.hoog{min-height:124px}
+
+#vak{position:relative;min-width:0;min-height:0;padding:44px 52px 10px;display:flex;align-items:flex-start;justify-content:center}
+#bakwrap{position:relative}
+#wolk{position:absolute;left:-22px;bottom:calc(100% - 14px);height:46px;width:calc(100% + 44px);pointer-events:none;filter:drop-shadow(0 3px 0 rgba(23,50,74,.16))}
+#bak{position:relative;border:8px solid var(--bak-rand);border-top-width:4px;border-radius:6px 6px 22px 22px;background:var(--bak);overflow:hidden;line-height:0;
+  box-shadow:0 8px 0 rgba(23,50,74,.18)}
+#doek{display:block;touch-action:none}
+#roep{position:absolute;left:0;right:0;top:26%;text-align:center;font-family:var(--kop);font-size:clamp(26px,5vmin,52px);line-height:1.05;color:#fff;
+  text-shadow:0 3px 0 var(--bak-rand),0 0 14px rgba(0,0,0,.5);pointer-events:none;opacity:0;padding:0 6px}
+#roep.toon{animation:roep 1.3s both}
+@keyframes roep{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+#meter{position:absolute;left:calc(100% + 10px);bottom:0;width:32px;height:62%;display:flex;flex-direction:column;align-items:center;gap:6px}
+#meter svg{width:32px;height:22px;flex:none}
+#buis{flex:1;width:22px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 3px var(--bak-rand);position:relative;overflow:hidden}
+#buisvul{position:absolute;left:3px;right:3px;bottom:3px;height:0;border-radius:8px;transition:height .25s;
+  background:linear-gradient(0deg,#5b8def 0%,#2ec4b6 25%,#6fd08c 45%,#ffdc4a 65%,#ff9a56 82%,#ea5545 100%)}
+#meter.vol #buis{box-shadow:inset 0 0 0 3px var(--bak-rand),0 0 0 4px var(--geel)}
+
+/* staand: stand links boven, volgende + knoppen rechts boven, het midden blijft vrij voor het huisje; bediening onderaan */
+@media (orientation:portrait){
+  #spel{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto;column-gap:10px;
+    padding:8px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .zij{display:contents}
+  #stand{grid-column:1/5;grid-row:1;padding:8px 12px 10px}
+  #boven{grid-column:7/11;grid-row:1;justify-content:flex-end;align-items:stretch}
+  #vak{grid-column:1/11;grid-row:2;padding:40px 46px 10px}
+  #bedL{grid-column:1/7;grid-row:3;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #bedL #k-omlaag{grid-column:auto}
+  #bedR{grid-column:7/11;grid-row:3;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stuur,.stuur.hoog{min-height:112px}
+  #punten{font-size:40px}
+  .tweetal{margin-top:2px;gap:14px}
+  .tweetal b{font-size:24px;display:inline;margin-left:4px}
+  .tweetal .etiket{display:inline}
+  #doelbalk{margin-top:6px;height:10px}
+  #doeltekst{font-size:15px;margin-top:3px}
+  #bestetekst{display:none}
+  #hierna{flex:0 1 150px;padding:6px 8px 8px;align-items:center}
+  #hierna canvas{width:84px;height:63px}
+  #volgnaam{font-size:17px}
+  .bovenknoppen{flex-direction:row}
+  .niveaus{grid-template-columns:minmax(0,1fr)}
+  .niveau .vormpjes{min-height:0}
+  .tips{grid-template-columns:minmax(0,1fr)}
+}
+@media (orientation:portrait) and (max-width:600px){
+  #spel{padding-top:40px;column-gap:6px}
+  #stand{grid-column:1/5;padding:6px 8px 8px}
+  #boven{grid-column:5/11;gap:6px}
+  #vak{padding:30px 40px 8px}
+  #hierna .etiket,#volgnaam{display:none}
+  #hierna{flex:0 0 64px;padding:4px;justify-content:center}
+  #hierna canvas{width:56px;height:42px}
+  .bovenknoppen{gap:6px}
+  .rondje{width:56px;height:56px;min-height:56px}
+  #punten{font-size:30px}
+  .tweetal{flex-wrap:wrap;gap:0 10px}
+  .tweetal b{font-size:19px}
+  .tweetal .etiket{font-size:12px}
+  #doeltekst{font-size:13px}
+  .stuur,.stuur.hoog{min-height:72px;font-size:13px;border-radius:18px}
+  .stuur svg{width:34px;height:34px}
+  #bedL,#bedR{gap:6px}
+  .kop{gap:10px}
+  .kop .merk{width:74px;height:60px}
+  .kop h1{font-size:min(40px,9.4vw)}
+  .kop p{font-size:16px}
+  .knop.groot{padding:10px 40px}
+}
+@media (orientation:portrait) and (max-width:340px){
+  #hierna{flex:0 0 46px;padding:3px}
+  #hierna canvas{width:40px;height:30px}
+  #doeltekst{font-size:12px}
+}
+@media (max-width:440px){
+  .kop .merk{display:none}
+  #start{padding-left:12px;padding-right:12px}
+  .schakel{font-size:17px}
+}
+@media (orientation:landscape) and (max-height:620px){
+  .zij{padding:8px 0;gap:8px;max-width:270px}
+  .paneel{padding:8px 12px 10px}
+  #punten{font-size:32px}
+  .tweetal{margin-top:2px}
+  .tweetal b{font-size:22px;display:inline;margin-left:4px}
+  .tweetal .etiket{display:inline}
+  #doelbalk{margin-top:5px;height:8px}
+  #doeltekst{font-size:14px;margin-top:2px}
+  #bestetekst{display:none}
+  #hierna .etiket{display:none}
+  #hierna canvas{width:72px;height:54px}
+  #volgnaam{font-size:16px}
+  .stuur,.stuur.hoog{min-height:60px;flex-direction:row;gap:6px;font-size:15px}
+  .stuur svg{width:34px;height:34px}
+  .bediening{gap:8px}
+  #vak{padding:42px 46px 6px}
+  #start{padding-top:40px}
+  .kop .merk{width:74px;height:60px}
+}
+@media (orientation:landscape) and (max-height:430px){
+  .stuur span{display:none}
+  .stuur,.stuur.hoog{min-height:56px}
+  .rondje{width:56px;height:56px;min-height:56px}
+  .bovenknoppen{flex-direction:row;gap:6px}
+  #boven{flex-direction:column-reverse;gap:6px}
+  #hierna{flex-direction:row;align-items:center;gap:8px;width:100%;padding:4px 10px}
+  #hierna canvas{width:52px;height:39px;align-self:auto}
+  #doelbalk{display:none}
+  #punten{font-size:26px}
+  .tweetal{flex-wrap:wrap;gap:0 10px}
+  .tweetal b{font-size:18px}
+  .tweetal .etiket,.etiket{font-size:12px}
+  #doeltekst{font-size:13px}
+  .zij{max-width:230px}
+}
+
+/* ---------- vensters ---------- */
+dialog{border:0;padding:0;background:none;color:var(--inkt);max-width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 20px);font-family:var(--letter);overflow:visible}
+dialog::backdrop{background:rgba(15,34,56,.7)}
+.blad{background:var(--lucht-licht);color:var(--inkt);border-radius:30px;padding:24px 24px 26px;box-shadow:0 8px 0 rgba(0,0,0,.3);display:flex;flex-direction:column;gap:12px;text-align:center;
+  max-height:calc(100dvh - 28px);overflow-y:auto;min-width:min(380px,calc(100vw - 28px))}
+.blad h2{font-family:var(--kop);font-weight:400;font-size:38px;line-height:1.05}
+.blad p{font-size:20px;color:var(--zacht)}
+.blad .rij{display:flex;flex-direction:column;gap:14px;margin-top:6px;padding-bottom:6px}
+.blad .knop{width:100%}
+.eindscore{font-family:var(--kop);font-size:64px;line-height:1;color:var(--inkt);font-variant-numeric:tabular-nums}
+.eindrij{display:flex;justify-content:center;gap:26px;font-size:19px}
+.eindrij b{font-family:var(--kop);font-weight:400;font-size:26px}
+#record{align-self:center;background:var(--geel);border-radius:999px;padding:6px 20px;font-family:var(--kop);font-size:24px;color:var(--inkt)}
+/* lage liggende schermen (telefoon): de knoppen naast elkaar en alles wat kleiner, zodat het venster zonder schuiven past */
+@media (orientation:landscape) and (max-height:500px){
+  dialog{max-width:min(600px,calc(100vw - 28px))}
+  .blad{padding:14px 18px 12px;gap:6px;border-radius:24px;min-width:min(460px,calc(100vw - 28px))}
+  .blad h2{font-size:30px}
+  .blad p{font-size:18px}
+  .blad .rij{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
+  .blad .rij .knop{min-height:56px;padding:6px 12px;font-size:22px}
+  #pauzeVenster .rij .knop:first-child{grid-column:1/3}
+  .eindscore{font-size:44px}
+  .eindrij{font-size:17px}
+  .eindrij b{font-size:22px}
+  #record{font-size:20px;padding:3px 16px}
+}
+@media (orientation:landscape) and (max-height:340px){
+  .blad{padding:10px 16px 8px;gap:4px}
+  .blad h2{font-size:26px}
+  .blad p{font-size:17px}
+  .eindscore{font-size:36px}
+  #record{font-size:18px;padding:2px 14px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  #roep.toon{animation:roepstil 1.3s both}
+  @keyframes roepstil{0%,85%{opacity:1}100%{opacity:0}}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= startscherm ================= -->
+<main id="start">
+  <div class="start-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 112 92" aria-hidden="true">
+        <g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"><path d="M22 52l-4 12M96 50l-4 12"/></g>
+        <rect x="30" y="50" width="18" height="18" rx="5" fill="#58c7f3"/><rect x="48" y="50" width="18" height="18" rx="5" fill="#58c7f3"/>
+        <rect x="66" y="62" width="18" height="18" rx="5" fill="#ffdc4a"/><rect x="66" y="44" width="18" height="18" rx="5" fill="#ffdc4a"/>
+        <rect x="40" y="72" width="18" height="18" rx="5" fill="#ea5545"/>
+        <circle cx="36" cy="58" r="2" fill="#17324a"/><circle cx="43" cy="58" r="2" fill="#17324a"/>
+        <path d="M26 44a16 16 0 0 1 4-31 22 22 0 0 1 42-3 17 17 0 0 1 14 34z" fill="#fff" stroke="#17324a" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="44" cy="27" r="3" fill="#17324a"/><circle cx="62" cy="27" r="3" fill="#17324a"/><path d="M47 34q6 5 12 0" fill="none" stroke="#17324a" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="tekst">
+        <h1>Blokken<span>regen</span></h1>
+        <p>Het regent blokken! Vang ze in de regenbak en maak rijen vol.</p>
+      </div>
+      <button class="knop rondje geluid" id="geluidStart" type="button" aria-pressed="true" aria-label="Geluid">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="golf" d="M21 11q4 5 0 10M24.500 7.500q7 8.500 0 17" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path class="kruis" d="M21 12l7 8M28 12l-7 8" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="niveaus" id="niveaus" role="group" aria-label="Kies een niveau"></div>
+
+    <div class="opties">
+      <button class="knop schakel" id="schimKnop" type="button" aria-pressed="true"><span class="bolletje" aria-hidden="true"></span><span>Schim: laat zien waar het blok landt</span></button>
+    </div>
+
+    <div class="tips" aria-label="Zo speel je">
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M4 15h22M9 9l-6 6 6 6M21 9l6 6-6 6" fill="none" stroke="#17324a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Veeg opzij over de bak: het blok schuift mee.</span></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M24 15a9 9 0 1 1-3-6.700M22 3v6h-6" fill="none" stroke="#17324a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tik op de bak: het blok draait.</span></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v20M8 17l7 7 7-7M6 27h18" fill="none" stroke="#17324a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Veeg omlaag: het blok valt in één keer.</span></div>
+      <div><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3 23a12 12 0 0 1 24 0" fill="none" stroke="#ea5545" stroke-width="4"/><path d="M7 23a8 8 0 0 1 16 0" fill="none" stroke="#ffc400" stroke-width="4"/><path d="M11 23a4 4 0 0 1 8 0" fill="none" stroke="#5b8def" stroke-width="4"/></svg><span>Het regenboogblok spoelt alle blokken weg van de soort waar het op landt.</span></div>
+    </div>
+
+    <div class="onder"><button class="knop geel groot" id="speel" type="button">Spelen</button></div>
+  </div>
+</main>
+
+<!-- ================= speelscherm ================= -->
+<main id="spel" hidden>
+  <section class="zij" id="links" aria-label="Stand en sturen">
+    <div class="paneel" id="stand">
+      <div class="etiket">Punten</div>
+      <div id="punten">0</div>
+      <div class="tweetal">
+        <div><span class="etiket">Level</span><b id="level">1</b></div>
+        <div><span class="etiket">Rijen</span><b id="rijen">0</b></div>
+      </div>
+      <div id="doelbalk" aria-hidden="true"><div id="doelvul"></div></div>
+      <div id="doeltekst"></div>
+      <div id="bestetekst"></div>
+    </div>
+    <div class="bediening" id="bedL">
+      <button class="stuur hoog" id="k-links" type="button" aria-label="Naar links"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M31 9 15 25l16 16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Links</span></button>
+      <button class="stuur hoog" id="k-rechts" type="button" aria-label="Naar rechts"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M19 9l16 16-16 16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Rechts</span></button>
+      <button class="stuur" id="k-omlaag" type="button" aria-label="Sneller omlaag"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M9 19l16 16 16-16" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Omlaag</span></button>
+    </div>
+  </section>
+
+  <div id="vak">
+    <div id="bakwrap">
+      <svg id="wolk" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M8 40c-8-12 2-24 16-22 4-12 26-16 36-6 10-12 36-12 46 0 12-10 34-8 42 2 12-12 40-12 50 0 12-10 36-10 46 0 10-10 32-8 40 4 10-10 34-6 38 6 16-4 28 8 20 16z" fill="#fff"/></svg>
+      <div id="bak"><canvas id="doek" role="img" aria-label="De regenbak. Tik om te draaien, veeg opzij om te schuiven, veeg omlaag om te laten vallen." tabindex="-1"></canvas><div id="roep" aria-hidden="true"></div></div>
+      <div id="meter" role="img" aria-label="Regenboogmeter">
+        <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M3 20a13 13 0 0 1 26 0" fill="none" stroke="#ea5545" stroke-width="4"/><path d="M8 20a8 8 0 0 1 16 0" fill="none" stroke="#ffc400" stroke-width="4"/><path d="M13 20a3 3 0 0 1 6 0" fill="none" stroke="#5b8def" stroke-width="4"/></svg>
+        <div id="buis"><div id="buisvul"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="zij" id="rechts" aria-label="Volgende blok en sturen">
+    <div id="boven">
+      <div class="paneel" id="hierna">
+        <div class="etiket">Hierna</div>
+        <canvas id="volgdoek" role="img" aria-label="Volgende blok"></canvas>
+        <div id="volgnaam"></div>
+      </div>
+      <div class="bovenknoppen">
+        <button class="knop rondje" id="pauzeKnop" type="button" aria-label="Pauze"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="8" y="6" width="6" height="20" rx="2.500" fill="currentColor"/><rect x="18" y="6" width="6" height="20" rx="2.500" fill="currentColor"/></svg></button>
+        <button class="knop rondje geluid" id="geluidSpel" type="button" aria-pressed="true" aria-label="Geluid">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="golf" d="M21 11q4 5 0 10M24.500 7.500q7 8.500 0 17" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path class="kruis" d="M21 12l7 8M28 12l-7 8" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="bediening" id="bedR">
+      <button class="stuur geel hoog" id="k-draai" type="button" aria-label="Draaien"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M40 25a15 15 0 1 1-5-11.200" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><path d="M37 4v11H26" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Draai</span></button>
+      <button class="stuur rood" id="k-val" type="button" aria-label="In één keer laten vallen"><svg viewBox="0 0 50 50" aria-hidden="true"><path d="M25 5v24M13 21l12 12 12-12" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 44h30" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>Val</span></button>
+    </div>
+  </section>
+</main>
+
+<div class="vh" id="zeg" aria-live="polite"></div>
+
+<dialog id="pauzeVenster" aria-labelledby="pauzeKop">
+  <div class="blad">
+    <h2 id="pauzeKop">Pauze</h2>
+    <p id="pauzeTekst">Even uitrusten. De blokken wachten op je.</p>
+    <div class="rij">
+      <button class="knop geel" id="doorgaan" type="button">Doorgaan</button>
+      <button class="knop" id="opnieuw" type="button">Opnieuw beginnen</button>
+      <button class="knop" id="stoppen" type="button">Stoppen</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="eindVenster" aria-labelledby="eindKop">
+  <div class="blad">
+    <h2 id="eindKop">De bak is vol!</h2>
+    <div id="record" hidden>Nieuw record!</div>
+    <div class="eindscore" id="eindScore">0</div>
+    <p id="eindTekst"></p>
+    <div class="eindrij"><span>Level <b id="eindLevel">1</b></span><span>Rijen <b id="eindRijen">0</b></span></div>
+    <div class="rij">
+      <button class="knop geel" id="nogEens" type="button">Nog een keer</button>
+      <button class="knop" id="anderNiveau" type="button">Ander niveau</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   KERN: alle spelregels, zonder scherm. Werkt op een los spel-object g.
+   ===================================================================== */
+const B = 8;             // kolommen
+const ZICHT = 14;        // zichtbare rijen
+const VERBORGEN = 2;     // onzichtbare rijen boven de rand (ruimte om te draaien)
+const RH = ZICHT + VERBORGEN;
+const GEZICHT = 32;      // vlag in een cel: dit blokje draagt het gezichtje
+const INKT = '#17324a';
+
+/* De vormen. n = zijde van het draaivak, cellen = [x,y] in stand 0; het eerste blokje krijgt het gezichtje. */
+const VORMEN = [
+  {id:'drup',    naam:'Drup',     n:1, cellen:[[0,0]],                         kleur:'#58c7f3', patroon:'geen'},
+  {id:'duo',     naam:'Duo',      n:2, cellen:[[0,0],[1,0]],                   kleur:'#ff9a56', patroon:'stip2'},
+  {id:'stok',    naam:'Stok',     n:3, cellen:[[1,1],[0,1],[2,1]],             kleur:'#ffdc4a', patroon:'streepH'},
+  {id:'hoek',    naam:'Hoek',     n:2, cellen:[[0,1],[0,0],[1,1]],             kleur:'#6fd08c', patroon:'schuin'},
+  {id:'kussen',  naam:'Kussen',   n:2, cellen:[[0,0],[1,0],[0,1],[1,1]],       kleur:'#f2679a', patroon:'ring'},
+  {id:'hoed',    naam:'Hoed',     n:3, cellen:[[1,1],[0,1],[2,1],[1,0]],       kleur:'#a98bf5', patroon:'punt'},
+  {id:'laars',   naam:'Laars',    n:3, cellen:[[0,1],[1,1],[2,1],[2,0]],       kleur:'#ea5545', patroon:'ruit'},
+  {id:'sok',     naam:'Sok',      n:3, cellen:[[2,1],[1,1],[0,1],[0,0]],       kleur:'#2ec4b6', patroon:'streepV'},
+  {id:'slang',   naam:'Slang',    n:3, cellen:[[2,0],[1,0],[1,1],[0,1]],       kleur:'#a4d246', patroon:'golf'},
+  {id:'bliksem', naam:'Bliksem',  n:3, cellen:[[0,0],[1,0],[1,1],[2,1]],       kleur:'#f3ead2', patroon:'zigzag'},
+  {id:'lat',     naam:'Lat',      n:4, cellen:[[0,1],[1,1],[2,1],[3,1]],       kleur:'#5b8def', patroon:'stip1'},
+  {id:'kom',     naam:'Kom',      n:3, cellen:[[1,1],[0,1],[2,1],[0,0],[2,0]], kleur:'#c98f5f', patroon:'boog'},
+  {id:'vlag',    naam:'Vlag',     n:3, cellen:[[1,0],[0,0],[0,1],[1,1],[0,2]], kleur:'#d264d6', patroon:'kruis'},
+  {id:'toren',   naam:'Toren',    n:4, cellen:[[0,1],[1,1],[2,1],[3,1],[3,0]], kleur:'#8fa3b8', patroon:'plus'},
+  {id:'regenboog',naam:'Regenboog',n:1, cellen:[[0,0]],                        kleur:'#fffdf4', patroon:'regenboog'}
+];
+const BOOG = VORMEN.length - 1;
+const IDX = {}; VORMEN.forEach((v, i) => { IDX[v.id] = i; });
+/* alle vier de standen vooraf uitrekenen: kwartslag met de klok mee binnen het n x n vak */
+VORMEN.forEach(v => {
+  v.standen = [v.cellen.map(c => c.slice())];
+  for (let r = 1; r < 4; r++) v.standen.push(v.standen[r - 1].map(([x, y]) => [v.n - 1 - y, x]));
+  v.minY = Math.min(...v.cellen.map(c => c[1]));
+});
+
+const NIVEAUS = {
+  rustig: {naam:'Rustig', wat:'Langzaam en met kleine blokken. Het wordt nooit sneller.',
+    zak:['drup','duo','duo','stok','stok','hoek','hoek','kussen'], tempo:1000, factor:1, snelst:1000, wacht:1000, doel:3, meter:8},
+  gewoon: {naam:'Gewoon', wat:'Meer soorten blokken. Elk level gaat het iets sneller.',
+    zak:['drup','duo','stok','hoek','kussen','hoed','laars','sok','slang','bliksem','lat'], tempo:800, factor:.87, snelst:130, wacht:550, doel:5, meter:14},
+  pittig: {naam:'Pittig', wat:'Snel, en met grote blokken van vijf. Voor kanjers!',
+    zak:['duo','stok','hoek','kussen','hoed','laars','sok','slang','bliksem','lat','kom','vlag','toren'], tempo:520, factor:.85, snelst:80, wacht:450, doel:6, meter:18}
+};
+const NIVEAU_IDS = Object.keys(NIVEAUS);
+const RIJPUNTEN = [0, 10, 25, 45, 70, 100];
+const MAX_UITSTEL = 15;     // zo vaak mag schuiven/draaien het vastzetten uitstellen (tot het blok een rij dieper komt)
+const WIS_MS = 380, SPOEL_MS = 520;
+
+function leegGrid() { const g = []; for (let y = 0; y < RH; y++) g.push(new Array(B).fill(0)); return g; }
+function cellenVan(v, r) { return VORMEN[v].standen[r & 3]; }
+
+function botst(grid, v, r, x, y) {
+  const c = cellenVan(v, r);
+  for (let i = 0; i < c.length; i++) {
+    const cx = x + c[i][0], cy = y + c[i][1];
+    if (cx < 0 || cx >= B || cy < 0 || cy >= RH) return true;
+    if (grid[cy][cx]) return true;
+  }
+  return false;
+}
+function startPlek(v) { return {v, r:0, x:Math.floor((B - VORMEN[v].n) / 2), y:VERBORGEN - VORMEN[v].minY}; }
+function tempoVan(g) { const n = NIVEAUS[g.niveau]; return Math.max(n.snelst, n.tempo * Math.pow(n.factor, g.level - 1)); }
+
+function trek(g) {
+  const n = NIVEAUS[g.niveau];
+  if (g.meter >= n.meter) { g.meter -= n.meter; g.gebeurd.push({t:'boogklaar'}); return BOOG; }
+  if (!g.zak.length) {           // nieuwe zak: elk blok uit de lijst precies een keer, geschud
+    const z = n.zak.map(id => IDX[id]);
+    for (let i = z.length - 1; i > 0; i--) { const j = Math.floor(g.rng() * (i + 1)); const t = z[i]; z[i] = z[j]; z[j] = t; }
+    g.zak = z;
+  }
+  return g.zak.pop();
+}
+
+function nieuwSpel(niveau, rng) {
+  if (!NIVEAUS[niveau]) niveau = 'gewoon';
+  const g = {niveau, grid:leegGrid(), zak:[], stuk:null, volgende:0, score:0, rijen:0, level:1, levelRijen:0, meter:0, stukken:0,
+    fase:'val', valT:0, lockT:0, uitstel:0, diepst:0, animT:0, wis:null, spoel:null, boog:null, gebeurd:[], rng:rng || Math.random};
+  g.volgende = trek(g);
+  volgendeStuk(g);
+  return g;
+}
+
+function volgendeStuk(g) {
+  g.wis = null; g.spoel = null; g.boog = null; g.animT = 0;
+  for (let y = 0; y < VERBORGEN; y++) for (let x = 0; x < B; x++) if (g.grid[y][x]) { einde(g); return; }
+  const s = startPlek(g.volgende);
+  g.volgende = trek(g);
+  g.stuk = s; g.valT = 0; g.lockT = 0; g.uitstel = 0; g.diepst = s.y; g.fase = 'val';
+  if (botst(g.grid, s.v, s.r, s.x, s.y)) { einde(g); return; }
+  g.gebeurd.push({t:'nieuw'});
+}
+function einde(g) { g.fase = 'uit'; g.gebeurd.push({t:'einde'}); }
+
+function opGrond(g) { const s = g.stuk; return botst(g.grid, s.v, s.r, s.x, s.y + 1); }
+function dieper(g) {           // het blok is op een nieuwe diepste rij gekomen: het uitstel begint opnieuw
+  if (g.stuk.y > g.diepst) { g.diepst = g.stuk.y; g.uitstel = 0; g.lockT = 0; }
+}
+/* Na een gelukte schuif of draai: het vastzetten even uitstellen, maar niet eindeloos.
+   Elke zet waarbij het blok de grond raakt (ervoor of erna) kost een uitstel, ook als de draai het blok een rij optilt.
+   Zijn ze op, dan loopt de wachttijd gewoon door (ook als het blok even zweeft) en zet het blok daarna vast zodra het de grond raakt. */
+function naZet(g, wasOpGrond) {
+  dieper(g);
+  const nuOpGrond = opGrond(g);
+  if (!wasOpGrond && !nuOpGrond) return;
+  if (g.uitstel < MAX_UITSTEL) { g.lockT = 0; g.uitstel++; }
+  else if (nuOpGrond && g.lockT >= NIVEAUS[g.niveau].wacht) zetVast(g);
+}
+
+function kSchuif(g, dx) {
+  if (g.fase !== 'val') return false;
+  const s = g.stuk;
+  if (botst(g.grid, s.v, s.r, s.x + dx, s.y)) return false;
+  const grond = opGrond(g);
+  s.x += dx; naZet(g, grond); return true;
+}
+function kDraai(g) {
+  if (g.fase !== 'val') return false;
+  const s = g.stuk, v = VORMEN[s.v], r = (s.r + 1) & 3;
+  if (v.n === 1) return false;
+  const pogingen = [[0,0],[-1,0],[1,0],[0,-1]];
+  if (v.n >= 4) pogingen.push([-2,0],[2,0]);
+  const grond = opGrond(g);
+  for (const [dx, dy] of pogingen) {
+    if (!botst(g.grid, s.v, r, s.x + dx, s.y + dy)) { s.r = r; s.x += dx; s.y += dy; naZet(g, grond); return true; }
+  }
+  return false;
+}
+/* sneller omlaag: een rij zakken. Staat het blok al op de grond en is dit een verse druk, dan zet het meteen vast. */
+function kOmlaag(g, vers) {
+  if (g.fase !== 'val') return false;
+  const s = g.stuk;
+  if (!botst(g.grid, s.v, s.r, s.x, s.y + 1)) { s.y++; g.valT = 0; dieper(g); return true; }
+  if (vers) { zetVast(g); return true; }
+  return false;
+}
+function schimY(g) { const s = g.stuk; let y = s.y; while (!botst(g.grid, s.v, s.r, s.x, y + 1)) y++; return y; }
+function kVal(g) {
+  if (g.fase !== 'val') return false;
+  g.stuk.y = schimY(g); zetVast(g); return true;
+}
+
+/* welke blokjes spoelt een regenboog weg die op (x,y) ligt? */
+function boogDoelen(grid, x, y) {
+  const uit = [];
+  if (y + 1 >= RH) { for (let cx = 0; cx < B; cx++) if (grid[RH - 1][cx]) uit.push([cx, RH - 1]); return uit; }
+  const soort = grid[y + 1][x] & 31;
+  if (!soort) return uit;
+  for (let cy = 0; cy < RH; cy++) for (let cx = 0; cx < B; cx++) if ((grid[cy][cx] & 31) === soort) uit.push([cx, cy]);
+  return uit;
+}
+function volleRijen(grid) { const r = []; for (let y = 0; y < RH; y++) if (grid[y].every(c => c)) r.push(y); return r; }
+
+function zetVast(g) {
+  const s = g.stuk;
+  g.stukken++;
+  if (s.v === BOOG) {
+    g.spoel = boogDoelen(g.grid, s.x, s.y);
+    g.boog = {x:s.x, y:s.y};
+    g.score += 3 * g.spoel.length;
+    g.fase = 'spoel'; g.animT = 0;
+    g.gebeurd.push({t:'regenboog', n:g.spoel.length});
+    return;
+  }
+  const c = cellenVan(s.v, s.r);
+  for (let i = 0; i < c.length; i++) g.grid[s.y + c[i][1]][s.x + c[i][0]] = (s.v + 1) | (i === 0 ? GEZICHT : 0);
+  g.score += c.length;
+  g.meter++;
+  g.gebeurd.push({t:'land'});
+  naVast(g);
+}
+function naVast(g) {
+  const vol = volleRijen(g.grid);
+  if (vol.length) { g.wis = vol; g.fase = 'wis'; g.animT = 0; g.gebeurd.push({t:'rij', n:vol.length}); }
+  else volgendeStuk(g);
+}
+function rondAf(g) {           // einde van een verdwijn-animatie: nu echt weghalen
+  if (g.fase === 'spoel') {
+    for (const [x, y] of g.spoel) g.grid[y][x] = 0;
+    for (let x = 0; x < B; x++) {             // alles zakt per kolom naar beneden: de regen spoelt de gaten dicht
+      let naar = RH - 1;
+      for (let y = RH - 1; y >= 0; y--) { const c = g.grid[y][x]; if (c) { g.grid[y][x] = 0; g.grid[naar][x] = c; naar--; } }
+    }
+    g.spoel = null; g.boog = null;
+    naVast(g);
+  } else if (g.fase === 'wis') {
+    const n = g.wis.length, weg = new Set(g.wis);
+    const nieuw = g.grid.filter((rij, y) => !weg.has(y));
+    while (nieuw.length < RH) nieuw.unshift(new Array(B).fill(0));
+    g.grid = nieuw;
+    g.score += (n <= 5 ? RIJPUNTEN[n] : 100 + (n - 5) * 40) * g.level;
+    g.rijen += n; g.meter += 2 * n; g.levelRijen += n;
+    const doel = NIVEAUS[g.niveau].doel;
+    while (g.levelRijen >= doel) { g.levelRijen -= doel; g.level++; g.gebeurd.push({t:'level', n:g.level}); }
+    volgendeStuk(g);
+  }
+}
+
+/* de tijd dt (ms) vooruit zetten */
+function kStap(g, dt) {
+  if (g.fase === 'uit' || !(dt > 0)) return;
+  if (g.fase === 'wis' || g.fase === 'spoel') {
+    g.animT += dt;
+    if (g.animT >= (g.fase === 'wis' ? WIS_MS : SPOEL_MS)) rondAf(g);
+    return;
+  }
+  const s = g.stuk;
+  if (opGrond(g)) {
+    g.valT = 0; g.lockT += dt;
+    if (g.lockT >= NIVEAUS[g.niveau].wacht) zetVast(g);
+    return;
+  }
+  /* het blok zweeft. Is het uitstel op (het is hier al eerder geland en weer opgetild), dan loopt de wachttijd door */
+  if (g.uitstel < MAX_UITSTEL) g.lockT = 0; else g.lockT += dt;
+  g.valT += dt;
+  const stap = tempoVan(g);
+  while (g.valT >= stap) {
+    if (botst(g.grid, s.v, s.r, s.x, s.y + 1)) { g.valT = 0; break; }
+    s.y++; g.valT -= stap;
+    dieper(g);
+  }
+}
+
+/* een bewaard spel veld voor veld nakijken; geeft een speelbaar spel terug of null */
+function herstel(o, rng) {
+  try {
+    if (!o || typeof o !== 'object' || !NIVEAUS[o.niveau]) return null;
+    const n = NIVEAUS[o.niveau], mag = new Set(n.zak.map(id => IDX[id]));
+    const heel = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+    if (!Array.isArray(o.grid) || o.grid.length !== RH) return null;
+    const grid = [];
+    for (let y = 0; y < RH; y++) {
+      const rij = o.grid[y];
+      if (!Array.isArray(rij) || rij.length !== B) return null;
+      for (let x = 0; x < B; x++) {
+        const c = rij[x];
+        if (!heel(c, 0, 63)) return null;
+        const soort = c & 31;
+        if (c && (soort < 1 || soort > BOOG)) return null;
+        if (y < VERBORGEN && c) return null;
+      }
+      if (rij.every(c => c)) return null;
+      grid.push(rij.slice());
+    }
+    const g = nieuwSpel(o.niveau, rng);
+    g.gebeurd.length = 0;
+    g.grid = grid;
+    g.score = heel(o.score, 0, 99999999) ? o.score : 0;
+    g.rijen = heel(o.rijen, 0, 999999) ? o.rijen : 0;
+    g.level = heel(o.level, 1, 9999) ? o.level : 1;
+    g.levelRijen = heel(o.levelRijen, 0, n.doel - 1) ? o.levelRijen : 0;
+    g.meter = heel(o.meter, 0, n.meter + 20) ? o.meter : 0;
+    g.stukken = heel(o.stukken, 0, 99999999) ? o.stukken : 0;
+    g.zak = Array.isArray(o.zak) && o.zak.length <= n.zak.length && o.zak.every(v => heel(v, 0, BOOG - 1) && mag.has(v)) ? o.zak.slice() : [];
+    const goed = v => heel(v, 0, BOOG) && (v === BOOG || mag.has(v));
+    g.volgende = goed(o.volgende) ? o.volgende : trek(g);
+    const s = o.stuk;
+    if (s && typeof s === 'object' && goed(s.v) && heel(s.r, 0, 3) && heel(s.x, -4, B) && heel(s.y, -4, RH) && !botst(grid, s.v, s.r, s.x, s.y)) {
+      g.stuk = {v:s.v, r:s.r, x:s.x, y:s.y};
+    } else {
+      g.stuk = startPlek(goed(s && s.v) ? s.v : g.volgende);
+      if (botst(grid, g.stuk.v, g.stuk.r, g.stuk.x, g.stuk.y)) return null;
+    }
+    g.diepst = g.stuk.y; g.fase = 'val'; g.valT = 0; g.lockT = 0; g.uitstel = 0;
+    g.gebeurd.length = 0;
+    return g;
+  } catch (e) { return null; }
+}
+function bewaarbaar(g) {       // kopie zonder functies; een lopende verdwijn-animatie eerst afmaken
+  const k = JSON.parse(JSON.stringify({niveau:g.niveau, grid:g.grid, zak:g.zak, stuk:g.stuk, volgende:g.volgende, score:g.score, rijen:g.rijen,
+    level:g.level, levelRijen:g.levelRijen, meter:g.meter, stukken:g.stukken, fase:g.fase, wis:g.wis, spoel:g.spoel, boog:g.boog}));
+  if (k.fase === 'wis' || k.fase === 'spoel') {
+    k.gebeurd = []; k.rng = Math.random; k.animT = 0;
+    let rem = 4; while ((k.fase === 'wis' || k.fase === 'spoel') && rem--) rondAf(k);
+    if (k.fase === 'uit') return null;
+    delete k.gebeurd; delete k.rng;
+  }
+  if (k.fase !== 'val') return null;
+  return k;
+}
+
+/* =====================================================================
+   OPSLAG
+   ===================================================================== */
+const SLEUTEL = 'blokkenregen-v1';
+const inst = {geluid:true, schim:true, niveau:'rustig', beste:{rustig:0, gewoon:0, pittig:0}};
+let bewaardSpel = null;
+(function lees() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(SLEUTEL)); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return;
+  if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+  if (typeof o.schim === 'boolean') inst.schim = o.schim;
+  if (typeof o.niveau === 'string' && Object.prototype.hasOwnProperty.call(NIVEAUS, o.niveau)) inst.niveau = o.niveau;
+  if (o.beste && typeof o.beste === 'object') {
+    for (const id of NIVEAU_IDS) { const b = o.beste[id]; if (Number.isInteger(b) && b >= 0 && b <= 99999999) inst.beste[id] = b; }
+  }
+  bewaardSpel = herstel(o.lopend);
+})();
+function bewaar() {
+  let lopend = null;
+  try { if (G && G.fase !== 'uit' && scherm === 'spel') lopend = bewaarbaar(G); } catch (e) { lopend = null; }
+  try { localStorage.setItem(SLEUTEL, JSON.stringify({v:1, geluid:inst.geluid, schim:inst.schim, niveau:inst.niveau, beste:inst.beste, lopend})); } catch (e) {}
+}
+
+/* =====================================================================
+   GELUID (alles zelf gemaakt met WebAudio; de AudioContext ontstaat pas na een echte tik of toets)
+   ===================================================================== */
+let actx = null;
+function wekGeluid() {
+  if (!inst.geluid) return;
+  try {
+    /* nog geen echte gebruikersactie op de pagina (een vinger die nog op het scherm ligt of de Escape-toets telt niet): wachten */
+    if (!actx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; actx = new AC(); }
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
+  } catch (e) { actx = null; }
+}
+function toon(freq, duur, o) {
+  if (!inst.geluid || !actx || actx.state !== 'running') return;
+  try {
+    o = o || {};
+    const t = actx.currentTime + (o.na || 0), osc = actx.createOscillator(), vol = actx.createGain();
+    osc.type = o.soort || 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.naar) osc.frequency.exponentialRampToValueAtTime(o.naar, t + duur);
+    const v = o.vol || .12;
+    vol.gain.setValueAtTime(.0001, t);
+    vol.gain.exponentialRampToValueAtTime(v, t + .012);
+    vol.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    osc.connect(vol).connect(actx.destination);
+    osc.start(t); osc.stop(t + duur + .03);
+  } catch (e) {}
+}
+const klank = {
+  schuif() { toon(520, .05, {soort:'triangle', vol:.05}); },
+  draai() { toon(640, .07, {soort:'triangle', vol:.07, naar:820}); },
+  land() { toon(170, .12, {soort:'sine', vol:.16, naar:90}); },
+  rij(n) { const noten = [523, 659, 784, 988, 1175, 1319]; for (let i = 0; i <= Math.min(n, 5); i++) toon(noten[i], .16, {soort:'triangle', vol:.11, na:i * .07}); },
+  level() { [392, 523, 659, 784].forEach((f, i) => toon(f, .2, {soort:'square', vol:.05, na:i * .1})); },
+  boog() { [659, 784, 988, 1175, 1568].forEach((f, i) => toon(f, .22, {soort:'sine', vol:.1, na:i * .06})); },
+  boogklaar() { toon(880, .14, {vol:.08}); toon(1175, .2, {vol:.08, na:.1}); },
+  einde() { [392, 330, 262, 196].forEach((f, i) => toon(f, .3, {soort:'triangle', vol:.1, na:i * .17})); },
+  knop() { toon(440, .06, {soort:'triangle', vol:.06}); }
+};
+
+/* =====================================================================
+   SCHERM
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const nu = () => performance.now();
+const getal = n => { try { return n.toLocaleString('nl-NL'); } catch (e) { return String(n); } };
+const kalm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
+
+let scherm = 'start';
+let G = null;              // het lopende spel
+let pauze = false;
+let slot = 0;              // tot dit tijdstip reageren knoppen niet (na een schermwissel)
+let eindTimer = 0;
+const vrij = () => nu() >= slot;
+function wissel() { slot = nu() + 500; }
+function spelLoopt() { return scherm === 'spel' && !pauze && !!G && G.fase !== 'uit'; }
+function speelbaar() { return spelLoopt() && vrij(); }     // tijdens het slot staat ook het spel zelf stil (zie lus)
+
+/* tik op een knop: via pointer events, zodat het ook telt als er nog een vinger op het scherm ligt; toetsenbord via click */
+function tik(el, fn) {
+  let pid = null, laatst = -1e9;
+  el.addEventListener('pointerdown', e => { if (e.button > 0) return; pid = e.pointerId; });
+  el.addEventListener('pointerup', e => {
+    if (e.pointerId !== pid) return; pid = null;
+    const r = el.getBoundingClientRect();
+    if (e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 6 || e.clientY > r.bottom + 6) return;
+    laatst = nu(); wekGeluid();
+    if (vrij()) fn(e);
+  });
+  el.addEventListener('pointercancel', () => { pid = null; });
+  el.addEventListener('click', e => { if (nu() - laatst < 700) return; wekGeluid(); if (vrij()) fn(e); });
+}
+/* stuurknop: werkt meteen bij het indrukken en herhaalt als je vasthoudt */
+const losmakers = [];
+const vegen = new Map();   // vingers op de bak: pointerId -> veeg
+const TIK_MS = 800;        // langer stilliggen is geen tik meer
+function houd(el, actie, herhaal) {
+  let pid = null, t1 = 0, t2 = 0, laatst = -1e9;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); t1 = t2 = 0; pid = null; el.classList.remove('in'); };
+  losmakers.push(stop);
+  const start = () => {
+    t1 = 0;
+    if (!speelbaar()) { stop(); return; }
+    actie(true);
+    if (herhaal) t1 = setTimeout(() => { t2 = setInterval(() => { if (speelbaar()) actie(false); else stop(); }, herhaal.elke); }, herhaal.eerst);
+  };
+  el.addEventListener('pointerdown', e => {
+    if (e.button > 0 || pid !== null) return;
+    e.preventDefault(); laatst = nu();
+    if (e.pointerType === 'mouse') wekGeluid();     // een aanraking telt voor de browser pas bij het loslaten als gebruikersactie
+    if (!spelLoopt()) return;
+    pid = e.pointerId;
+    try { el.setPointerCapture(pid); } catch (er) {}
+    el.classList.add('in');
+    /* vlak na een schermwissel (het slot) wacht de knop: wie hem dan nog vasthoudt, stuurt vanaf het einde van het slot gewoon mee;
+       een korte (dubbele) tik in het slot doet niets */
+    const wacht = slot - nu();
+    if (wacht > 0) t1 = setTimeout(start, wacht + 4); else start();
+  });
+  const los = e => { if (e.pointerType !== 'mouse' && e.type === 'pointerup') wekGeluid(); if (e.pointerId === pid) stop(); };
+  el.addEventListener('pointerup', los); el.addEventListener('pointercancel', los); el.addEventListener('lostpointercapture', los);
+  el.addEventListener('click', () => { if (nu() - laatst < 700) return; wekGeluid(); if (speelbaar()) actie(true); });
+}
+function laatLos() { losmakers.forEach(f => f()); vegen.clear(); }
+
+/* ---------- tekenen van een blokje ---------- */
+function rr(c, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+function donker(hex, f) {
+  const n = parseInt(hex.slice(1), 16), m = k => Math.round(((n >> k) & 255) * (1 - f) + [23, 50, 74][k === 16 ? 0 : k === 8 ? 1 : 2] * f);
+  return 'rgb(' + m(16) + ',' + m(8) + ',' + m(0) + ')';
+}
+VORMEN.forEach(v => { v.diep = donker(v.kleur, .38); });
+
+function tekenCel(c, x, y, s, vi, gezicht) {
+  const v = VORMEN[vi], gat = Math.max(1, s * .04), w = s - 2 * gat, rand = s * .09, h = w - rand, r = s * .22;
+  c.save(); c.translate(x + gat, y + gat);
+  rr(c, 0, 0, w, w, r); c.fillStyle = v.diep; c.fill();
+  rr(c, 0, 0, w, h, r); c.fillStyle = v.kleur; c.fill();
+  c.fillStyle = 'rgba(255,255,255,.5)'; rr(c, w * .16, h * .1, w * .3, h * .1, h * .05); c.fill();
+  const lijn = 'rgba(23,50,74,.5)';
+  c.strokeStyle = lijn; c.fillStyle = lijn; c.lineWidth = Math.max(1.5, w * .09); c.lineCap = 'round'; c.lineJoin = 'round';
+  const mx = w / 2, my = h / 2 + h * .03;
+  if (v.patroon === 'regenboog') {
+    const kleuren = ['#ea5545', '#ff9a56', '#ffd23f', '#6fd08c', '#5b8def'], by = h * .84, lw = w * .085;
+    c.lineCap = 'butt'; c.lineWidth = lw + .6;
+    kleuren.forEach((k, i) => { c.strokeStyle = k; c.beginPath(); c.arc(mx, by, w * .42 - i * lw, Math.PI, 0); c.stroke(); });
+  } else if (gezicht) {
+    const og = w * .075;
+    c.fillStyle = INKT;
+    c.beginPath(); c.arc(w * .33, h * .46, og, 0, 7); c.arc(w * .67, h * .46, og, 0, 7); c.fill();
+    c.fillStyle = '#fff';
+    c.beginPath(); c.arc(w * .35, h * .43, og * .38, 0, 7); c.arc(w * .69, h * .43, og * .38, 0, 7); c.fill();
+    c.strokeStyle = INKT; c.lineWidth = Math.max(1.2, w * .06);
+    c.beginPath(); c.arc(mx, h * .56, w * .14, .15 * Math.PI, .85 * Math.PI); c.stroke();
+  } else {
+    const p = v.patroon;
+    c.beginPath();
+    if (p === 'stip2') { c.arc(w * .34, my, w * .1, 0, 7); c.moveTo(w * .76, my); c.arc(w * .66, my, w * .1, 0, 7); c.fill(); }
+    else if (p === 'stip1') { c.arc(mx, my, w * .17, 0, 7); c.fill(); }
+    else if (p === 'streepH') { for (const f of [.3, .52, .74]) { c.moveTo(w * .26, h * f); c.lineTo(w * .74, h * f); } c.stroke(); }
+    else if (p === 'streepV') { for (const f of [.28, .5, .72]) { c.moveTo(w * f, h * .28); c.lineTo(w * f, h * .76); } c.stroke(); }
+    else if (p === 'schuin') { c.moveTo(w * .24, h * .56); c.lineTo(w * .52, h * .28); c.moveTo(w * .28, h * .78); c.lineTo(w * .76, h * .3); c.moveTo(w * .52, h * .8); c.lineTo(w * .78, h * .54); c.stroke(); }
+    else if (p === 'ring') { c.arc(mx, my, w * .2, 0, 7); c.stroke(); }
+    else if (p === 'punt') { c.moveTo(mx, h * .28); c.lineTo(w * .74, h * .74); c.lineTo(w * .26, h * .74); c.closePath(); c.fill(); }
+    else if (p === 'ruit') { const q = w * .17; c.rect(mx - q - w * .03, my - q - w * .03, q, q); c.rect(mx + w * .03, my - q - w * .03, q, q); c.rect(mx - q - w * .03, my + w * .03, q, q); c.rect(mx + w * .03, my + w * .03, q, q); c.fill(); }
+    else if (p === 'golf') { c.moveTo(w * .22, my); c.bezierCurveTo(w * .36, my - h * .34, w * .46, my - h * .34, mx, my); c.bezierCurveTo(w * .54, my + h * .34, w * .64, my + h * .34, w * .78, my); c.stroke(); }
+    else if (p === 'zigzag') { c.moveTo(w * .22, h * .66); c.lineTo(w * .4, h * .36); c.lineTo(w * .6, h * .66); c.lineTo(w * .78, h * .36); c.stroke(); }
+    else if (p === 'boog') { c.arc(mx, h * .4, w * .22, 0, Math.PI); c.stroke(); }
+    else if (p === 'kruis') { c.moveTo(w * .3, h * .32); c.lineTo(w * .7, h * .76); c.moveTo(w * .7, h * .32); c.lineTo(w * .3, h * .76); c.stroke(); }
+    else if (p === 'plus') { c.moveTo(mx, h * .28); c.lineTo(mx, h * .8); c.moveTo(w * .24, my); c.lineTo(w * .76, my); c.stroke(); }
+  }
+  c.restore();
+}
+
+/* ---------- de bak ---------- */
+const doek = $('doek'), ctx = doek.getContext('2d');
+let cel = 40, dpr = 1;                 // cel = zijde van een hokje in echte beeldpunten
+let plaatjes = new Map();              // vooraf getekende blokjes op de huidige maat
+function plaatje(vi, gezicht) {
+  const sleutel = vi * 2 + (gezicht ? 1 : 0);
+  let p = plaatjes.get(sleutel);
+  if (!p) { p = document.createElement('canvas'); p.width = p.height = cel; tekenCel(p.getContext('2d'), 0, 0, cel, vi, gezicht); plaatjes.set(sleutel, p); }
+  return p;
+}
+function pasMaat() {
+  if (scherm !== 'spel') return;
+  const vak = $('vak'), st = getComputedStyle(vak), bak = $('bak'), bs = getComputedStyle(bak);
+  /* liggend bepaalt de bak zelf hoe breed de middenkolom wordt; reken daar vanaf de hele breedte, met ruimte voor twee zijkanten */
+  const liggend = !window.matchMedia('(orientation:portrait)').matches;
+  const ruimte = liggend ? $('spel').clientWidth - 2 * Math.min(230, $('spel').clientWidth * .26) : vak.clientWidth;
+  const bw = ruimte - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) - parseFloat(bs.borderLeftWidth) - parseFloat(bs.borderRightWidth);
+  const bh = vak.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - parseFloat(bs.borderTopWidth) - parseFloat(bs.borderBottomWidth) - 8;
+  dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const css = Math.max(10, Math.min(bw / B, bh / ZICHT));
+  const nieuw = Math.max(8, Math.floor(css * dpr));
+  if (nieuw !== cel || doek.width !== nieuw * B) {
+    cel = nieuw; plaatjes = new Map();
+    doek.width = cel * B; doek.height = cel * ZICHT;
+  }
+  doek.style.width = (cel * B / dpr) + 'px'; doek.style.height = (cel * ZICHT / dpr) + 'px';
+  tekenVolgende(true);
+  teken();
+}
+
+function tekenBlok(vi, gezicht, gx, gy, alfa, schaal) {     // gy in zichtbare rijen (0 = bovenste zichtbare rij)
+  const p = plaatje(vi, gezicht), x = gx * cel, y = gy * cel;
+  if (alfa !== undefined && alfa < 1) ctx.globalAlpha = Math.max(0, alfa);
+  if (schaal !== undefined && schaal !== 1) { const d = cel * (1 - schaal) / 2; ctx.drawImage(p, x + d, y + d, cel * schaal, cel * schaal); }
+  else ctx.drawImage(p, x, y);
+  ctx.globalAlpha = 1;
+}
+function teken() {
+  if (!G) return;
+  const g = G, W = doek.width, Hh = doek.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1b3350'; ctx.fillRect(0, 0, W, Hh);
+  ctx.fillStyle = 'rgba(255,255,255,.045)';
+  for (let x = 0; x < B; x += 2) ctx.fillRect(x * cel, 0, cel, Hh);
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  const stip = Math.max(1, Math.round(cel * .05));
+  for (let y = 1; y < ZICHT; y++) for (let x = 1; x < B; x++) ctx.fillRect(x * cel - stip / 2, y * cel - stip / 2, stip, stip);
+
+  const stil = kalm.matches;
+  const p = g.fase === 'wis' ? Math.min(1, g.animT / WIS_MS) : g.fase === 'spoel' ? Math.min(1, g.animT / SPOEL_MS) : 0;
+  const wis = g.fase === 'wis' && g.wis ? new Set(g.wis) : null;
+  let spoel = null;
+  if (g.fase === 'spoel' && g.spoel) { spoel = new Set(); for (const [x, y] of g.spoel) spoel.add(y * B + x); }
+
+  for (let y = VERBORGEN; y < RH; y++) for (let x = 0; x < B; x++) {
+    const c = g.grid[y][x]; if (!c) continue;
+    const vi = (c & 31) - 1, gz = !!(c & GEZICHT), gy = y - VERBORGEN;
+    if (wis && wis.has(y)) tekenBlok(vi, gz, x, gy, 1 - p, stil ? 1 : 1 - p * .35);
+    else if (spoel && spoel.has(y * B + x)) tekenBlok(vi, gz, x, gy, 1 - p, stil ? 1 : 1 - p * .5);
+    else tekenBlok(vi, gz, x, gy);
+  }
+  if (wis && !stil) {                    // witte plons over de rijen die verdwijnen
+    ctx.fillStyle = 'rgba(255,255,255,' + (Math.sin(p * Math.PI) * .75).toFixed(3) + ')';
+    for (const y of g.wis) ctx.fillRect(0, (y - VERBORGEN) * cel, W, cel);
+  }
+  if (g.fase === 'spoel' && g.boog) {
+    tekenBlok(BOOG, false, g.boog.x, g.boog.y - VERBORGEN, 1 - p, stil ? 1 : 1 + p * .4);
+    if (!stil && g.spoel) {
+      ctx.lineWidth = Math.max(2, cel * .08);
+      const tint = ['#ea5545', '#ffd23f', '#6fd08c', '#5b8def'];
+      g.spoel.forEach(([x, y], i) => {
+        ctx.strokeStyle = tint[(i + x) % 4]; ctx.globalAlpha = Math.max(0, 1 - p);
+        ctx.beginPath(); ctx.arc((x + .5) * cel, (y - VERBORGEN + .5) * cel, cel * (.2 + p * .45), 0, 7); ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (g.stuk && (g.fase === 'val' || g.fase === 'uit')) {
+    const s = g.stuk, c = cellenVan(s.v, s.r);
+    if (g.fase === 'val') {
+      const sy = schimY(g);
+      if (s.v === BOOG) {                // laat zien welke blokjes de regenboog gaat wegspoelen
+        const doelen = boogDoelen(g.grid, s.x, sy);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(2, cel * .07);
+        const puls = stil ? .8 : .55 + .35 * Math.sin(nu() / 160);
+        ctx.globalAlpha = puls;
+        for (const [x, y] of doelen) { rr(ctx, x * cel + cel * .1, (y - VERBORGEN) * cel + cel * .1, cel * .8, cel * .8, cel * .2); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+      if (inst.schim && sy > s.y) {
+        ctx.lineWidth = Math.max(2, cel * .06);
+        for (const [dx, dy] of c) {
+          const x = (s.x + dx) * cel, y = (sy + dy - VERBORGEN) * cel, m = cel * .1;
+          rr(ctx, x + m, y + m, cel - 2 * m, cel - 2 * m, cel * .18);
+          ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.62)'; ctx.stroke();
+        }
+      }
+    }
+    c.forEach(([dx, dy], i) => tekenBlok(s.v, i === 0, s.x + dx, s.y + dy - VERBORGEN, g.fase === 'uit' ? .55 : 1));
+  }
+  if (g.fase === 'uit') { ctx.fillStyle = 'rgba(15,34,56,.45)'; ctx.fillRect(0, 0, W, Hh); }
+}
+
+/* ---------- het volgende blok en de standen ---------- */
+const volgdoek = $('volgdoek');
+let getoond = {};
+function tekenVorm(canvas, vi, hok) {      // tekent een vorm in stand 0, strak om de vorm heen; hok = zijde in echte beeldpunten
+  const c = VORMEN[vi].cellen, xs = c.map(k => k[0]), ys = c.map(k => k[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(...xs) - x0 + 1, bh = Math.max(...ys) - y0 + 1;
+  return {bw, bh, teken(cx, ox, oy) { c.forEach(([x, y], i) => tekenCel(cx, ox + (x - x0) * hok, oy + (y - y0) * hok, hok, vi, i === 0)); }};
+}
+function tekenVolgende(forceer) {
+  if (!G) return;
+  if (!forceer && getoond.volgende === G.volgende) return;
+  getoond.volgende = G.volgende;
+  const r = volgdoek.getBoundingClientRect();
+  const w = Math.max(20, Math.round(r.width * dpr)), h = Math.max(15, Math.round(r.height * dpr));
+  volgdoek.width = w; volgdoek.height = h;
+  const c = volgdoek.getContext('2d');
+  const vorm = tekenVorm(volgdoek, G.volgende, 1);
+  const hok = Math.floor(Math.min(w / Math.max(vorm.bw, 3.2), h / Math.max(vorm.bh, 2.2)));
+  const v2 = tekenVorm(volgdoek, G.volgende, hok);
+  v2.teken(c, Math.round((w - v2.bw * hok) / 2), Math.round((h - v2.bh * hok) / 2));
+  const naam = VORMEN[G.volgende].naam;
+  $('volgnaam').textContent = naam;
+  volgdoek.setAttribute('aria-label', 'Volgende blok: ' + naam);
+}
+function toonStand() {
+  const g = G; if (!g) return;
+  const n = NIVEAUS[g.niveau];
+  if (getoond.score !== g.score) { getoond.score = g.score; $('punten').textContent = getal(g.score); }
+  if (getoond.level !== g.level) { getoond.level = g.level; $('level').textContent = g.level; }
+  if (getoond.rijen !== g.rijen) { getoond.rijen = g.rijen; $('rijen').textContent = g.rijen; }
+  const sleutel = g.level + ':' + g.levelRijen;
+  if (getoond.doel !== sleutel) {
+    getoond.doel = sleutel;
+    const nog = n.doel - g.levelRijen;
+    $('doeltekst').textContent = 'Nog ' + nog + (nog === 1 ? ' rij' : ' rijen') + ' tot level ' + (g.level + 1);
+    $('doelvul').style.width = (100 * g.levelRijen / n.doel) + '%';
+  }
+  const m = g.volgende === BOOG || (g.stuk && g.stuk.v === BOOG && g.fase === 'val') ? n.meter : Math.min(g.meter, n.meter);
+  if (getoond.meter !== m) {
+    getoond.meter = m;
+    $('buisvul').style.height = 'calc(' + (100 * m / n.meter) + '% - ' + (6 * m / n.meter) + 'px)';
+    $('meter').classList.toggle('vol', m >= n.meter);
+    $('meter').setAttribute('aria-label', 'Regenboogmeter: ' + m + ' van ' + n.meter);
+  }
+  tekenVolgende(false);
+}
+let roepTimer = 0;
+function roep(tekst) {
+  const el = $('roep');
+  el.textContent = tekst;
+  el.classList.remove('toon'); void el.offsetWidth; el.classList.add('toon');
+  clearTimeout(roepTimer); roepTimer = setTimeout(() => el.classList.remove('toon'), 1350);
+}
+function zeg(tekst) { $('zeg').textContent = tekst; }
+
+/* wat de kern meldt omzetten in geluid en tekst */
+function verwerk() {
+  const g = G; if (!g) return;
+  let bewaren = false;
+  while (g.gebeurd.length) {
+    const e = g.gebeurd.shift();
+    if (e.t === 'land') klank.land();
+    else if (e.t === 'rij') {
+      klank.rij(e.n);
+      if (e.n >= 2) roep(e.n === 2 ? 'Dubbel!' : e.n === 3 ? 'Driedubbel!' : 'Reuzenplons!');
+      zeg(e.n === 1 ? 'Rij weg!' : e.n + ' rijen weg!');
+    }
+    else if (e.t === 'level') { klank.level(); roep('Level ' + e.n + '!'); zeg('Level ' + e.n); }
+    else if (e.t === 'regenboog') { klank.boog(); roep(e.n ? 'Weggespoeld!' : 'Plons!'); }
+    else if (e.t === 'boogklaar') { klank.boogklaar(); zeg('Er komt een regenboogblok aan.'); }
+    else if (e.t === 'nieuw') bewaren = true;
+    else if (e.t === 'einde') afgelopen();
+  }
+  toonStand();
+  if (bewaren) bewaar();
+}
+
+/* ---------- spelverloop ---------- */
+let vorige = 0;
+function lus(t) {
+  requestAnimationFrame(lus);
+  if (scherm !== 'spel' || !G) { vorige = 0; return; }
+  if (pauze || document.hidden || G.fase === 'uit') { vorige = 0; return; }
+  if (!vrij()) { vorige = 0; return; }     // het slot na een schermwissel: de besturing wacht, dus het spel wacht mee
+  const dt = vorige ? Math.min(250, t - vorige) : 0;
+  vorige = t;
+  if (dt > 0) { kStap(G, dt); verwerk(); }
+  teken();
+}
+
+function doe(wat, vers) {
+  if (!G) return;
+  let ok = false;
+  if (wat === 'links') { ok = kSchuif(G, -1); if (ok) klank.schuif(); }
+  else if (wat === 'rechts') { ok = kSchuif(G, 1); if (ok) klank.schuif(); }
+  else if (wat === 'draai') { ok = kDraai(G); if (ok) klank.draai(); }
+  else if (wat === 'omlaag') ok = kOmlaag(G, vers);
+  else if (wat === 'val') ok = kVal(G);
+  verwerk();
+  return ok;
+}
+
+function toonScherm(naam) {
+  scherm = naam;
+  $('start').hidden = naam !== 'start';
+  $('spel').hidden = naam !== 'spel';
+  wissel(); laatLos();
+}
+/* de beste score telt ook als je midden in een spel stopt of opnieuw begint */
+function boekBeste() {
+  if (!G || !NIVEAUS[G.niveau]) return false;
+  if (!(G.score > (inst.beste[G.niveau] || 0))) return false;
+  inst.beste[G.niveau] = G.score; return true;
+}
+function begin(niveau, bestaand) {
+  clearTimeout(eindTimer);
+  boekBeste();
+  if (NIVEAUS[niveau]) inst.niveau = niveau;
+  G = bestaand || nieuwSpel(inst.niveau);
+  inst.niveau = G.niveau;
+  pauze = false; getoond = {}; vorige = 0;
+  $('roep').classList.remove('toon');
+  toonScherm('spel');
+  const b = inst.beste[G.niveau];
+  $('bestetekst').textContent = NIVEAUS[G.niveau].naam + (b ? ' · beste: ' + getal(b) : '');
+  pasMaat();
+  verwerk();
+  bewaar();
+}
+function openPauze(tekst) {
+  if (scherm !== 'spel' || !G || G.fase === 'uit' || pauze) return;
+  pauze = true; laatLos();
+  $('pauzeTekst').textContent = tekst || 'Even uitrusten. De blokken wachten op je.';
+  const d = $('pauzeVenster');
+  if (!d.open) d.showModal();
+  wissel(); teken(); bewaar();
+}
+function hervat() {
+  const d = $('pauzeVenster'); if (d.open) d.close();
+  pauze = false; vorige = 0; wissel();
+}
+function naarStart() {
+  clearTimeout(eindTimer);
+  for (const id of ['pauzeVenster', 'eindVenster']) { const d = $(id); if (d.open) d.close(); }
+  boekBeste();
+  pauze = false; G = null;
+  toonScherm('start');
+  vulNiveaus();
+  bewaar();
+}
+function afgelopen() {
+  const g = G;
+  klank.einde(); laatLos(); teken();
+  const oud = inst.beste[g.niveau] || 0, record = boekBeste();
+  bewaar();
+  clearTimeout(eindTimer);
+  eindTimer = setTimeout(() => {
+    if (G !== g || scherm !== 'spel') return;
+    $('eindScore').textContent = getal(g.score);
+    $('eindLevel').textContent = g.level; $('eindRijen').textContent = g.rijen;
+    $('record').hidden = !(record && g.score > 0);
+    $('eindTekst').textContent = record && g.score > 0 ? 'Zo veel punten had je nog nooit bij ' + NIVEAUS[g.niveau].naam + '.'
+      : 'punten bij ' + NIVEAUS[g.niveau].naam + (oud ? '. Je beste is ' + getal(oud) + '.' : '.');
+    const d = $('eindVenster');
+    if (!d.open) d.showModal();
+    wissel();
+  }, 900);
+}
+
+/* ---------- startscherm ---------- */
+function vulNiveaus() {
+  const doos = $('niveaus'); doos.textContent = '';
+  const schaal = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const liggend = !window.matchMedia('(orientation:portrait)').matches;
+  doos.dataset.liggend = String(liggend);
+  NIVEAU_IDS.forEach(id => {
+    const n = NIVEAUS[id];
+    const k = document.createElement('button');
+    k.type = 'button'; k.className = 'niveau'; k.dataset.id = id;
+    k.setAttribute('aria-pressed', String(inst.niveau === id));
+    const titel = document.createElement('strong'); titel.textContent = n.naam;
+    const wat = document.createElement('span'); wat.className = 'wat'; wat.textContent = n.wat;
+    const vormpjes = document.createElement('span'); vormpjes.className = 'vormpjes'; vormpjes.setAttribute('aria-hidden', 'true');
+    [...new Set(n.zak)].forEach(vid => {
+      const vi = IDX[vid], hokCss = liggend ? 14 : 17, hok = Math.round(hokCss * schaal);
+      const vorm = tekenVorm(null, vi, hok), cv = document.createElement('canvas');
+      cv.width = vorm.bw * hok; cv.height = vorm.bh * hok;
+      cv.style.width = (vorm.bw * hok / schaal) + 'px'; cv.style.height = (vorm.bh * hok / schaal) + 'px';
+      vorm.teken(cv.getContext('2d'), 0, 0);
+      vormpjes.appendChild(cv);
+    });
+    const beste = document.createElement('span'); beste.className = 'beste';
+    beste.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900L10 14.900l-5.200 2.800 1-5.900L1.500 7.700l5.900-.800z" fill="#ffc400" stroke="#17324a" stroke-width="1.400" stroke-linejoin="round"/></svg>';
+    const bt = document.createElement('span'); bt.textContent = inst.beste[id] ? 'Beste: ' + getal(inst.beste[id]) : 'Nog geen beste score';
+    beste.appendChild(bt);
+    const vink = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    vink.setAttribute('viewBox', '0 0 34 34'); vink.setAttribute('class', 'vink'); vink.setAttribute('aria-hidden', 'true');
+    vink.innerHTML = '<circle cx="17" cy="17" r="16" fill="#17324a"/><path d="M9 17.500l5.500 5.500L25 12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+    k.append(titel, wat, vormpjes, beste, vink);
+    tik(k, () => {
+      inst.niveau = id; klank.knop();
+      doos.querySelectorAll('.niveau').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
+      bewaar();
+    });
+    doos.appendChild(k);
+  });
+}
+function toonSchakels() {
+  document.querySelectorAll('.geluid').forEach(b => { b.setAttribute('aria-pressed', String(inst.geluid)); b.setAttribute('aria-label', inst.geluid ? 'Geluid staat aan' : 'Geluid staat uit'); });
+  $('schimKnop').setAttribute('aria-pressed', String(inst.schim));
+}
+function wisselGeluid() {
+  inst.geluid = !inst.geluid;
+  if (inst.geluid) { wekGeluid(); setTimeout(() => klank.knop(), 60); }
+  toonSchakels(); bewaar();
+}
+
+/* ---------- knoppen ---------- */
+tik($('speel'), () => begin(inst.niveau));
+tik($('geluidStart'), wisselGeluid);
+tik($('geluidSpel'), wisselGeluid);
+tik($('schimKnop'), () => { inst.schim = !inst.schim; klank.knop(); toonSchakels(); bewaar(); });
+tik($('pauzeKnop'), () => openPauze());
+tik($('doorgaan'), hervat);
+tik($('opnieuw'), () => { const d = $('pauzeVenster'); if (d.open) d.close(); begin(G ? G.niveau : inst.niveau); });
+tik($('stoppen'), naarStart);
+tik($('nogEens'), () => { const d = $('eindVenster'); if (d.open) d.close(); begin(G ? G.niveau : inst.niveau); });
+tik($('anderNiveau'), naarStart);
+/* Escape of de terugknop. Zolang het slot loopt houden we het venster open; de browser staat dat tegenhouden maar één keer toe,
+   en sluit het venster bij de tweede keer zelf. Daarom volgt het spel hieronder altijd het venster ('close'), hoe het ook dichtging. */
+$('pauzeVenster').addEventListener('cancel', e => { e.preventDefault(); if (vrij()) hervat(); });
+$('eindVenster').addEventListener('cancel', e => { e.preventDefault(); if (vrij()) naarStart(); });
+$('pauzeVenster').addEventListener('close', () => {
+  if (!$('pauzeVenster').open && pauze && scherm === 'spel') hervat();           // buiten de knoppen om gesloten: gewoon doorgaan
+});
+$('eindVenster').addEventListener('close', () => {
+  if (!$('eindVenster').open && scherm === 'spel' && G && G.fase === 'uit') naarStart();     // idem: terug naar het startscherm
+});
+
+houd($('k-links'), () => doe('links'), {eerst:230, elke:85});
+houd($('k-rechts'), () => doe('rechts'), {eerst:230, elke:85});
+houd($('k-omlaag'), vers => doe('omlaag', vers), {eerst:160, elke:55});
+houd($('k-draai'), () => doe('draai'), null);
+houd($('k-val'), () => doe('val'), null);
+
+/* ---------- vegen op de bak ---------- */
+doek.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  e.preventDefault();
+  if (e.pointerType === 'mouse') wekGeluid();
+  if (!speelbaar()) return;
+  /* elke vinger krijgt een eigen veeg. Een vinger die al op de bak lag, rust vanaf nu: hij telt bij het optillen niet meer als tik */
+  if (vegen.size > 8) vegen.clear();
+  for (const v of vegen.values()) v.rust = true;
+  vegen.set(e.pointerId, {x0:e.clientX, y0:e.clientY, t0:nu(), soort:'', gedaan:0, stuk:G.stukken, yVal:e.clientY, klaar:false, rust:false});
+  try { doek.setPointerCapture(e.pointerId); } catch (er) {}
+});
+doek.addEventListener('pointermove', e => {
+  const v = vegen.get(e.pointerId);
+  if (!v || v.klaar) return;
+  if (!speelbaar() || G.stukken !== v.stuk) { v.klaar = true; return; }     // het blok is intussen vastgezet: deze veeg telt niet meer
+  const hok = cel / dpr, dx = e.clientX - v.x0, dy = e.clientY - v.y0;
+  if (!v.soort) {
+    if (Math.hypot(dx, dy) < Math.max(12, hok * .3)) return;
+    v.soort = Math.abs(dx) >= Math.abs(dy) ? 'schuif' : (dy > 0 ? 'val' : 'niets');
+    v.yVal = v.soort === 'schuif' ? e.clientY : v.y0;
+  }
+  if (v.soort === 'schuif') {
+    /* het blok volgt deze vinger: zoveel kolommen als de vinger sinds het neerzetten is opgeschoven (v.gedaan = al gezet) */
+    const doel = Math.round(dx / hok);
+    let rem = B;
+    while (v.gedaan !== doel && rem--) {
+      const stap = doel > v.gedaan ? 1 : -1;
+      if (!doe(stap > 0 ? 'rechts' : 'links')) break;
+      v.gedaan += stap;
+      if (!G || G.fase !== 'val' || G.stukken !== v.stuk) { v.klaar = true; return; }
+    }
+    if (e.clientY - v.yVal > hok * 2.2) { v.klaar = true; doe('val'); }
+  } else if (v.soort === 'val') {
+    if (dy > Math.max(44, hok * 1.1)) { v.klaar = true; doe('val'); }
+  }
+});
+function veegLos(e, geldig) {
+  if (geldig && e.pointerType !== 'mouse') wekGeluid();
+  const v = vegen.get(e.pointerId);
+  if (!v) return;
+  vegen.delete(e.pointerId);
+  if (!geldig || v.klaar || !speelbaar() || G.stukken !== v.stuk) return;
+  if (!v.soort) { if (!v.rust && nu() - v.t0 < TIK_MS) doe('draai'); }      // niet bewogen en kort: een tik. Een rustende vinger of hand telt niet
+  else if (v.soort === 'val' && e.clientY - v.y0 > 28) doe('val');
+}
+doek.addEventListener('pointerup', e => veegLos(e, true));
+doek.addEventListener('pointercancel', e => veegLos(e, false));
+document.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- toetsenbord ---------- */
+document.addEventListener('keydown', e => {
+  if (scherm !== 'spel' || e.altKey || e.ctrlKey || e.metaKey) return;
+  if ($('pauzeVenster').open || $('eindVenster').open) return;
+  const k = e.key;
+  if (k === 'p' || k === 'P' || k === 'Escape') { e.preventDefault(); if (k !== 'Escape') wekGeluid(); if (vrij()) openPauze(); return; }
+  const wat = k === 'ArrowLeft' ? 'links' : k === 'ArrowRight' ? 'rechts' : k === 'ArrowDown' ? 'omlaag' : k === 'ArrowUp' ? 'draai' : (k === ' ' || k === 'Spacebar') ? 'val' : '';
+  if (!wat) return;
+  e.preventDefault(); wekGeluid();
+  if ((wat === 'val' || wat === 'draai') && e.repeat) return;
+  if (speelbaar()) doe(wat, !e.repeat);
+});
+
+/* ---------- op de achtergrond: pauze en bewaren ---------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { laatLos(); openPauze(); bewaar(); }
+  else vorige = 0;
+});
+window.addEventListener('pagehide', () => { bewaar(); });
+window.addEventListener('resize', () => {
+  pasMaat();
+  if (scherm === 'start' && $('niveaus').dataset.liggend !== String(!window.matchMedia('(orientation:portrait)').matches)) vulNiveaus();
+});
+if (window.ResizeObserver) new ResizeObserver(pasMaat).observe($('vak'));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (scherm === 'spel') pasMaat(); }).catch(() => {});
+
+/* ---------- opstarten ---------- */
+toonSchakels();
+vulNiveaus();
+slot = 0;
+if (bewaardSpel) {            // er stond nog een spel: verder in pauze
+  const b = bewaardSpel; bewaardSpel = null;
+  begin(b.niveau, b);
+  openPauze('Je spel is bewaard. Speel je verder?');
+  slot = 0;
+}
+requestAnimationFrame(lus);
+
+/* voor testers: de kern en het lopende spel zijn rechtstreeks aan te roepen */
+window.Blokkenregen = {
+  kern:{B, ZICHT, VERBORGEN, RH, BOOG, GEZICHT, VORMEN, NIVEAUS, nieuwSpel, botst, schuif:kSchuif, draai:kDraai, omlaag:kOmlaag, val:kVal, stap:kStap,
+    schimY, boogDoelen, volleRijen, herstel, bewaarbaar, tempoVan},
+  get spel() { return G; },
+  get scherm() { return scherm; },
+  get pauze() { return pauze; },
+  get geluidStaat() { return actx ? actx.state : 'geen'; },
+  inst, begin, openPauze, hervat, naarStart, doe, bewaar, pasMaat
+};
+})();
+</script>
+<script src="../platform.js" defer></script>
+</body>
+</html>

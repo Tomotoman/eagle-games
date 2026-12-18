@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2590"/><stop offset=".55" stop-color="#1a1140"/><stop offset="1" stop-color="#0f0a2b"/></linearGradient>
+    <clipPath id="bol"><circle cx="96" cy="304" r="86"/></clipPath>
+    <path id="ster" d="M0-24l7 14.500 16 2.200-11.700 11 2.900 15.800L0 12l-14.200 7.500 2.900-15.800L-23-7.300l16-2.200z"/>
+  </defs>
+  <rect width="400" height="400" fill="url(#lucht)"/>
+  <g fill="#fff">
+    <circle cx="40" cy="52" r="3"/><circle cx="118" cy="24" r="2"/><circle cx="210" cy="60" r="2.500"/><circle cx="352" cy="36" r="3"/><circle cx="376" cy="150" r="2"/>
+    <circle cx="28" cy="170" r="2"/><circle cx="300" cy="330" r="2.500"/><circle cx="364" cy="268" r="2"/><circle cx="236" cy="372" r="2"/><circle cx="150" cy="120" r="2"/>
+  </g>
+  <use href="#ster" transform="translate(318 96) scale(1.5)" fill="#ffd84a" stroke="#d9a400" stroke-width="2"/>
+  <use href="#ster" transform="translate(62 108) scale(.9)" fill="#ffd84a" stroke="#d9a400" stroke-width="2"/>
+  <use href="#ster" transform="translate(336 216) scale(.7)" fill="#ffd84a" stroke="#d9a400" stroke-width="2"/>
+  <!-- planeet -->
+  <path d="M-14 322C-30 280 222 250 206 292" fill="none" stroke="#f7f2ff" stroke-width="14" stroke-linecap="round" opacity=".5"/>
+  <circle cx="96" cy="304" r="86" fill="#3fe0b0"/>
+  <g clip-path="url(#bol)"><path d="M0 268h200M0 306h200M0 344h200" stroke="#149a75" stroke-width="16"/><path d="M96 218a86 86 0 1 0 0 172 108 108 0 0 1 0-172z" fill="#fff" opacity=".2"/></g>
+  <circle cx="96" cy="304" r="86" fill="none" stroke="#241a4d" stroke-width="8"/>
+  <path d="M-14 322c16 42 236 12 220-30" fill="none" stroke="#f7f2ff" stroke-width="14" stroke-linecap="round"/>
+  <!-- raket -->
+  <g transform="translate(250 160) rotate(38) scale(2.4)">
+    <path d="M-9 34q9 34 18 0z" fill="#ffd84a"/><path d="M-5 34q5 19 10 0z" fill="#ff7a3d"/>
+    <path d="M-12 12l-12 16v14l13-8zM12 12l12 16v14l-13-8z" fill="#c44d15" stroke="#241a4d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0-35c13 13 16 38 11 70h-22c-5-32-2-57 11-70z" fill="#ff7a3d" stroke="#241a4d" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M0-35c5 5 8 11 10 18h-20c2-7 5-13 10-18z" fill="#241a4d" opacity=".28"/>
+    <circle cx="0" cy="0" r="9" fill="#d6f3ff" stroke="#241a4d" stroke-width="3"/><path d="M-5-3a6 6 0 0 1 6-4" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round"/>
+  </g>
+</svg>

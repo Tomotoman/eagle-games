@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="water" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#55d8df"/><stop offset=".6" stop-color="#16b3c7"/><stop offset="1" stop-color="#0b8fb0"/></radialGradient>
+    <clipPath id="bad"><rect x="26" y="26" width="348" height="348" rx="30"/></clipPath>
+  </defs>
+  <rect width="400" height="400" fill="#fff0d2"/>
+  <path d="M0 50h400M0 150h400M0 250h400M0 350h400M50 0v400M150 0v400M250 0v400M350 0v400" stroke="#f1d9a8" stroke-width="3"/>
+  <rect x="12" y="18" width="376" height="376" rx="42" fill="#0d3b57" opacity=".18"/>
+  <rect x="12" y="12" width="376" height="376" rx="42" fill="#fffdf6"/>
+  <rect x="26" y="26" width="348" height="348" rx="30" fill="url(#water)"/>
+  <g clip-path="url(#bad)">
+    <path d="M26 96h348M26 166h348M26 236h348M26 306h348M96 26v348M166 26v348M236 26v348M306 26v348" stroke="#fff" stroke-width="3" opacity=".12"/>
+    <path d="M20 120q45-22 90 0t90 0 90 0 90 0M20 300q45 22 90 0t90 0 90 0 90 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".16"/>
+    <path d="M200 26v348" stroke="#0d3b57" stroke-width="4" opacity=".35"/>
+    <g stroke="#0d3b57" stroke-opacity=".55" stroke-width="3">
+      <rect x="191" y="34" width="18" height="34" rx="9" fill="#fffdf6"/><rect x="191" y="78" width="18" height="34" rx="9" fill="#ffd447"/>
+      <rect x="191" y="122" width="18" height="34" rx="9" fill="#fffdf6"/><rect x="191" y="166" width="18" height="34" rx="9" fill="#ffd447"/>
+      <rect x="191" y="210" width="18" height="34" rx="9" fill="#fffdf6"/><rect x="191" y="254" width="18" height="34" rx="9" fill="#ffd447"/>
+      <rect x="191" y="298" width="18" height="34" rx="9" fill="#fffdf6"/><rect x="191" y="342" width="18" height="34" rx="9" fill="#ffd447"/>
+    </g>
+    <!-- kringen rond de bal -->
+    <circle cx="262" cy="158" r="62" fill="none" stroke="#fffdf6" stroke-width="6" opacity=".45"/>
+    <circle cx="262" cy="158" r="84" fill="none" stroke="#fffdf6" stroke-width="4" opacity=".25"/>
+    <!-- belletjes -->
+    <g fill="#fffdf6" opacity=".5"><circle cx="150" cy="238" r="9"/><circle cx="176" cy="216" r="7"/><circle cx="206" cy="200" r="6"/><circle cx="124" cy="262" r="6"/></g>
+    <!-- oranje luchtbed -->
+    <rect x="56" y="178" width="40" height="150" rx="20" fill="#0d3b57" opacity=".22" transform="translate(6 8)"/>
+    <rect x="56" y="178" width="40" height="150" rx="20" fill="#ff8436"/>
+    <path d="M56 214h40v22H56zM56 268h40v22H56z" fill="#ffc089"/>
+    <rect x="56" y="178" width="40" height="150" rx="20" fill="none" stroke="#0d3b57" stroke-width="6"/>
+    <path d="M84 204v98" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+    <!-- roze luchtbed -->
+    <rect x="304" y="70" width="40" height="150" rx="20" fill="#0d3b57" opacity=".22" transform="translate(6 8)"/>
+    <rect x="304" y="70" width="40" height="150" rx="20" fill="#ee4c8c"/>
+    <path d="M304 106h40v22h-40zM304 160h40v22h-40z" fill="#ffa3c6"/>
+    <rect x="304" y="70" width="40" height="150" rx="20" fill="none" stroke="#0d3b57" stroke-width="6"/>
+    <path d="M316 96v98" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/>
+    <!-- strandbal -->
+    <circle cx="270" cy="168" r="42" fill="#0d3b57" opacity=".22"/>
+    <g transform="translate(262 158) rotate(-18)">
+      <circle r="42" fill="#fffdf6"/>
+      <path d="M0 0 0-42A42 42 0 0 1 36.400-21z" fill="#ff8436"/>
+      <path d="M0 0 36.400 21A42 42 0 0 1 0 42z" fill="#ffd447"/>
+      <path d="M0 0-36.400 21A42 42 0 0 1-36.400-21z" fill="#ee4c8c"/>
+      <circle r="42" fill="none" stroke="#0d3b57" stroke-width="6"/>
+      <circle r="9" fill="#fffdf6" stroke="#0d3b57" stroke-width="4.500"/>
+    </g>
+    <circle cx="246" cy="140" r="8" fill="#fff" opacity=".75"/>
+  </g>
+  <rect x="26" y="26" width="348" height="348" rx="30" fill="none" stroke="#0d3b57" stroke-opacity=".3" stroke-width="5"/>
+</svg>
