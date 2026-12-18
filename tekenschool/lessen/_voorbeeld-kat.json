@@ -1,0 +1,7 @@
+{"id":"kat","naam":"Kat","af":"Knap gedaan! Je kat is af.","stappen":[
+{"t":"Het hoofd","d":"Teken een grote cirkel. Dat is het hoofd van de kat.","p":["M120 150a80 80 0 1 0 160 0a80 80 0 1 0 -160 0"]},
+{"t":"Twee oren","d":"Zet twee puntjes boven op het hoofd. Dat zijn de oren.","p":["M135 105L125 40L185 75","M265 105L275 40L215 75"]},
+{"t":"Het lijf","d":"Teken onder het hoofd een grote boog. Maak hem onderaan dicht met een streep.","p":["M150 215C100 260 100 360 150 370H250C300 360 300 260 250 215"]},
+{"t":"Het gezicht","d":"Twee ronde ogen, een neusje in het midden en een lachend mondje.","p":["M161 140a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","M221 140a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","M190 165H210L200 177Z","M200 177Q185 195 172 183","M200 177Q215 195 228 183"]},
+{"t":"Snorharen","d":"Teken aan elke kant twee lange strepen. Zo kan de kat goed voelen.","p":["M150 165L95 155","M150 175L95 185","M250 165L305 155","M250 175L305 185"]},
+{"t":"Staart en poten","d":"Een krulstaart aan de zijkant en twee streepjes voor de pootjes.","p":["M290 340C360 340 370 260 330 240","M175 370V320","M225 370V320"]}]}

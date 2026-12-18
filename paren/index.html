@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paren zoeken</title>
+<meta name="description" content="Paren zoeken: draai twee kaarten om en zoek de twee dezelfde plaatjes. Alleen of met vier spelers, met dieren, eten en van alles.">
+<meta name="theme-color" content="#14564d">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Layout-idee: een groene speeltafel van vilt. Daarop liggen koraalrode kaarten met een crème ruitjespatroon.
+   Alles wat je kunt kiezen of aanraken is crème of zonnegeel; de tafel zelf blijft rustig donkergroen. */
+:root{
+  color-scheme:light;
+  --vilt:#14564d;       /* de tafel */
+  --vilt-diep:#0d3f39;
+  --vilt-licht:#1f6f63;
+  --room:#fff7e6;       /* panelen en knoppen */
+  --papier:#fffaf0;     /* voorkant van een kaart */
+  --inkt:#2d2a3e;
+  --zacht:#6b6480;
+  --koraal:#ef5b3c;     /* achterkant van een kaart */
+  --koraal-diep:#b93a20;
+  --zon:#ffc83d;        /* hoofdknop */
+  --zon-diep:#c98f0a;
+  --rand:#e3d3ae;
+  --letter:"Fredoka","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --beurt:transparent;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background:var(--vilt) radial-gradient(120% 90% at 50% 0%,var(--vilt-licht) 0%,var(--vilt) 55%,var(--vilt-diep) 100%) fixed;
+  color:var(--room);font-family:var(--letter);font-weight:500;font-size:19px;line-height:1.3;
+  overflow:hidden;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+h1,h2,p{margin:0}
+:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.paneel :focus-visible,.blad :focus-visible{outline-color:var(--inkt)}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:10px 24px;border-radius:999px;
+  background:var(--room);color:var(--inkt);font-weight:700;font-size:21px;box-shadow:0 5px 0 var(--rand);white-space:nowrap}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 var(--rand)}
+.knop.zon{background:var(--zon);box-shadow:0 5px 0 var(--zon-diep)}
+.knop.zon:active{box-shadow:0 1px 0 var(--zon-diep)}
+.knop.groot{min-height:72px;font-size:30px;padding:10px 56px}
+.knop svg{width:26px;height:26px;flex:none}
+.rondje{width:58px;height:58px;min-height:58px;padding:0;flex:none}
+.rondje svg{width:30px;height:30px}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .kruis{display:none}
+
+/* ---------- startscherm ---------- */
+#start{height:100%;overflow-y:auto;overflow-x:hidden;padding:44px max(18px,env(safe-area-inset-right)) 26px max(18px,env(safe-area-inset-left))}
+.start-in{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px;min-height:100%}
+.kop{display:flex;align-items:center;gap:18px}
+.kop .merk{width:92px;height:76px;flex:none}
+.kop h1{font-size:clamp(40px,6.4vw,62px);font-weight:700;line-height:1;letter-spacing:-.01em}
+.kop h1 span{color:var(--zon)}
+.kop p{font-size:clamp(17px,2.2vw,21px);color:#cfe9df;margin-top:4px}
+.kop .tekst{flex:1;min-width:0}
+.keuzes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"wie wat" "wie veel";gap:16px}
+.paneel{background:var(--room);color:var(--inkt);border-radius:26px;padding:16px 18px 18px;box-shadow:0 6px 0 rgba(0,0,0,.22);display:flex;flex-direction:column;gap:12px;min-width:0}
+.paneel h2{font-size:25px;font-weight:700;line-height:1.1}
+#p-wie{grid-area:wie}#p-wat{grid-area:wat}#p-veel{grid-area:veel}
+.kies{display:grid;gap:10px}
+.kies.vier{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kies.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keus{position:relative;min-height:64px;border-radius:18px;background:#fff;color:var(--inkt);box-shadow:inset 0 0 0 3px var(--rand);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;font-weight:600;min-width:0}
+.keus b{font-size:32px;font-weight:700;line-height:1}
+.keus small{font-size:15px;color:var(--zacht);font-weight:500;line-height:1.15;text-align:center}
+.keus[aria-pressed="true"]{background:var(--zon);box-shadow:inset 0 0 0 4px var(--inkt)}
+.keus[aria-pressed="true"] small{color:var(--inkt)}
+.keus .beste{display:flex;align-items:center;gap:3px;font-size:14px;font-weight:600;color:var(--inkt)}
+.keus .beste svg{width:15px;height:15px}
+.thema{padding:10px 8px 10px}
+.thema .vier-plaatjes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%}
+.thema .vier-plaatjes span{background:var(--papier);border-radius:10px;aspect-ratio:1;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--rand)}
+.thema .vier-plaatjes svg{width:84%;height:84%;display:block}
+.thema strong{font-size:22px;font-weight:700;margin-top:4px}
+#namen{display:flex;flex-direction:column;gap:10px}
+.naamrij{display:flex;align-items:center;gap:10px}
+.naamrij .fiche{width:44px;height:44px;flex:none}
+.naamrij input{flex:1;min-width:0;height:58px;border-radius:16px;border:3px solid var(--rand);background:#fff;color:var(--inkt);
+  font:inherit;font-size:22px;font-weight:600;padding:0 16px;-webkit-user-select:text;user-select:text}
+.naamrij input::placeholder{color:#a79fb8;font-weight:500}
+.naamrij input:focus-visible{outline:4px solid var(--inkt);outline-offset:2px}
+.uitleg{font-size:18px;color:var(--zacht)}
+.onder{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px}
+#geluidStart{position:fixed;top:10px;right:max(12px,env(safe-area-inset-right));z-index:5}
+
+/* ---------- speelscherm ---------- */
+#spel{height:100%;display:grid;grid-template-columns:clamp(170px,19vw,236px) minmax(0,1fr);gap:0}
+#zij{display:flex;flex-direction:column;gap:12px;padding:14px 4px 14px max(14px,env(safe-area-inset-left));min-width:0;min-height:0}
+#zij .knoppen{display:flex;gap:10px;align-items:center;margin-top:auto}
+#stop{flex:1;padding:10px 12px;min-width:0}
+#spelers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;min-height:0}
+.speler{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:10px 12px;border-radius:20px;
+  background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 3px transparent;transition:transform .2s,background .2s}
+.speler .fiche{width:36px;height:36px;grid-row:1/3}
+.speler .naam{font-size:21px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:end;min-width:0}
+.speler .naam.breek{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;line-height:1.05}   /* past een naam ook klein niet: dan over twee regels (zie pasNamen) */
+.speler .nu{font-size:15px;color:var(--zacht);grid-column:2;align-self:start;visibility:hidden;line-height:1.1}
+.speler .punten{grid-row:1/3;grid-column:3;font-size:34px;font-weight:700;min-width:1.2em;text-align:right;font-variant-numeric:tabular-nums}
+.speler.aan{background:var(--room);color:var(--inkt);box-shadow:inset 0 0 0 5px var(--kleur);transform:scale(1.04)}
+.speler.aan .nu{visibility:visible}
+.speler.plus .punten{animation:plop .5s}
+@keyframes plop{40%{transform:scale(1.5)}}
+#solo{display:flex;flex-direction:column;gap:10px}
+.stat{background:rgba(0,0,0,.22);border-radius:20px;padding:8px 14px 10px;display:flex;flex-direction:column}
+.stat span{font-size:16px;color:#cfe9df}
+.stat b{font-size:34px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.stat.klein b{font-size:22px}
+#veld{position:relative;min-width:0;min-height:0;margin:10px max(10px,env(safe-area-inset-right)) 10px 6px;padding:42px 12px 12px;border-radius:28px;
+  display:grid;place-items:center;box-shadow:inset 0 0 0 5px var(--beurt);background:rgba(0,0,0,.10);transition:box-shadow .25s;overflow:hidden}
+#rooster{display:grid;gap:8px;touch-action:none}
+
+/* een kaart: knop > .binnen (draait) > .achter + .voor */
+.kaart{position:relative;width:var(--k,100px);height:var(--kh,var(--k,100px));perspective:700px;border-radius:calc(var(--k,100px)*.14);display:block}
+.kaart .binnen{position:absolute;inset:0;border-radius:inherit;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,1.25,.5,1)}
+.kaart.open .binnen{transform:rotateY(180deg)}
+.kaart .vlak{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 3px 0 rgba(0,0,0,.28)}
+.kaart .achter{
+  background-color:var(--koraal);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 5 35 20 20 35 5 20z' fill='none' stroke='%23ffd9a8' stroke-width='2.6' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='20' r='4.2' fill='%23ffd9a8'/%3E%3Ccircle cx='0' cy='0' r='3' fill='%23b93a20'/%3E%3Ccircle cx='40' cy='0' r='3' fill='%23b93a20'/%3E%3Ccircle cx='0' cy='40' r='3' fill='%23b93a20'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%23b93a20'/%3E%3C/svg%3E");
+  background-size:calc(var(--k,100px)*.3) calc(var(--k,100px)*.3);background-position:center;
+  border:max(3px,calc(var(--k,100px)*.05)) solid var(--room)}
+.kaart .voor{transform:rotateY(180deg);background:var(--papier);display:grid;place-items:center}
+.kaart .voor svg{width:88%;height:auto;aspect-ratio:1;display:block;pointer-events:none}
+.kaart.gevonden .voor{box-shadow:inset 0 0 0 max(4px,calc(var(--k,100px)*.055)) var(--wie,var(--zon)),0 3px 0 rgba(0,0,0,.28)}
+.kaart.gevonden{cursor:default}
+/* De extra beweging bij raak of mis gebruikt de losse eigenschappen scale en translate en begint pas na het omdraaien,
+   zodat de 3D-draai op transform (hierboven) altijd helemaal te zien is. */
+.kaart.gevonden .binnen{animation:raak .5s .4s}
+.kaart.fout .binnen{animation:mis .4s .42s}
+.kaart.deel{animation:deel .35s backwards;animation-delay:calc(var(--n)*18ms)}
+@keyframes raak{0%,100%{scale:1}45%{scale:1.12}}
+@keyframes mis{0%,100%{translate:0 0}25%{translate:5% 0}75%{translate:-5% 0}}
+@keyframes deel{from{opacity:0;transform:scale(.6)}}
+
+/* staand: de zijbalk wordt een bovenbalk; links en rechts een knop, het midden blijft vrij voor het huisje */
+@media (orientation:portrait){
+  #spel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #zij{padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));gap:10px}
+  #zij .knoppen{order:-1;margin:0;justify-content:space-between}
+  #stop{flex:none;padding:10px 22px}
+  #spelers{flex-direction:row}
+  #spelers .speler{flex:1 1 0;min-width:0;padding:8px 10px;gap:0 8px}
+  .speler .nu{display:none}
+  .speler .naam{grid-row:1/3;align-self:center;font-size:19px}
+  .speler .fiche{width:30px;height:30px}
+  .speler .punten{font-size:30px}
+  .speler.aan{transform:translateY(-3px) scale(1.03)}
+  /* met vier naast elkaar (of met een lange naam) is er te weinig breedte: fiche en punten boven, de naam eronder over de hele breedte */
+  #spelers[data-n="4"] .speler,#spelers.lang .speler{grid-template-columns:auto minmax(0,1fr);gap:2px 8px}
+  #spelers[data-n="4"] .speler .fiche,#spelers.lang .speler .fiche{grid-row:1;grid-column:1}
+  #spelers[data-n="4"] .speler .punten,#spelers.lang .speler .punten{grid-row:1;grid-column:2}
+  #spelers[data-n="4"] .speler .naam,#spelers.lang .speler .naam{grid-row:2;grid-column:1/3;align-self:start}
+  #solo{flex-direction:row}
+  #solo .stat{flex:1 1 0;min-width:0}
+  #veld{margin:10px max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left));padding:12px}
+  .keuzes{grid-template-columns:minmax(0,1fr);grid-template-areas:"wie" "wat" "veel"}
+}
+@media (orientation:portrait) and (max-width:560px){
+  #spelers{flex-wrap:wrap}
+  #spelers .speler,#spelers[data-n="4"] .speler,#spelers.lang .speler{flex:1 1 40%;grid-template-columns:minmax(0,1fr) auto}
+  #spelers .speler .fiche{display:none}
+  #spelers[data-n="4"] .speler .naam,#spelers.lang .speler .naam{grid-row:1/3;grid-column:1;align-self:center}
+  #spelers[data-n="4"] .speler .punten,#spelers.lang .speler .punten{grid-row:1/3;grid-column:2}
+  .kop .merk{width:66px;height:56px}
+  .thema strong{font-size:18px}
+  .keus b{font-size:26px}
+  .knop.groot{padding:10px 36px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #start{padding-top:40px}
+  .kop .merk{width:60px;height:50px}
+  .speler{padding:6px 10px}
+  .speler .nu{display:none}
+  .speler .naam{grid-row:1/3;align-self:center}
+  .stat b{font-size:26px}
+}
+/* liggend met een lange naam: de naam krijgt de hele breedte naast de fiche, de punten staan eronder */
+@media (orientation:landscape){
+  #spelers.lang .speler .naam{grid-row:1;grid-column:2/4;align-self:end}
+  #spelers.lang .speler .nu{grid-row:2;grid-column:2;align-self:center}
+  #spelers.lang .speler .punten{grid-row:2;grid-column:3;font-size:30px;line-height:1}
+}
+
+/* ---------- vragen en eindscherm ---------- */
+dialog{border:0;padding:0;background:none;color:var(--inkt);max-width:min(560px,calc(100vw - 28px));font-family:var(--letter)}
+dialog::backdrop{background:rgba(8,40,36,.72)}
+.blad{background:var(--room);color:var(--inkt);border-radius:30px;padding:24px 24px 26px;box-shadow:0 8px 0 rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px;text-align:center}
+.blad h2{font-size:32px;font-weight:700;line-height:1.1}
+.blad p{font-size:20px;color:var(--zacht)}
+.blad .rij{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.blad .knop{box-shadow:0 5px 0 var(--rand),inset 0 0 0 3px var(--rand)}
+.blad .knop.zon{box-shadow:0 5px 0 var(--zon-diep)}
+#eind{position:fixed;inset:0;z-index:50;background:rgba(8,40,36,.8);display:grid;place-items:center;overflow-y:auto;padding:46px 14px 20px}
+#eind canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#eind .blad{position:relative;width:min(540px,100%);animation:op .45s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes op{from{opacity:0;transform:translateY(30px) scale(.9)}}
+#eind .beker{width:120px;height:120px;margin:-6px auto -6px}
+#eind h2{font-size:clamp(34px,6vw,46px);overflow-wrap:anywhere;text-wrap:balance}
+.uitslag{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.uitslag li{display:flex;align-items:center;gap:12px;background:#fff;border-radius:18px;padding:8px 16px;font-size:23px;font-weight:600;box-shadow:inset 0 0 0 3px var(--rand)}
+.uitslag li.top{box-shadow:inset 0 0 0 4px var(--kleur);background:#fffdf5}
+.uitslag .fiche{width:34px;height:34px;flex:none}
+.uitslag .naam{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere;line-height:1.1}
+.uitslag b{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.uitslag small{font-size:16px;color:var(--zacht);font-weight:500}
+.cijfers{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cijfers div{background:#fff;border-radius:18px;padding:8px 10px 10px;box-shadow:inset 0 0 0 3px var(--rand)}
+.cijfers span{display:block;font-size:17px;color:var(--zacht)}
+.cijfers b{font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.blad .record{display:inline-block;background:var(--koraal);color:#fff;font-weight:700;font-size:20px;padding:6px 18px;border-radius:999px;transform:rotate(-2deg)}
+#eind .rij{flex-direction:row;flex-wrap:wrap;justify-content:center}
+#eind .rij .knop{flex:1 1 200px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= startscherm ======================= -->
+<main id="start">
+  <button class="knop rondje geluid" id="geluidStart" type="button" aria-pressed="true" aria-label="Geluid">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+  </button>
+  <div class="start-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 92 76" aria-hidden="true">
+        <g transform="rotate(-10 30 40)"><rect x="6" y="12" width="44" height="54" rx="9" fill="#ef5b3c" stroke="#fff7e6" stroke-width="4"/><path d="M28 27 40 39 28 51 16 39z" fill="none" stroke="#ffd9a8" stroke-width="3" stroke-linejoin="round"/><circle cx="28" cy="39" r="3.500" fill="#ffd9a8"/></g>
+        <g transform="rotate(9 62 40)"><rect x="40" y="10" width="44" height="54" rx="9" fill="#fffaf0" stroke="#fff7e6" stroke-width="4"/><path d="M62 24l4.200 8.600 9.400 1.300-6.800 6.600 1.600 9.400-8.400-4.500-8.400 4.500 1.600-9.400-6.800-6.600 9.400-1.300z" fill="#ffc83d" stroke="#2d2a3e" stroke-width="2.600" stroke-linejoin="round"/></g>
+      </svg>
+      <div class="tekst">
+        <h1>Paren <span>zoeken</span></h1>
+        <p>Draai twee kaarten om. Dezelfde plaatjes? Dan heb je een paar!</p>
+      </div>
+    </header>
+
+    <div class="keuzes">
+      <section class="paneel" id="p-wie" aria-labelledby="h-wie">
+        <h2 id="h-wie">Wie doet er mee?</h2>
+        <div class="kies vier" id="kiesAantal" role="group" aria-labelledby="h-wie"></div>
+        <div id="namen"></div>
+        <p class="uitleg" id="uitleg"></p>
+      </section>
+      <section class="paneel" id="p-wat" aria-labelledby="h-wat">
+        <h2 id="h-wat">Welke plaatjes?</h2>
+        <div class="kies drie" id="kiesThema" role="group" aria-labelledby="h-wat"></div>
+      </section>
+      <section class="paneel" id="p-veel" aria-labelledby="h-veel">
+        <h2 id="h-veel">Hoeveel paren?</h2>
+        <div class="kies vier" id="kiesGrootte" role="group" aria-labelledby="h-veel"></div>
+      </section>
+    </div>
+
+    <div class="onder">
+      <button class="knop zon groot" id="spelen" type="button">Spelen</button>
+    </div>
+  </div>
+</main>
+
+<!-- ======================= speelscherm ======================= -->
+<div id="spel" hidden>
+  <aside id="zij" aria-label="Stand">
+    <ol id="spelers" aria-label="Spelers"></ol>
+    <div id="solo" hidden>
+      <div class="stat"><span>Beurten</span><b id="soloBeurten">0</b></div>
+      <div class="stat"><span>Tijd</span><b id="soloTijd">0:00</b></div>
+      <div class="stat klein"><span>Beste</span><b id="soloBeste">nog geen</b></div>
+    </div>
+    <div class="knoppen">
+      <button class="knop" id="stop" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Stop
+      </button>
+      <button class="knop rondje geluid" id="geluidSpel" type="button" aria-pressed="true" aria-label="Geluid">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+      </button>
+    </div>
+  </aside>
+  <div id="veld"><div id="rooster" role="group" aria-label="Speelveld"></div></div>
+</div>
+
+<p class="vh" id="melding" aria-live="polite"></p>
+
+<!-- vraag bij stoppen -->
+<dialog id="stopVraag" aria-labelledby="stopKop">
+  <div class="blad">
+    <h2 id="stopKop">Wil je stoppen?</h2>
+    <p>Dit spel is nog niet klaar.</p>
+    <div class="rij">
+      <button class="knop zon" id="verder" type="button">Nee, verder spelen</button>
+      <button class="knop" id="opnieuw" type="button">Opnieuw schudden</button>
+      <button class="knop" id="naarStart" type="button">Ja, ander spel kiezen</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- eindscherm -->
+<div id="eind" role="dialog" aria-modal="true" aria-labelledby="eindKop" hidden>
+  <canvas id="feest" aria-hidden="true"></canvas>
+  <div class="blad">
+    <svg class="beker" viewBox="0 0 120 120" aria-hidden="true">
+      <g stroke="#2d2a3e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M36 30H18c0 20 8 30 22 32M84 30h18c0 20-8 30-22 32" fill="none"/>
+        <path d="M34 18h52v26c0 20-12 32-26 32S34 64 34 44z" fill="#ffc83d"/>
+        <path d="M54 76h12v14H54z" fill="#f0a91a"/><path d="M38 90h44v14H38z" fill="#ef5b3c"/>
+        <path d="M60 30l4 8.300 9 1.200-6.600 6.300 1.600 9-8-4.300-8 4.300 1.600-9-6.600-6.300 9-1.200z" fill="#fff7e6"/>
+      </g>
+    </svg>
+    <h2 id="eindKop" tabindex="-1"></h2>
+    <div id="eindInhoud"></div>
+    <div class="rij">
+      <button class="knop zon" id="nogEens" type="button">Nog een keer</button>
+      <button class="knop" id="anderSpel" type="button">Ander spel</button>
+    </div>
+  </div>
+</div>
+
+<script src="plaatjes.js"></script>
+<script src="../platform.js" defer></script>
+<script>
+(() => {
+'use strict';
+const SLEUTEL = 'paren-v1';
+const THEMAS = self.PAREN_THEMAS;
+const GROOTTES = [6, 8, 12, 18];
+const KLEUREN = ['#ffc83d', '#ff86b8', '#6ccbff', '#b9ec6a'];
+/* elke speler heeft naast een kleur ook een eigen vorm, voor wie kleuren lastig uit elkaar houdt */
+const VORMEN = [
+  '<circle cx="12" cy="12" r="8.500"/>',
+  '<path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z"/>',
+  '<rect x="4" y="4" width="16" height="16" rx="4"/>',
+  '<path d="M12 3.500L21.500 20h-19z"/>'
+];
+const fiche = i => `<svg class="fiche" viewBox="0 0 24 24" aria-hidden="true"><g fill="${KLEUREN[i]}" stroke="#2d2a3e" stroke-width="2" stroke-linejoin="round">${VORMEN[i]}</g></svg>`;
+const STER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6 6.600.900-4.800 4.600 1.200 6.500L12 17.400l-5.900 3.100 1.200-6.500L2.500 9.400l6.600-.900z" fill="#ef5b3c"/></svg>';
+const $ = id => document.getElementById(id);
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+const veilig = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- bewaren ---------- */
+const inst = { aantal: 1, namen: ['', '', '', ''], thema: THEMAS[0].id, paren: 8, geluid: true, beste: {} };
+function laad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if ([1, 2, 3, 4].includes(o.aantal)) inst.aantal = o.aantal;
+    if (Array.isArray(o.namen)) inst.namen = [0, 1, 2, 3].map(i => typeof o.namen[i] === 'string' ? o.namen[i].slice(0, 12) : '');
+    if (THEMAS.some(t => t.id === o.thema)) inst.thema = o.thema;
+    if (GROOTTES.includes(o.paren)) inst.paren = o.paren;
+    if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+    if (o.beste && typeof o.beste === 'object') {
+      for (const g of GROOTTES) {
+        const b = o.beste[g];
+        if (b && Number.isFinite(b.beurten) && b.beurten >= g) inst.beste[g] = { beurten: b.beurten, tijd: Number.isFinite(b.tijd) ? b.tijd : 0 };
+      }
+    }
+  } catch (e) { /* geen opslag: dan gewoon de standaardkeuzes */ }
+}
+function bewaar() {
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(inst)); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+
+/* ---------- geluid (alleen zelfgemaakte piepjes, pas na een tik) ---------- */
+/* De browser staat geluid pas toe na een echte gebruikersactie. Bij aanraken is dat het loslaten (pointerup), niet het
+   neerzetten van de vinger; daarom vragen we de browser zelf of het al mag (navigator.userActivation) en maken we de
+   AudioContext niet eerder. 'wekt' is de belofte van een lopende resume(), zodat het piepje van dezelfde tik nog klinkt. */
+let ac = null, wekt = null;
+function wekGeluid(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended' && !wekt) {
+      const p = ac.resume();
+      if (p && p.then) { wekt = p.then(() => { wekt = null; }, () => { wekt = null; }); }
+    }
+  } catch (e2) { ac = null; wekt = null; }
+}
+function toon(freq, duur, wacht = 0, soort = 'sine', sterkte = .16, naar = 0) {
+  if (!inst.geluid || !ac) return;
+  if (ac.state !== 'running') {                      // wordt net gewekt: speel zodra het kan, anders niet
+    if (wekt) wekt.then(() => { if (ac && ac.state === 'running') toon(freq, duur, wacht, soort, sterkte, naar); });
+    return;
+  }
+  try {
+    const t = ac.currentTime + wacht, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soort; o.frequency.setValueAtTime(freq, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(sterkte, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur + .03);
+  } catch (e) { /* geluid is nooit belangrijker dan het spel */ }
+}
+const klank = {
+  draai() { toon(520, .07, 0, 'triangle', .12, 760); },
+  raak() { toon(660, .14, 0, 'triangle', .18); toon(990, .26, .11, 'triangle', .18); },
+  mis() { toon(240, .2, .05, 'sine', .14, 170); },
+  kies() { toon(600, .06, 0, 'triangle', .1); },
+  feest() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => toon(f, i === 5 ? .5 : .16, i * .13, 'triangle', .18)); }
+};
+function toonGeluidKnop() {
+  for (const k of document.querySelectorAll('.geluid')) {
+    k.setAttribute('aria-pressed', String(inst.geluid));
+    k.setAttribute('aria-label', inst.geluid ? 'Geluid staat aan. Tik om uit te zetten.' : 'Geluid staat uit. Tik om aan te zetten.');
+  }
+}
+for (const k of document.querySelectorAll('.geluid')) {
+  k.addEventListener('click', () => { inst.geluid = !inst.geluid; bewaar(); toonGeluidKnop(); wekGeluid(); klank.kies(); });
+}
+for (const soort of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(soort, wekGeluid, { capture: true, passive: true });
+
+/* ---------- echt willekeurig schudden (Fisher-Yates) ---------- */
+function gooi(n) {           // geheel getal van 0 tot en met n-1, zonder voorkeur
+  try {
+    if (self.crypto && crypto.getRandomValues) {
+      const grens = Math.floor(4294967296 / n) * n, b = new Uint32Array(1);
+      do crypto.getRandomValues(b); while (b[0] >= grens);
+      return b[0] % n;
+    }
+  } catch (e) { /* dan hieronder */ }
+  return Math.floor(Math.random() * n);
+}
+function schud(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = gooi(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+/* ======================= startscherm ======================= */
+const start = $('start'), spel = $('spel'), eind = $('eind');
+function tekenStart() {
+  $('kiesAantal').innerHTML = [1, 2, 3, 4].map(n =>
+    `<button type="button" class="keus" data-aantal="${n}" aria-pressed="${inst.aantal === n}" aria-label="${n === 1 ? 'Alleen spelen' : n + ' spelers'}"><b>${n}</b><small>${n === 1 ? 'alleen' : 'spelers'}</small></button>`).join('');
+  $('kiesThema').innerHTML = THEMAS.map(t =>
+    `<button type="button" class="keus thema" data-thema="${t.id}" aria-pressed="${inst.thema === t.id}" aria-label="${veilig(t.naam)}"><span class="vier-plaatjes">${t.plaatjes.slice(0, 4).map(p => `<span>${p.svg}</span>`).join('')}</span><strong>${veilig(t.naam)}</strong></button>`).join('');
+  tekenGroottes();
+  tekenNamen();
+  toonGeluidKnop();
+}
+function tekenGroottes() {
+  $('kiesGrootte').innerHTML = GROOTTES.map(g => {
+    const b = inst.beste[g];
+    return `<button type="button" class="keus" data-paren="${g}" aria-pressed="${inst.paren === g}" aria-label="${g} paren, ${g * 2} kaarten${b ? ', beste alleen: ' + b.beurten + ' beurten' : ''}"><b>${g}</b><small>${g * 2} kaarten</small>${b ? `<span class="beste">${STER}${b.beurten} beurten</span>` : ''}</button>`;
+  }).join('');
+}
+function tekenNamen() {
+  const n = inst.aantal;
+  $('namen').innerHTML = n === 1 ? '' : Array.from({ length: n }, (_, i) =>
+    `<label class="naamrij">${fiche(i)}<span class="vh">Naam van speler ${i + 1}</span><input type="text" data-naam="${i}" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Speler ${i + 1}" value="${veilig(inst.namen[i])}"></label>`).join('');
+  $('uitleg').textContent = n === 1
+    ? 'Je speelt alleen. Lukt het in zo weinig mogelijk beurten?'
+    : 'Om de beurt. Heb je een paar? Dan mag je nog een keer! Een naam typen mag, maar hoeft niet.';
+}
+function drukIn(groep, knop) {
+  for (const k of groep.querySelectorAll('.keus')) k.setAttribute('aria-pressed', String(k === knop));
+}
+$('kiesAantal').addEventListener('click', e => {
+  const k = e.target.closest('[data-aantal]'); if (!k) return;
+  inst.aantal = +k.dataset.aantal; drukIn($('kiesAantal'), k); tekenNamen(); bewaar(); klank.kies();
+});
+$('kiesThema').addEventListener('click', e => {
+  const k = e.target.closest('[data-thema]'); if (!k) return;
+  inst.thema = k.dataset.thema; drukIn($('kiesThema'), k); bewaar(); klank.kies();
+});
+$('kiesGrootte').addEventListener('click', e => {
+  const k = e.target.closest('[data-paren]'); if (!k) return;
+  inst.paren = +k.dataset.paren; drukIn($('kiesGrootte'), k); bewaar(); klank.kies();
+});
+$('namen').addEventListener('input', e => {
+  const i = e.target.dataset.naam; if (i === undefined) return;
+  inst.namen[+i] = e.target.value.slice(0, 12); bewaar();
+});
+$('namen').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+$('spelen').addEventListener('click', () => { S.starter = 0; begin(); });
+
+/* ======================= het spel ======================= */
+/* Toestand. Een kaart is 'dicht', 'open' of 'gevonden'. S.open zijn de (hooguit twee) open kaarten van deze beurt.
+   S.foutTimer loopt zolang een fout paar nog open ligt; de eerste FOUT_MIN milliseconden daarvan worden tikken op andere
+   kaarten genegeerd (iedereen moet de tweede kaart kunnen zien), daarna draait een tik het paar meteen terug. Elke nieuwe ronde krijgt een nummer (S.ronde),
+   zodat een oude timer nooit iets doet in een nieuw spel. */
+const S = { fase: 'start', ronde: 0, starter: 0, kaarten: [], open: [], foutTimer: 0, foutSinds: 0, spelers: [], beurt: 0, beurten: 0, gevonden: 0, paren: 0, startMs: 0, pauzeMs: 0, tijd: 0, klok: 0 };
+const FOUT_TOON = 1300;   // zo lang blijft een fout paar open liggen
+const FOUT_MIN = 700;     // en zo lang MOET het minstens te zien zijn: eerder doortikken doet niets
+const rooster = $('rooster'), veld = $('veld');
+let knoppen = [];
+
+function zeg(tekst) { $('melding').textContent = tekst; }
+function tijdTekst(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+
+function begin() {
+  S.ronde++;
+  clearTimeout(S.foutTimer); S.foutTimer = 0;
+  clearInterval(S.klok); S.klok = 0;
+  stopFeest();
+  const thema = THEMAS.find(t => t.id === inst.thema) || THEMAS[0];
+  const gekozen = schud(thema.plaatjes.slice()).slice(0, inst.paren);
+  S.kaarten = schud(gekozen.concat(gekozen).map(p => ({ p, staat: 'dicht', van: -1 })));
+  S.paren = gekozen.length; S.open = []; S.beurten = 0; S.gevonden = 0; S.startMs = 0; S.pauzeMs = 0; S.tijd = 0;
+  S.spelers = Array.from({ length: inst.aantal }, (_, i) => ({ naam: inst.namen[i].trim() || 'Speler ' + (i + 1), punten: 0 }));
+  S.beurt = S.starter % S.spelers.length;
+  S.fase = 'spel';
+
+  rooster.innerHTML = S.kaarten.map((k, i) =>
+    `<button type="button" class="kaart deel" style="--n:${i}" data-i="${i}" aria-label="Kaart ${i + 1}, dicht"><span class="binnen"><span class="vlak achter"></span><span class="vlak voor"></span></span></button>`).join('');
+  knoppen = Array.from(rooster.children);
+
+  const solo = S.spelers.length === 1;
+  $('solo').hidden = !solo; $('spelers').hidden = solo;
+  $('spelers').innerHTML = solo ? '' : S.spelers.map((s, i) =>
+    `<li class="speler" style="--kleur:${KLEUREN[i]}">${fiche(i)}<span class="naam">${veilig(s.naam)}</span><span class="nu">aan de beurt</span><span class="punten">0</span></li>`).join('');
+  $('spelers').dataset.n = S.spelers.length;
+  tekenStand();
+
+  if ($('stopVraag').open) $('stopVraag').close();
+  eind.hidden = true; spel.inert = false;
+  start.hidden = true; spel.hidden = false;
+  legUit();
+  pasNamen();
+  zeg(solo ? 'Het spel begint. Zoek de paren.' : S.spelers[S.beurt].naam + ' mag beginnen.');
+}
+
+function tekenStand() {
+  const solo = S.spelers.length === 1;
+  if (solo) {
+    $('soloBeurten').textContent = S.beurten;
+    $('soloTijd').textContent = tijdTekst(S.tijd);
+    const b = inst.beste[S.paren];
+    $('soloBeste').textContent = b ? b.beurten + ' beurten' : 'nog geen';
+    veld.style.setProperty('--beurt', 'transparent');
+    return;
+  }
+  const rijen = $('spelers').children;
+  S.spelers.forEach((s, i) => {
+    const li = rijen[i]; if (!li) return;
+    const aan = i === S.beurt && S.fase === 'spel';
+    li.classList.toggle('aan', aan);
+    if (aan) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current');
+    li.querySelector('.punten').textContent = s.punten;
+    li.setAttribute('aria-label', `${s.naam}: ${s.punten} ${s.punten === 1 ? 'paar' : 'paren'}${aan ? ', aan de beurt' : ''}`);
+  });
+  veld.style.setProperty('--beurt', KLEUREN[S.beurt]);
+}
+
+/* het rooster zo indelen dat de kaarten zo groot mogelijk zijn, liggend en staand */
+function legUit() {
+  const n = S.kaarten.length;
+  if (!n || spel.hidden) return;
+  const cs = getComputedStyle(veld);
+  const W = veld.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = veld.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (W <= 0 || H <= 0) return;
+  let beste = null;
+  for (let kol = 1; kol <= n; kol++) {
+    if (n % kol) continue;                       // alleen nette rechthoeken
+    const rij = n / kol;
+    const ruw = Math.min(W / kol, H / rij);
+    const gat = Math.max(4, Math.min(12, Math.round(ruw * .07)));
+    const hoog = Math.floor((H - gat * (rij - 1)) / rij);
+    const maat = Math.min(Math.floor((W - gat * (kol - 1)) / kol), hoog, 230);          // breedte: nooit breder dan hoog
+    const lang = Math.min(hoog, Math.round(maat * 1.3));                                 // een kaart mag wat hoger zijn dan breed
+    if (!beste || maat > beste.maat || (maat === beste.maat && lang > beste.lang)) beste = { kol, maat, lang, gat };
+  }
+  const maat = Math.max(24, beste.maat);
+  rooster.style.setProperty('--k', maat + 'px');
+  rooster.style.setProperty('--kh', Math.max(maat, beste.lang) + 'px');
+  rooster.style.gridTemplateColumns = `repeat(${beste.kol}, ${maat}px)`;
+  rooster.style.gap = beste.gat + 'px';
+}
+/* Namen mogen nooit afgekapt worden. Past er een niet naast de punten, dan krijgen alle spelers de ruime indeling (.lang: de
+   naam op een eigen regel). Past hij dan nog niet, dan krijgt hij een kleinere letter en als laatste redmiddel twee regels. */
+function pasNamen() {
+  if (spel.hidden) return;
+  const lijst = $('spelers'), namen = lijst.querySelectorAll('.naam');
+  lijst.classList.remove('lang');
+  for (const el of namen) { el.style.fontSize = ''; el.classList.remove('breek'); }
+  const krap = el => el.scrollWidth > el.clientWidth;
+  if (![...namen].some(krap)) return;
+  lijst.classList.add('lang');
+  for (const el of namen) {
+    let maat = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth && maat > 15) { maat -= 1; el.style.fontSize = maat + 'px'; }
+    if (el.scrollWidth > el.clientWidth) el.classList.add('breek');
+  }
+}
+let pasBezig = 0;
+function herschik() {
+  legUit();
+  if (!pasBezig) pasBezig = requestAnimationFrame(() => { pasBezig = 0; pasNamen(); legUit(); });
+}
+if ('ResizeObserver' in self) new ResizeObserver(legUit).observe(veld);
+addEventListener('resize', herschik);
+addEventListener('orientationchange', () => setTimeout(herschik, 250));
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', herschik);   // het eigen lettertype is breder dan de reserve
+
+/* ---- een kaart laten zien of weer omdraaien ---- */
+function toonOpen(i) {
+  const k = S.kaarten[i], el = knoppen[i];
+  el.querySelector('.voor').innerHTML = k.p.svg;     // het plaatje staat pas in de pagina als de kaart open gaat
+  el.classList.remove('deel'); el.classList.add('open');
+  el.setAttribute('aria-label', k.p.naam);
+}
+function toonDicht(i) {
+  const el = knoppen[i], ronde = S.ronde;
+  el.classList.remove('open', 'fout');
+  el.setAttribute('aria-label', `Kaart ${i + 1}, dicht`);
+  const wis = () => { if (S.ronde === ronde && S.kaarten[i].staat === 'dicht') el.querySelector('.voor').innerHTML = ''; };
+  if (rustig.matches) wis(); else setTimeout(wis, 460);
+}
+
+/* ---- de enige ingang voor een tik op een kaart ---- */
+function tik(i) {
+  if (S.fase !== 'spel') return;
+  const k = S.kaarten[i];
+  if (!k || k.staat !== 'dicht') return;            // open of al gevonden: telt niet
+  if (S.foutTimer) {
+    if (performance.now() - S.foutSinds < FOUT_MIN) return;   // het foute paar is nog maar net open: eerst laten zien
+    rondFoutAf();                                   // lang genoeg gezien: het draait nu meteen terug
+  }
+  if (S.open.length >= 2) return;                   // kan niet, maar voor de zekerheid
+  if (S.spelers.length === 1 && !S.startMs) startKlok();
+  k.staat = 'open'; S.open.push(i);
+  toonOpen(i);
+  if (S.open.length === 2) beoordeel(); else klank.draai();
+}
+
+function beoordeel() {
+  const [a, b] = S.open, ka = S.kaarten[a], kb = S.kaarten[b];
+  S.beurten++;
+  if (ka.p.id === kb.p.id) {
+    ka.staat = kb.staat = 'gevonden'; ka.van = kb.van = S.beurt;
+    S.open = []; S.gevonden++;
+    const wie = S.spelers[S.beurt]; wie.punten++;
+    for (const i of [a, b]) {
+      const el = knoppen[i];
+      el.classList.add('gevonden'); el.style.setProperty('--wie', S.spelers.length === 1 ? '#ffc83d' : KLEUREN[S.beurt]);
+      el.setAttribute('aria-label', ka.p.naam + ', gevonden'); el.setAttribute('aria-disabled', 'true');
+    }
+    klank.raak();
+    if (S.spelers.length > 1) {
+      const li = $('spelers').children[S.beurt];
+      if (li) { li.classList.remove('plus'); void li.offsetWidth; li.classList.add('plus'); }
+    }
+    tekenStand();
+    if (S.gevonden === S.paren) { klaar(); return; }
+    zeg(S.spelers.length === 1 ? `Een paar: ${ka.p.naam}.` : `Een paar voor ${wie.naam}: ${ka.p.naam}. ${wie.naam} mag nog een keer.`);
+  } else {
+    knoppen[a].classList.add('fout'); knoppen[b].classList.add('fout');
+    klank.mis();
+    tekenStand();
+    zeg(`${ka.p.naam} en ${kb.p.naam}. Geen paar.`);
+    S.foutSinds = performance.now();
+    S.foutTimer = setTimeout(rondFoutAf, FOUT_TOON);
+  }
+}
+
+function rondFoutAf() {
+  clearTimeout(S.foutTimer); S.foutTimer = 0;
+  for (const i of S.open) { if (S.kaarten[i].staat === 'open') { S.kaarten[i].staat = 'dicht'; toonDicht(i); } }
+  S.open = [];
+  if (S.spelers.length > 1) {
+    S.beurt = (S.beurt + 1) % S.spelers.length;
+    tekenStand();
+    if (S.fase === 'spel') zeg(S.spelers[S.beurt].naam + ' is aan de beurt.');
+  }
+}
+
+function startKlok() {
+  S.startMs = Date.now();
+  const ronde = S.ronde;
+  S.klok = setInterval(() => {
+    if (S.ronde !== ronde || S.fase !== 'spel' || S.pauzeMs) return;
+    S.tijd = (Date.now() - S.startMs) / 1000;
+    $('soloTijd').textContent = tijdTekst(S.tijd);
+  }, 500);
+}
+
+/* Tikken: we luisteren naar 'pointerdown' zodat elke vinger meteen telt, ook bij meerdere vingers tegelijk.
+   'click' is er alleen nog voor het toetsenbord en voor hulpmiddelen (die geven geen pointerType mee). */
+rooster.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const el = e.target.closest('.kaart'); if (!el) return;
+  tik(+el.dataset.i);
+});
+rooster.addEventListener('click', e => {
+  if (e.pointerType) return;                         // al afgehandeld bij pointerdown
+  const el = e.target.closest('.kaart'); if (!el) return;
+  tik(+el.dataset.i);
+});
+rooster.addEventListener('contextmenu', e => e.preventDefault());
+rooster.addEventListener('dragstart', e => e.preventDefault());
+
+/* ---- stoppen, met een eigen vraag ---- */
+const stopVraag = $('stopVraag');
+$('stop').addEventListener('click', () => {
+  if (S.fase !== 'spel') return;                    // ook niet in de tel tussen het laatste paar en het eindscherm
+  if (stopVraag.open) return;
+  if (S.startMs && !S.pauzeMs) S.pauzeMs = Date.now();   // de klok staat stil zolang de vraag open is
+  if (typeof stopVraag.showModal === 'function') stopVraag.showModal(); else stopVraag.setAttribute('open', '');
+  $('verder').focus();
+});
+$('verder').addEventListener('click', () => stopVraag.close());
+$('opnieuw').addEventListener('click', () => { stopVraag.close(); begin(); });
+$('naarStart').addEventListener('click', () => { stopVraag.close(); naarStart(); });
+stopVraag.addEventListener('click', e => { if (e.target === stopVraag) stopVraag.close(); });   // tik naast het blad = verder spelen
+stopVraag.addEventListener('close', () => {          // hoe de vraag ook dichtgaat (knop, ernaast tikken, Escape): de klok loopt weer
+  if (S.pauzeMs && S.startMs) S.startMs += Date.now() - S.pauzeMs;
+  S.pauzeMs = 0;
+});
+
+function naarStart() {
+  S.ronde++; S.fase = 'start';
+  clearTimeout(S.foutTimer); S.foutTimer = 0; clearInterval(S.klok); S.klok = 0; S.startMs = 0; S.pauzeMs = 0;
+  stopFeest();
+  eind.hidden = true; spel.inert = false; spel.hidden = true; start.hidden = false;
+  rooster.innerHTML = ''; knoppen = []; S.kaarten = []; S.open = [];
+  tekenGroottes();
+  start.scrollTop = 0;
+  $('spelen').focus({ preventScroll: true });
+}
+
+/* ======================= einde ======================= */
+function klaar() {
+  S.fase = 'klaar';
+  clearInterval(S.klok); S.klok = 0;
+  if (S.startMs) S.tijd = (Date.now() - S.startMs) / 1000;
+  tekenStand();
+  const ronde = S.ronde;
+  setTimeout(() => { if (S.ronde === ronde && S.fase === 'klaar') toonEinde(); }, rustig.matches ? 500 : 1000);
+}
+
+function toonEinde() {
+  if ($('stopVraag').open) $('stopVraag').close();
+  const solo = S.spelers.length === 1;
+  let kop, html;
+  if (solo) {
+    const oud = inst.beste[S.paren];
+    const tijd = Math.round(S.tijd);
+    /* Het record gaat om de minste beurten. Bij even veel beurten telt de snelste tijd, en dat zeggen we er dan ook bij. */
+    const gelijk = !!oud && S.beurten === oud.beurten;
+    const record = !oud || S.beurten < oud.beurten || (gelijk && tijd < oud.tijd);
+    if (record) { inst.beste[S.paren] = { beurten: S.beurten, tijd }; bewaar(); }
+    let lint = '', zin = '';
+    if (!oud) lint = 'Je eerste record!';
+    else if (record) { lint = 'Nieuw record!'; if (gelijk) zin = `Even veel beurten als je record, maar sneller: ${tijdTekst(tijd)} in plaats van ${tijdTekst(oud.tijd)}.`; }
+    else if (gelijk) {
+      lint = 'Net zo goed als je record!';
+      zin = tijd > oud.tijd ? `Even veel beurten. Alleen de tijd van je record was korter: ${tijdTekst(oud.tijd)}.` : 'Even veel beurten en even snel.';
+    } else zin = `Je record is ${oud.beurten} beurten. Probeer het nog eens!`;
+    kop = 'Alles gevonden!';
+    html = (lint ? `<p class="record">${lint}</p>` : '') +
+      `<div class="cijfers" style="margin-top:12px"><div><span>Beurten</span><b>${S.beurten}</b></div><div><span>Tijd</span><b>${tijdTekst(tijd)}</b></div></div>` +
+      (zin ? `<p style="margin-top:12px">${zin}</p>` : '');
+    zeg(`Alles gevonden in ${S.beurten} beurten.`);
+  } else {
+    const hoogste = Math.max(...S.spelers.map(s => s.punten));
+    const winnaars = S.spelers.filter(s => s.punten === hoogste);
+    if (winnaars.length === 1) kop = winnaars[0].naam + ' wint!';
+    else if (winnaars.length === S.spelers.length) kop = 'Gelijkspel!';
+    else { const wn = winnaars.map(s => s.naam); kop = 'Gelijkspel: ' + wn.slice(0, -1).join(', ') + ' en ' + wn[wn.length - 1] + '!'; }   // "A en B", "A, B en C"
+    const rij = S.spelers.map((s, i) => ({ s, i })).sort((x, y) => y.s.punten - x.s.punten || x.i - y.i);
+    html = '<ol class="uitslag">' + rij.map(({ s, i }) =>
+      `<li class="${s.punten === hoogste ? 'top' : ''}" style="--kleur:${KLEUREN[i]}">${fiche(i)}<span class="naam">${veilig(s.naam)}</span><b>${s.punten}</b><small>${s.punten === 1 ? 'paar' : 'paren'}</small></li>`).join('') + '</ol>';
+    zeg(kop);
+  }
+  $('eindKop').textContent = kop;
+  $('eindInhoud').innerHTML = html;
+  eind.hidden = false; spel.inert = true; eind.scrollTop = 0;
+  $('nogEens').focus({ preventScroll: true });
+  klank.feest();
+  startFeest();
+}
+$('nogEens').addEventListener('click', () => { S.starter++; begin(); });
+$('anderSpel').addEventListener('click', naarStart);
+eind.addEventListener('keydown', e => {            // de Tab-toets blijft binnen het eindscherm
+  if (e.key !== 'Tab') return;
+  const a = $('nogEens'), b = $('anderSpel');
+  if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
+  else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
+});
+
+/* ---- confetti op een canvas ---- */
+let feestId = 0;
+function stopFeest() {
+  cancelAnimationFrame(feestId); feestId = 0;
+  const c = $('feest'), x = c.getContext && c.getContext('2d');
+  if (x) x.clearRect(0, 0, c.width, c.height);
+}
+function startFeest() {
+  stopFeest();
+  if (rustig.matches) return;
+  const c = $('feest'), x = c.getContext('2d'); if (!x) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const kleuren = ['#ffc83d', '#ef5b3c', '#ff86b8', '#6ccbff', '#b9ec6a', '#fff7e6'];
+  const snip = Array.from({ length: 110 }, () => ({
+    x: Math.random() * W, y: -20 - Math.random() * H * .6, vx: (Math.random() - .5) * 2.4, vy: 2 + Math.random() * 3.5,
+    w: 8 + Math.random() * 8, h: 5 + Math.random() * 6, r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, k: kleuren[Math.floor(Math.random() * kleuren.length)]
+  }));
+  const t0 = performance.now();
+  const stap = t => {
+    x.clearRect(0, 0, W, H);
+    let zichtbaar = false;
+    for (const s of snip) {
+      s.x += s.vx; s.y += s.vy; s.r += s.vr; s.vx += Math.sin((t + s.w * 90) / 400) * .03;
+      if (s.y < H + 20) zichtbaar = true;
+      x.save(); x.translate(s.x, s.y); x.rotate(s.r); x.fillStyle = s.k; x.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); x.restore();
+    }
+    if (zichtbaar && t - t0 < 9000) feestId = requestAnimationFrame(stap); else { x.clearRect(0, 0, W, H); feestId = 0; }
+  };
+  feestId = requestAnimationFrame(stap);
+}
+
+/* ======================= opstarten ======================= */
+laad();
+tekenStart();
+})();
+</script>
+</body>
+</html>

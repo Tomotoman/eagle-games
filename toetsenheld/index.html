@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toetsenheld</title>
+<meta name="claude:search" content="Toetsenheld is een Nederlandstalige app waarmee een kind stap voor stap keyboard of piano leert spelen. Je volgt vijftien korte lessen: de toetsen leren kennen, noten zoeken, vingerzetting, en liedjes zoals Ode aan de vreugde, Jingle Bells en Kortjakje. Onderaan staat een speelbaar klavier met gekleurde noten; je verdient sterren per stap. Pianoles, keyboardles, muziekles voor beginners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: lichte lesruimte boven, het instrument als donker "apparaat" met schakelaars onderaan.
+   Kleur komt alleen van de noten zelf (elke noot heeft een vaste kleur). Eén thema, bewust. */
+:root{
+  color-scheme: light;
+  --paper:#eceff8;
+  --card:#ffffff;
+  --ink:#19203f;
+  --muted:#59628a;
+  --line:#d3d8ea;
+  --chassis:#19203f;
+  --chassis-2:#2a3360;
+  --led:#ffd23f;
+  --bad:#e23b3b;
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5;
+  display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+
+/* ---------- kop ---------- */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;flex:0 0 auto}
+.mark{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.02em;background:none;border:0;padding:4px 0;display:flex;align-items:center;gap:8px}
+.mark i{display:inline-flex;gap:2px;align-items:flex-end}
+.mark i b{width:6px;height:18px;border-radius:2px;background:var(--ink)}
+.mark i b:nth-child(2){height:12px;background:#e23b3b}
+.mark i b:nth-child(4){height:12px;background:#1e9e8a}
+.total{font-weight:700;font-variant-numeric:tabular-nums;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px;white-space:nowrap}
+.total span{color:#e0a100}
+
+/* ---------- lesruimte ---------- */
+main{flex:1 1 0;min-height:0;overflow-y:auto;padding:4px 20px 20px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4.6vw,2.5rem);line-height:1.08;letter-spacing:-.025em;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:800;font-size:1.15rem;margin:0;letter-spacing:-.01em}
+p{margin:0;max-width:62ch}
+.lead{color:var(--muted)}
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:12px;padding:10px 18px;font-weight:700;min-height:46px}
+.btn.primary{background:var(--ink);color:#fff;box-shadow:0 4px 0 #0b0f24}
+.btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #0b0f24}
+.btn.ghost{border-color:transparent;background:none;padding-left:0;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+.hero{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding-top:6px}
+.next{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.25;padding:12px 22px}
+.next small{font-weight:600;opacity:.75;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase}
+
+.chapter{display:flex;flex-direction:column;gap:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:62px}
+.tile:hover{border-color:var(--ink)}
+.tile .n{grid-row:1/3;font-family:var(--display);font-weight:800;font-size:1.3rem;width:1.6em;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile .t{font-weight:700;line-height:1.2}
+.tile .s{font-size:.9rem;letter-spacing:.12em;color:#c5cade}
+.tile .s b{color:#e0a100;font-weight:400}
+.tile.isnext{border:2px solid var(--ink)}
+.tile.isnext .n{color:var(--ink)}
+.tip{font-size:.92rem;color:var(--muted)}
+
+/* ---------- een stap ---------- */
+.stephead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.panel ul{margin:0;padding-left:1.2em;max-width:62ch}
+.panel li+li{margin-top:4px}
+.ask{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,5vw,2.2rem);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.ask em{font-style:normal;padding:0 .25em;border-radius:8px;background:var(--c,var(--led));color:var(--t,var(--ink))}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:22px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.fb{min-height:1.5em;font-weight:700}
+.fb.bad{color:var(--bad)}
+
+.track{display:flex;flex-direction:column;gap:10px}
+.line{display:flex;flex-direction:column;gap:3px}
+.line small{color:var(--muted);font-size:.85rem}
+.nbs{display:flex;flex-wrap:wrap;gap:5px}
+.nb{height:2.3rem;min-width:2.3rem;width:calc(1.2rem + var(--d) * 1.1rem);border-radius:1.2rem;background:var(--c);color:var(--t);
+  display:flex;align-items:center;justify-content:center;font-weight:700;border:3px solid transparent;transition:transform .12s,opacity .2s}
+.nb.short{min-width:1.8rem;height:1.8rem;align-self:center;font-size:.85rem}
+.nb.done{opacity:.28}
+.nb.cur{border-color:var(--ink);transform:scale(1.14);box-shadow:0 3px 0 var(--ink)}
+
+.stars{font-size:clamp(2.6rem,10vw,4rem);line-height:1;letter-spacing:.08em;color:#d3d8ea}
+.stars b{color:#f2b600;font-weight:400;display:inline-block;animation:pop .5s cubic-bezier(.2,1.6,.4,1) backwards}
+.stars b:nth-child(2){animation-delay:.18s}.stars b:nth-child(3){animation-delay:.36s}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+
+/* ---------- het instrument ---------- */
+.inst{flex:0 0 auto;background:var(--chassis);border-radius:18px 18px 0 0;padding:8px 14px 0;display:flex;flex-direction:column;gap:8px;
+  box-shadow:0 -6px 24px rgba(25,32,63,.18)}
+.switches{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:#c9cfee;font-size:.72rem;font-weight:700;letter-spacing:.1em}
+.sw{display:flex;align-items:center;gap:7px;background:none;border:0;padding:6px 2px;color:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:uppercase}
+.sw::before{content:"";width:30px;height:16px;border-radius:9px;background:var(--chassis-2);box-shadow:inset 0 0 0 2px #454f85;
+  background-image:radial-gradient(circle at 8px 8px,#8690c4 5px,transparent 5.5px)}
+.sw[aria-pressed="true"]::before{background-color:#3b4578;background-image:radial-gradient(circle at 22px 8px,var(--led) 5px,transparent 5.5px)}
+.usb{margin-left:auto;border:1px solid #454f85;border-radius:8px;padding:5px 10px}
+.usb::before{display:none}
+.usb.ok{border-color:var(--led);color:var(--led)}
+.midimsg{flex-basis:100%;font-weight:600;letter-spacing:0;font-size:.82rem;color:var(--led);text-transform:none}
+.midimsg:empty{display:none}
+
+.kb{position:relative;display:flex;height:clamp(140px,30vh,240px);touch-action:none;user-select:none;-webkit-user-select:none;
+  border-top:5px solid #c2413a;gap:0}
+.key{position:relative;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent;touch-action:none}
+.key.w{flex:1 1 0;min-width:0;background:linear-gradient(#fdfdfb,#f1f0ea);border-radius:0 0 8px 8px;box-shadow:inset -1px 0 0 #b9bccb,inset 0 -6px 0 #dcdbd3;
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;padding-bottom:12px;color:var(--ink)}
+.key.b{position:absolute;top:0;height:60%;background:linear-gradient(#2c3152,#10142a);border-radius:0 0 6px 6px;z-index:2;box-shadow:inset 0 -6px 0 #000,0 3px 4px rgba(0,0,0,.35);
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding-bottom:9px;color:#fff}
+.key.down.w{background:#e3e2da;box-shadow:inset -1px 0 0 #b9bccb,inset 0 -2px 0 #cfcec6}
+.key.down.b{background:#000;box-shadow:inset 0 -2px 0 #000}
+.key.lit{background:var(--c)!important;color:var(--t)}
+.key.lit.w{box-shadow:inset -1px 0 0 rgba(0,0,0,.25),inset 0 -6px 0 rgba(0,0,0,.18)}
+.key.held{background:color-mix(in srgb,var(--c) 45%,#fff)!important}
+.key.bad{animation:shake .28s;background:#ffc9c9!important}
+.key.b.bad{background:#a52222!important}
+@keyframes shake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.lbl{font-weight:700;font-size:clamp(.7rem,2.4vw,1rem);visibility:hidden;line-height:1}
+.key.b .lbl{font-size:clamp(.55rem,1.7vw,.75rem)}
+.kb.labels .key.w .lbl,.key.showlbl .lbl{visibility:visible}
+.fing{width:1.5em;height:1.5em;border-radius:50%;background:#fff;color:var(--ink);font-weight:700;font-size:clamp(.75rem,2.4vw,1rem);
+  display:none;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--ink)}
+.key.hasf .fing{display:flex}
+
+@media (max-width:520px){
+  header{padding:8px 16px}main{padding:4px 16px 16px}
+  .inst{padding:6px 6px 0;border-radius:12px 12px 0 0}
+  .switches{padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button class="mark" data-act="home" aria-label="Toetsenheld, naar alle stappen"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>Toetsenheld</button>
+  <div class="total" id="total" aria-label="Verdiende sterren"></div>
+</header>
+<main id="main"><div class="wrap" id="view"></div></main>
+<section class="inst" aria-label="Klavier">
+  <div class="switches">
+    <button class="sw" id="sw-labels" data-set="labels" aria-pressed="true">Namen</button>
+    <button class="sw" id="sw-hints" data-set="hints" aria-pressed="true">Hulp</button>
+    <button class="sw" id="sw-sound" data-set="sound" aria-pressed="true">Geluid</button>
+    <button class="sw usb" id="usb" data-act="midi">USB-keyboard</button>
+    <span class="midimsg" id="midimsg" role="status"></span>
+  </div>
+  <div class="kb" id="kb"></div>
+</section>
+
+<script src="../platform.js" defer></script>
+<script>
+"use strict";
+/* ================= noten ================= */
+const NAMES = ['C','Cis','D','Dis','E','F','Fis','G','Gis','A','Ais','B'];
+// Vaste kleur per noot (zoals bij gekleurde klankstaven): [achtergrond, tekst]
+const COLORS = {0:['#e23b3b','#fff'],2:['#f08a24','#19203f'],4:['#f5cc1b','#19203f'],5:['#5bbb48','#19203f'],
+                7:['#1e9e8a','#fff'],9:['#7a55c7','#fff'],11:['#e0559f','#fff'],
+                1:['#f08a24','#19203f'],3:['#f5cc1b','#19203f'],6:['#1e9e8a','#fff'],8:['#7a55c7','#fff'],10:['#e0559f','#fff']};
+const BASE = {C:60,D:62,E:64,F:65,G:67,A:69,B:71};
+const isBlack = m => [1,3,6,8,10].includes(m % 12);
+const em = pc => `<em style="--c:${COLORS[pc][0]};--t:${COLORS[pc][1]}">`;
+
+// "E3 D2. C'1--" : letter, ' = octaaf hoger, cijfer = vinger, - = +1 tel, . = +halve tel, / = halve duur
+function parseLine(str){
+  return str.trim().split(/\s+/).map(tok => {
+    const m = /^([A-G])('?)(\d?)([-.\/]*)$/.exec(tok);
+    let d = 1;
+    for (const ch of m[4]) { if (ch === '-') d += 1; else if (ch === '.') d += .5; else d /= 2; }
+    return { m: BASE[m[1]] + (m[2] ? 12 : 0), f: m[3] ? +m[3] : 0, d };
+  });
+}
+
+/* ================= de lessen ================= */
+const CHAPTERS = [
+ { title:'De toetsen leren kennen', steps:[
+  { id:'groepjes', title:'Twee en drie', kind:'find',
+    intro:{ text:['Kijk naar de zwarte toetsen. Ze staan steeds in groepjes: eerst <b>twee</b>, dan <b>drie</b>, dan weer twee.',
+                  'Dat patroon is je kaart. Daarmee vind je straks elke noot terug.'], show:[61,63,66,68,70] },
+    tasks:[ {q:'Tik op een zwarte toets uit een groepje van <b>twee</b>', pcs:[1,3]},
+            {q:'Tik op een zwarte toets uit een groepje van <b>drie</b>', pcs:[6,8,10]},
+            {q:'Nog een keer: een groepje van <b>twee</b>', pcs:[1,3]},
+            {q:'En een groepje van <b>drie</b>', pcs:[6,8,10]} ] },
+  { id:'de-c', title:'Waar is de C?', kind:'find',
+    intro:{ text:['De <b>C</b> is de witte toets <b>links van het groepje van twee</b> zwarte toetsen.',
+                  'Er zijn meerdere C’s op een keyboard. Ze klinken hetzelfde, alleen hoger of lager.'], show:[60,72,84] },
+    tasks:[ {q:`Tik op een ${em(0)}C</em>`, pcs:[0]}, {q:`Tik nu op <b>alle</b> ${em(0)}C</em>’s die je ziet`, pcs:[0], all:true} ] },
+  { id:'cde', title:'C, D en E', kind:'find',
+    intro:{ text:['Rond het groepje van twee liggen drie witte toetsen: <b>C</b>, <b>D</b> en <b>E</b>.',
+                  'De D ligt precies tussen de twee zwarte toetsen in. De E ligt er rechts van.'], show:[60,62,64] },
+    tasks:[ [2],[4],[0],[4],[2],[0] ].map(p => ({q:`Tik op een ${em(p[0])}${NAMES[p[0]]}</em>`, pcs:p})) },
+  { id:'fgab', title:'F, G, A en B', kind:'find',
+    intro:{ text:['Rond het groepje van drie liggen vier witte toetsen: <b>F</b>, <b>G</b>, <b>A</b> en <b>B</b>.',
+                  'De F ligt links van het groepje van drie. De B ligt er rechts van. Na de B begint het weer bij C.'], show:[65,67,69,71] },
+    tasks:[ [5],[11],[7],[9],[5],[9],[11],[7] ].map(p => ({q:`Tik op een ${em(p[0])}${NAMES[p[0]]}</em>`, pcs:p})) },
+  { id:'quiz', title:'Notenquiz', kind:'find',
+    intro:{ text:['Nu alles door elkaar. De namen op de toetsen staan uit.','Twijfel je? Zoek eerst de groepjes van twee en drie.'], show:[] },
+    tasks:[ [0],[7],[4],[9],[2],[11],[5],[0],[9],[4] ].map(p => ({q:`Tik op een ${em(p[0])}${NAMES[p[0]]}</em>`, pcs:p})) },
+ ]},
+ { title:'Je eerste noten spelen', steps:[
+  { id:'vingers', title:'Je vingers hebben nummers', kind:'play', bpm:80,
+    intro:{ text:['Bij pianospelen heeft elke vinger een nummer. Je <b>duim is 1</b>, je wijsvinger 2, en zo verder tot je <b>pink: 5</b>.',
+                  'Leg je rechterhand op de toetsen met je duim op de C. Elke vinger krijgt een eigen toets. Houd je vingers een beetje rond, alsof je een balletje vasthoudt.'],
+            show:[60,62,64,65,67], fingers:{60:1,62:2,64:3,65:4,67:5} },
+    lines:[ {n:'C1 D2 E3 F4 G5-'}, {n:'G5 F4 E3 D2 C1-'} ] },
+  { id:'stapjes', title:'Stapjes en sprongen', kind:'play', bpm:90,
+    intro:{ text:['Een <b>stapje</b> is naar de toets ernaast. Een <b>sprong</b> slaat een toets over.',
+                  'Laat je hand liggen. Het cijfer op de toets zegt welke vinger je gebruikt.'], show:[60,62,64,65,67], fingers:{60:1,62:2,64:3,65:4,67:5} },
+    lines:[ {t:'Stapjes', n:'C1 D2 E3 D2 C1-'}, {t:'Sprongen', n:'C1 E3 G5 E3 C1-'}, {t:'Allebei', n:'C1 D2 E3 F4 G5 E3 C1-'} ] },
+  { id:'broodjes', title:'Liedje met drie noten', kind:'play', bpm:100,
+    intro:{ text:['Je eerste liedje: <b>Warme broodjes</b>. Je hebt alleen E, D en C nodig.',
+                  'Lange bolletjes houd je langer vast. Kleine bolletjes gaan snel. Tik op “Luister eerst” om te horen hoe het klinkt.'], show:[60,62,64], fingers:{60:1,62:2,64:3} },
+    lines:[ {n:'E3 D2 C1-'}, {n:'E3 D2 C1-'}, {n:'C1/ C1/ C1/ C1/ D2/ D2/ D2/ D2/'}, {n:'E3 D2 C1-'} ] },
+  { id:'mieke', title:'Mieke heeft een lammetje', kind:'play', bpm:108,
+    intro:{ text:['Nu komt de G erbij, met je pink.','Speel rustig. Het gaat om de goede toets, niet om snelheid.'], show:[60,62,64,67], fingers:{60:1,62:2,64:3,67:5} },
+    lines:[ {n:'E3 D2 C1 D2 E3 E3 E3-'}, {n:'D2 D2 D2- E3 G5 G5-'}, {n:'E3 D2 C1 D2 E3 E3 E3 E3'}, {n:'D2 D2 E3 D2 C1---'} ] },
+ ]},
+ { title:'Echte liedjes', steps:[
+  { id:'ode', title:'Ode aan de vreugde', kind:'play', bpm:108,
+    intro:{ text:['Dit schreef <b>Beethoven</b> tweehonderd jaar geleden. Je kunt het spelen met vijf vingers.',
+                  'Bijna alles is een stapje. Je hand blijft liggen met de duim op C.'], show:[60,62,64,65,67], fingers:{60:1,62:2,64:3,65:4,67:5} },
+    lines:[ {n:'E3 E3 F4 G5 G5 F4 E3 D2'}, {n:'C1 C1 D2 E3 E3. D2/ D2-'}, {n:'E3 E3 F4 G5 G5 F4 E3 D2'}, {n:'C1 C1 D2 E3 D2. C1/ C1-'} ] },
+  { id:'jingle', title:'Jingle Bells', kind:'play', bpm:120,
+    intro:{ text:['Het begint met heel vaak de E. Let op de lange noten.','Leer het regel voor regel. Lukt een regel niet? Speel alleen die een paar keer.'], show:[60,62,64,65,67], fingers:{60:1,62:2,64:3,65:4,67:5} },
+    lines:[ {t:'Jingle bells, jingle bells,', n:'E3 E3 E3- E3 E3 E3-'}, {t:'jingle all the way.', n:'E3 G5 C1. D2/ E3---'},
+            {t:'Oh what fun it is to ride in a', n:'F4 F4 F4. F4/ F4 E3 E3 E3/ E3/'}, {t:'one-horse open sleigh, hey!', n:'E3 D2 D2 E3 D2- G5-'},
+            {t:'Jingle bells, jingle bells,', n:'E3 E3 E3- E3 E3 E3-'}, {t:'jingle all the way.', n:'E3 G5 C1. D2/ E3---'},
+            {t:'Oh what fun it is to ride in a', n:'F4 F4 F4. F4/ F4 E3 E3 E3/ E3/'}, {t:'one-horse open sleigh.', n:'G5 G5 F4 D2 C1---'} ] },
+  { id:'kortjakje', title:'Altijd is Kortjakje ziek', kind:'play', bpm:112,
+    intro:{ text:['Hier komt een zesde noot bij: de <b>A</b>. Die ligt één toets rechts van de G.',
+                  'Schuif je pink even op naar de A en kom daarna weer terug. Je kent dit liedje misschien ook als “Twinkle, twinkle, little star”.'], show:[60,62,64,65,67,69] },
+    lines:[ {n:'C C G G A A G-'}, {n:'F F E E D D C-'}, {n:'G G F F E E D-'}, {n:'G G F F E E D-'}, {n:'C C G G A A G-'}, {n:'F F E E D D C-'} ] },
+ ]},
+ { title:'Een stap verder', steps:[
+  { id:'toonladder', title:'De hele toonladder', kind:'play', bpm:90,
+    intro:{ text:['Acht noten achter elkaar, van C tot de volgende C. Maar je hebt maar vijf vingers.',
+                  'De truc: na de E kruipt je <b>duim onder je hand door</b> naar de F. Terug naar beneden stapt je middelvinger <b>over je duim</b> naar de E.'],
+            show:[60,62,64,65,67,69,71,72], fingers:{60:1,62:2,64:3,65:1,67:2,69:3,71:4,72:5} },
+    lines:[ {t:'Omhoog', n:"C1 D2 E3 F1 G2 A3 B4 C'5-"}, {t:'Omlaag', n:"C'5 B4 A3 G2 F1 E3 D2 C1-"} ] },
+  { id:'zwart', title:'Zwarte toetsen: kruis en mol', kind:'find',
+    intro:{ text:['Zwarte toetsen hebben de naam van hun buurman. Een <b>kruis (♯)</b> is één toets hoger: <b>Fis</b> ligt rechts boven de F.',
+                  'Een <b>mol (♭)</b> is één toets lager: <b>Bes</b> ligt links boven de B.'], show:[{m:66,l:'Fis'},{m:70,l:'Bes'},65,71] },
+    tasks:[ {q:'Tik op een <b>Fis</b> (rechts boven de F)', pcs:[6]}, {q:'Tik op een <b>Bes</b> (links boven de B)', pcs:[10]},
+            {q:'Tik op een <b>Cis</b> (rechts boven de C)', pcs:[1]}, {q:'Tik op een <b>Es</b> (links boven de E)', pcs:[3]},
+            {q:'Tik op een <b>Gis</b> (rechts boven de G)', pcs:[8]} ] },
+  { id:'akkoorden', title:'Akkoorden: drie tegelijk', kind:'chord',
+    intro:{ text:['Een <b>akkoord</b> is drie noten die samen klinken. Het recept: speel een toets, sla er een over, speel, sla er een over, speel.',
+                  'Hier zoek je de drie noten een voor een. Daarna hoor je ze samen. Op je echte keyboard druk je ze tegelijk in met vinger 1, 3 en 5.'],
+            show:[60,64,67], fingers:{60:1,64:3,67:5} },
+    tasks:[ {name:'C-akkoord', notes:[60,64,67]}, {name:'F-akkoord', notes:[65,69,72]}, {name:'G-akkoord', notes:[67,71,74]}, {name:'C-akkoord', notes:[60,64,67]} ] },
+ ]},
+];
+const STEPS = CHAPTERS.flatMap(c => c.steps);
+STEPS.forEach((s, i) => { s.num = i + 1; if (s.lines) { s.lines.forEach(l => l.notes = parseLine(l.n)); s.seq = s.lines.flatMap(l => l.notes); } });
+
+/* ================= bewaren ================= */
+const KEY = 'toetsenheld-v1';
+let P = { stars:{} }, SET = { labels:true, hints:true, sound:true };
+function load(d){
+  try { const raw = JSON.parse(localStorage.getItem(KEY) || 'null'); if (raw) { Object.assign(P, raw.P); Object.assign(SET, raw.SET); } } catch(e){}
+  if (d && d.P) { for (const k in d.P.stars) P.stars[k] = Math.max(P.stars[k] || 0, d.P.stars[k]); }
+  if (d && d.SET) Object.assign(SET, d.SET);
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify({P, SET})); } catch(e){} }
+
+/* ================= geluid ================= */
+let ctx = null, master = null;
+function audio(){
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { ctx = new AC(); master = ctx.createGain(); master.gain.value = .55;
+      const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); } catch(e){ ctx = null; return null; }
+  }
+  if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
+  return ctx;
+}
+function tone(m, secs){
+  if (!SET.sound) return; const a = audio(); if (!a) return;
+  const t = a.currentTime, f = 440 * Math.pow(2, (m - 69) / 12), len = Math.max(.5, secs || 1.3);
+  const g = a.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.5, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  g.connect(master);
+  [['triangle',1,1],['sine',2,.28],['sine',3,.08]].forEach(([type, mult, vol]) => {
+    const o = a.createOscillator(), og = a.createGain(); o.type = type; o.frequency.value = f * mult; og.gain.value = vol;
+    o.connect(og); og.connect(g); o.start(t); o.stop(t + len + .05);
+  });
+}
+['pointerup','click','keydown'].forEach(ev => addEventListener(ev, () => audio(), true));
+
+/* ================= toestand ================= */
+const S = { view:'home', stepId:null, phase:'intro', ti:0, ni:0, tm:0, mistakes:0, found:[], got:0 };
+let demo = null, keys = [], lo = 60;
+const wide = matchMedia('(min-width: 720px)');
+const $ = id => document.getElementById(id);
+const cur = () => STEPS.find(s => s.id === S.stepId);
+const nextStep = () => STEPS.find(s => !P.stars[s.id]);
+const starStr = n => '<b>★</b>'.repeat(n) + '★'.repeat(3 - n);
+
+/* ================= klavier ================= */
+function buildKb(){
+  const hi = wide.matches ? 84 : 76; keys = [];
+  for (let m = lo; m <= hi; m++) keys.push(m);
+  const whites = keys.filter(m => !isBlack(m)), W = 100 / whites.length, bw = W * .62;
+  const mk = (m, cls, style) => `<button class="key ${cls}" tabindex="-1" data-m="${m}" style="--c:${COLORS[m%12][0]};--t:${COLORS[m%12][1]};${style}" aria-label="${NAMES[m%12]}"><span class="fing"></span><span class="lbl">${NAMES[m%12]}</span></button>`;
+  $('kb').innerHTML = whites.map(m => mk(m, 'w', '')).join('') +
+    keys.filter(isBlack).map(m => mk(m, 'b', `left:${(whites.filter(w => w < m).length * W - bw / 2).toFixed(3)}%;width:${bw.toFixed(3)}%`)).join('');
+  paint();
+}
+const keyEl = m => $('kb').querySelector(`[data-m="${m}"]`);
+
+// Bepaalt welke toetsen oplichten, een vingernummer of een naam tonen.
+function paint(){
+  const lit = new Map(), held = new Set(); let labels = SET.labels;
+  const st = S.view === 'step' ? cur() : null;
+  if (demo) { const n = st.seq[demo.i]; if (n) lit.set(n.m, {f:n.f}); }
+  else if (st && S.phase === 'intro') {
+    (st.intro.show || []).forEach(x => { const m = x.m || x; lit.set(m, { f:(st.intro.fingers || {})[m], l:x.l || NAMES[m%12] }); });
+  } else if (st && S.phase === 'task') {
+    if (st.kind === 'find') {
+      labels = false; const t = st.tasks[S.ti];
+      S.found.forEach(m => lit.set(m, {l:NAMES[m%12]}));
+      if (S.tm >= 2 && SET.hints) keys.filter(k => t.pcs.includes(k % 12)).forEach(m => lit.has(m) || lit.set(m, {}));
+    } else if (st.kind === 'play') {
+      const n = st.seq[S.ni]; if (n && (SET.hints || S.tm >= 2)) lit.set(n.m, {f:n.f});
+    } else if (st.kind === 'chord') {
+      const t = st.tasks[S.ti]; S.found.forEach(m => held.add(m));
+      if (SET.hints || S.tm >= 2) t.notes.filter(m => !held.has(m)).forEach(m => lit.set(m, {}));
+    }
+  }
+  $('kb').classList.toggle('labels', labels);
+  $('kb').querySelectorAll('.key').forEach(el => {
+    const m = +el.dataset.m, L = lit.get(m);
+    el.classList.toggle('lit', !!L); el.classList.toggle('held', held.has(m));
+    el.classList.toggle('hasf', !!(L && L.f)); el.classList.toggle('showlbl', !!(L && L.l) || held.has(m));
+    el.querySelector('.fing').textContent = L && L.f ? L.f : '';
+    el.querySelector('.lbl').textContent = L && L.l ? L.l : NAMES[m % 12];
+  });
+}
+function flash(m, cls, ms){ const el = keyEl(m); if (!el) return; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms || 220); }
+
+function press(m, src){
+  tone(m); if (src !== 'screen') flash(m, 'down', 160);
+  onNote(m, src);
+}
+$('kb').addEventListener('pointerdown', e => {
+  const k = e.target.closest('.key'); if (!k) return; e.preventDefault();
+  k.classList.add('down'); press(+k.dataset.m, 'screen');
+});
+['pointerup','pointercancel','pointerleave'].forEach(ev => $('kb').addEventListener(ev, e => { const k = e.target.closest && e.target.closest('.key'); if (k) k.classList.remove('down'); }, true));
+$('kb').addEventListener('contextmenu', e => e.preventDefault());
+
+// Laptoptoetsen: A S D F G H J K L ; = witte toetsen vanaf C, W E T Y U O P = zwarte
+const PC = {a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72,o:73,l:74,p:75,';':76};
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const m = PC[e.key.toLowerCase()]; if (m && keys.includes(m)) { e.preventDefault(); press(m, 'pc'); }
+});
+
+/* ================= echt keyboard via USB (MIDI) ================= */
+function connectMidi(){
+  const msg = $('midimsg');
+  if (!navigator.requestMIDIAccess) { msg.textContent = 'Deze browser kan geen USB-keyboard lezen. Spelen op het scherm werkt altijd.'; return; }
+  navigator.requestMIDIAccess().then(acc => {
+    const hook = () => { let n = 0; acc.inputs.forEach(inp => { n++; inp.onmidimessage = onMidi; });
+      $('usb').classList.toggle('ok', n > 0);
+      msg.textContent = n ? 'Keyboard verbonden. Speel maar op de echte toetsen. Hoor je alles dubbel? Zet Geluid hier uit.' : 'Geen keyboard gevonden. Sluit de USB-kabel aan en zet je keyboard aan.'; };
+    acc.onstatechange = hook; hook();
+  }).catch(() => { msg.textContent = 'Het USB-keyboard verbinden lukt hier niet. Spelen op het scherm werkt altijd.'; });
+}
+function onMidi(e){
+  const [st, note, vel] = e.data; if ((st & 0xf0) !== 0x90 || !vel) return;
+  let m = note; while (m < lo) m += 12; while (m > keys[keys.length - 1]) m -= 12;   // andere octaaf telt ook
+  press(m, 'midi');
+}
+
+/* ================= spelregels ================= */
+function fb(txt, bad){ const el = $('fb'); if (el) { el.textContent = txt; el.classList.toggle('bad', !!bad); } }
+function miss(m, txt){ S.mistakes++; S.tm++; flash(m, 'bad', 300); fb(txt || 'Dat is een ' + NAMES[m % 12] + '. Probeer het nog eens.', true); paint(); }
+const PRAISE = ['Goed zo!','Ja, die is het!','Klopt!','Mooi!','Raak!'];
+
+function onNote(m, src){
+  if (S.view !== 'step' || S.phase !== 'task' || demo) return;
+  const st = cur(), same = (a, b) => src === 'midi' ? a % 12 === b % 12 : a === b;
+  if (st.kind === 'find') {
+    const t = st.tasks[S.ti];
+    if (t.all && S.found.includes(m)) return;
+    if (!t.pcs.includes(m % 12)) return miss(m);
+    if (t.all) { S.found.push(m); const left = keys.filter(k => t.pcs.includes(k % 12)).length - S.found.length;
+      if (left > 0) { fb('Goed! Nog ' + left + '.'); return paint(); } }
+    nextTask();
+  } else if (st.kind === 'play') {
+    const n = st.seq[S.ni];
+    if (!same(m, n.m)) return miss(m, 'Dat is een ' + NAMES[m % 12] + '. Je zoekt de ' + NAMES[n.m % 12] + '.');
+    S.ni++; S.tm = 0; fb(''); markTrack(); paint();
+    if (S.ni >= st.seq.length) setTimeout(finish, 450);
+  } else if (st.kind === 'chord') {
+    const t = st.tasks[S.ti], hit = t.notes.find(x => same(m, x) && !S.found.includes(x));
+    if (hit == null) { if (t.notes.some(x => same(m, x))) return; return miss(m, 'De ' + NAMES[m % 12] + ' hoort niet bij dit akkoord.'); }
+    S.found.push(hit); paint();
+    if (S.found.length === t.notes.length) { const ns = t.notes.slice(); setTimeout(() => ns.forEach(x => tone(x, 1.8)), 280); fb('Zo klinkt het ' + t.name + '!'); setTimeout(nextTask, 1500); }
+    else fb('Goed! Nog ' + (t.notes.length - S.found.length) + '.');
+  }
+}
+function nextTask(){
+  const st = cur(); S.ti++; S.tm = 0; S.found = [];
+  if (S.ti >= st.tasks.length) { paint(); return setTimeout(finish, 350); }
+  render(); fb(PRAISE[S.ti % PRAISE.length]);
+}
+function finish(){
+  if (S.view !== 'step' || S.phase !== 'task') return;
+  const st = cur(); S.got = S.mistakes <= 1 ? 3 : S.mistakes <= 4 ? 2 : 1;
+  P.stars[st.id] = Math.max(P.stars[st.id] || 0, S.got); save();
+  S.phase = 'done'; render();
+  [60,64,67,72].forEach((m, i) => setTimeout(() => tone(m, .9), i * 110));
+}
+function startStep(id, phase){
+  stopDemo(); Object.assign(S, { view:'step', stepId:id, phase:phase || 'intro', ti:0, ni:0, tm:0, mistakes:0, found:[] });
+  render(); $('main').scrollTop = 0;
+}
+function goHome(){ stopDemo(); S.view = 'home'; render(); }
+
+/* ---- voorspelen ---- */
+function startDemo(){
+  const st = cur(); demo = { i:0, t:0 }; const beat = 60000 / (st.bpm || 100);
+  const stepFn = () => {
+    if (!demo) return; const n = st.seq[demo.i];
+    if (!n) return stopDemo();
+    tone(n.m, Math.max(.5, n.d * beat / 1000 * 1.1)); markTrack(); paint();
+    demo.t = setTimeout(() => { if (demo) { demo.i++; stepFn(); } }, n.d * beat);
+  };
+  setDemoBtn(); stepFn();
+}
+function stopDemo(){ if (!demo) return; clearTimeout(demo.t); demo = null; setDemoBtn(); markTrack(); paint(); }
+function setDemoBtn(){ const b = $('demo'); if (b) b.textContent = demo ? 'Stop' : 'Luister eerst'; }
+function markTrack(){
+  const at = demo ? demo.i : S.ni;
+  document.querySelectorAll('.nb').forEach((el, i) => {
+    el.classList.toggle('done', !demo && i < at); el.classList.toggle('cur', i === at);
+    if (i === at && el.scrollIntoView) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  });
+}
+
+/* ================= tekenen ================= */
+function render(){
+  const total = STEPS.reduce((a, s) => a + (P.stars[s.id] || 0), 0);
+  $('total').innerHTML = `<span>★</span> ${total} / ${STEPS.length * 3}`;
+  ['labels','hints','sound'].forEach(k => $('sw-' + k).setAttribute('aria-pressed', SET[k]));
+  $('view').innerHTML = S.view === 'home' ? homeHtml() : stepHtml();
+  if (S.view === 'step' && S.phase === 'task' && cur().kind === 'play') markTrack();
+  paint();
+}
+function homeHtml(){
+  const nx = nextStep(), started = Object.keys(P.stars).length > 0;
+  return `<div class="hero">
+    <h1>Leer keyboard spelen, stap voor stap</h1>
+    <p class="lead">Elke stap duurt een paar minuten. Speel hem eerst hier op het scherm en daarna op je eigen keyboard. Het klavier onderaan doet het altijd, dus je mag ook gewoon vrij spelen.</p>
+    ${nx ? `<button class="btn primary next" data-step="${nx.id}"><small>${started ? 'Ga verder met' : 'Begin bij'} stap ${nx.num}</small>${nx.title}</button>`
+         : `<p><b>Je hebt alle stappen gehaald!</b> Kies een stap om hem nog eens te spelen en drie sterren te halen.</p>`}
+  </div>` + CHAPTERS.map((c, ci) => `<section class="chapter">
+    <span class="eyebrow">Hoofdstuk ${ci + 1}</span><h2>${c.title}</h2>
+    <div class="tiles">${c.steps.map(s => `<button class="tile${nx && nx.id === s.id ? ' isnext' : ''}" data-step="${s.id}">
+      <span class="n">${s.num}</span><span class="t">${s.title}</span><span class="s" aria-label="${P.stars[s.id] || 0} van 3 sterren">${starStr(P.stars[s.id] || 0)}</span></button>`).join('')}</div>
+  </section>`).join('') +
+  `<p class="tip">Op een laptop? De toetsen A S D F G H J K L spelen de witte toetsen van links naar rechts.</p>`;
+}
+function stepHtml(){
+  const st = cur(); let body = '';
+  if (S.phase === 'intro') {
+    body = st.intro.text.map(t => `<p>${t}</p>`).join('') +
+      `<div class="row"><button class="btn primary" data-act="begin">${st.kind === 'play' ? 'Ik ga spelen' : 'Begin'}</button></div>`;
+  } else if (S.phase === 'task' && st.kind === 'find') {
+    const t = st.tasks[S.ti];
+    body = `<div class="dots" aria-label="Vraag ${S.ti + 1} van ${st.tasks.length}">${st.tasks.map((_, i) => `<i class="${i < S.ti ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="ask">${t.q}</div><div class="fb" id="fb" role="status"></div>`;
+  } else if (S.phase === 'task' && st.kind === 'chord') {
+    const t = st.tasks[S.ti];
+    body = `<div class="dots">${st.tasks.map((_, i) => `<i class="${i < S.ti ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="ask">${t.name}: zoek ${t.notes.map(m => em(m % 12) + NAMES[m % 12] + '</em>').join(' ')}</div>
+      <p class="lead">Tik ze alle drie aan. De volgorde maakt niet uit.</p><div class="fb" id="fb" role="status"></div>`;
+  } else if (S.phase === 'task') {
+    body = `<div class="track">${st.lines.map(l => `<div class="line">${l.t ? `<small>${l.t}</small>` : ''}<div class="nbs">${
+        l.notes.map(n => `<span class="nb${n.d < 1 ? ' short' : ''}" style="--c:${COLORS[n.m%12][0]};--t:${COLORS[n.m%12][1]};--d:${n.d}">${NAMES[n.m%12]}</span>`).join('')}</div></div>`).join('')}</div>
+      <div class="fb" id="fb" role="status"></div>
+      <div class="row"><button class="btn" id="demo" data-act="demo">Luister eerst</button><button class="btn ghost" data-act="again">Opnieuw beginnen</button></div>`;
+  } else {
+    const nx = STEPS[st.num], msg = ['', 'Gehaald! Speel hem nog een keer voor meer sterren.', 'Goed gedaan!', 'Super gespeeld!'][S.got];
+    body = `<div class="stars" aria-label="${S.got} van 3 sterren">${starStr(S.got)}</div><div class="ask">${msg}</div>
+      <p class="lead">${st.kind === 'play' ? 'Speel dit nu ook op je echte keyboard. Lukt het zonder te kijken?' : 'Zoek dezelfde toetsen nu ook op je echte keyboard.'}</p>
+      <div class="row">${nx ? `<button class="btn primary" data-step="${nx.id}">Volgende stap: ${nx.title}</button>` : `<button class="btn primary" data-act="home">Klaar! Naar alle stappen</button>`}
+      <button class="btn" data-act="again">Nog een keer</button></div>`;
+  }
+  return `<div class="stephead"><button class="btn ghost" data-act="home">← Alle stappen</button><span class="eyebrow">Stap ${st.num} van ${STEPS.length}</span></div>
+    <h1>${st.title}</h1><div class="panel">${body}</div>`;
+}
+
+/* ================= knoppen ================= */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-step],[data-act],[data-set]'); if (!b) return;
+  if (b.dataset.step) return startStep(b.dataset.step);
+  if (b.dataset.set) { SET[b.dataset.set] = !SET[b.dataset.set]; save(); b.setAttribute('aria-pressed', SET[b.dataset.set]); return paint(); }
+  const a = b.dataset.act;
+  if (a === 'home') goHome();
+  else if (a === 'begin') startStep(S.stepId, 'task');
+  else if (a === 'again') startStep(S.stepId, 'task');
+  else if (a === 'demo') { demo ? stopDemo() : startDemo(); }
+  else if (a === 'midi') connectMidi();
+});
+wide.addEventListener('change', () => { S.found = S.found.filter(m => m <= (wide.matches ? 84 : 76)); buildKb(); });
+
+/* ================= start ================= */
+function start(d){
+  load(d);
+  if (d && d.view === 'step' && STEPS.some(s => s.id === d.stepId)) { S.view = 'step'; S.stepId = d.stepId; S.phase = 'intro'; }
+  buildKb(); render();
+}
+window.claude?.hot?.snapshot?.(() => ({ view:S.view, stepId:S.stepId, P, SET }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>

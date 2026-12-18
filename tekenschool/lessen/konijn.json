@@ -1,0 +1,8 @@
+{"id":"konijn","naam":"Konijn","af":"Hoppa! Je konijn is helemaal af.","stappen":[
+{"t":"Het hoofd","d":"Teken een grote cirkel in het midden. Dat is het hoofd.","p":["M135 165a65 65 0 1 0 130 0a65 65 0 1 0 -130 0"]},
+{"t":"Lange oren","d":"Teken boven op het hoofd twee lange bogen. Dat zijn de oren.","p":["M148 126C128 70 138 30 160 30C182 30 192 65 186 101.5","M252 126C272 70 262 30 240 30C218 30 208 65 214 101.5"]},
+{"t":"Het lijf","d":"Teken onder het hoofd twee bolle lijnen naar beneden.","p":["M160 216.2C108 250 104 315 140 342.1","M240 216.2C292 250 296 315 260 342.1"]},
+{"t":"Grote voeten","d":"Teken onderaan twee platte ovalen naast elkaar. Ze raken het lijf.","p":["M128 354a36 16 0 1 0 72 0a36 16 0 1 0 -72 0","M200 354a36 16 0 1 0 72 0a36 16 0 1 0 -72 0"]},
+{"t":"Het gezicht","d":"Teken twee ronde ogen en een klein neusje. Maak er een mondje onder.","p":["M164 150a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","M218 150a9 9 0 1 0 18 0a9 9 0 1 0 -18 0","M190 167H210L200 179Z","M200 179Q187 196 172 186","M200 179Q213 196 228 186"]},
+{"t":"Tanden en snorharen","d":"Teken twee tanden onder de mond. Zet aan elke kant twee strepen.","p":["M190 188V207H210V188","M200 189V207","M160 178L100 168","M160 188L100 198","M240 178L300 168","M240 188L300 198"]},
+{"t":"Staart en oren","d":"Teken een rond staartje opzij. Zet een streep in elk oor.","p":["M280.7 270.2A27 27 0 1 1 275.5 324.2","M165 58V94","M235 58V94"]}]}

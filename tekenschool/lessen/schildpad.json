@@ -1,0 +1,8 @@
+{"id":"schildpad","naam":"Schildpad","af":"Wat een lieve schildpad heb jij getekend!","stappen":[
+{"t":"Het schild","d":"Teken een grote boog, als een heuvel. Maak hem onderaan dicht met een rechte streep.","p":["M60 240A115 125 0 0 1 290 240","M60 240H290"]},
+{"t":"De kop","d":"Teken rechts een ronde kop. Hij zit vast aan het schild.","p":["M288.9 222.4A40 40 0 1 0 282.3 195"]},
+{"t":"Het gezicht","d":"Zet een rond oogje in de kop. Teken eronder een lachend mondje.","p":["M329 188a5 5 0 1 0 10 0a5 5 0 1 0 -10 0","M320 216Q335 228 348 214"]},
+{"t":"Vier pootjes","d":"Teken onder het schild vier pootjes. Elk pootje is een letter U.","p":["M74 240V268a18 18 0 0 0 36 0V240","M120 240V268a18 18 0 0 0 36 0V240","M194 240V268a18 18 0 0 0 36 0V240","M240 240V268a18 18 0 0 0 36 0V240"]},
+{"t":"Het staartje","d":"Teken links een klein puntje aan het schild. Dat is het staartje.","p":["M62.9 212L28 230L60 240"]},
+{"t":"De rand","d":"Trek een rechte streep onder in het schild, van links naar rechts.","p":["M62.9 212H287.1"]},
+{"t":"De vlekken","d":"Teken drie rondjes in het schild: een groot in het midden en twee kleine ernaast.","p":["M151 165a24 24 0 1 0 48 0a24 24 0 1 0 -48 0","M96 184a16 16 0 1 0 32 0a16 16 0 1 0 -32 0","M222 184a16 16 0 1 0 32 0a16 16 0 1 0 -32 0"]}]}

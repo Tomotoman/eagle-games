@@ -1,0 +1,8 @@
+{"id":"dino","naam":"Dino","af":"Wauw, wat een lieve dino heb jij getekend!","stappen":[
+{"t":"Het lijf","d":"Teken in het midden een groot liggend ei. Dat is het lijf.","p":["M103 238a95 60 0 1 0 190 0a95 60 0 1 0 -190 0"]},
+{"t":"Het hoofd","d":"Teken rechtsboven een kleiner liggend ei. Dat is het hoofd.","p":["M262 93a46 32 0 1 0 92 0a46 32 0 1 0 -92 0"]},
+{"t":"De nek","d":"Trek twee lange lijnen van het hoofd naar het lijf.","p":["M270.3 111.4Q258 148 245.5 186","M312 124.9Q316 178 287.3 217.5"]},
+{"t":"De staart","d":"Teken links twee bogen die samenkomen in een punt.","p":["M115.7 208Q78 203 46 170","M103.7 245.3Q56 238 46 170"]},
+{"t":"De poten","d":"Teken onder het lijf twee dikke poten. Maak de hoekjes rond.","p":["M126 277.1L126 324Q126 338 140 338L152 338Q166 338 166 324L166 294.5","M228 294.9L228 324Q228 338 242 338L254 338Q268 338 268 324L268 278.6"]},
+{"t":"Het gezicht","d":"Een rond oog, een klein neusgat en een lachende mond.","p":["M303 82a7 7 0 1 0 14 0a7 7 0 1 0 -14 0","M336 86a3 3 0 1 0 6 0a3 3 0 1 0 -6 0","M312 109Q330 120 343 103"]},
+{"t":"Stekels en vlekken","d":"Zet drie puntjes op de rug. Teken twee rondjes op het lijf.","p":["M230.5 181.6L222.5 150.2L206.3 178.2","M196.3 178L181.3 149.3L171.8 180.3","M162.4 182.4L141.5 158L140.8 190.1","M156 226a12 12 0 1 0 24 0a12 12 0 1 0 -24 0","M206 250a10 10 0 1 0 20 0a10 10 0 1 0 -20 0"]}]}

@@ -1,0 +1,8 @@
+{"id":"auto","naam":"Auto","af":"Toet toet! Je auto is klaar.","stappen":[
+{"t":"Twee wielen","d":"Teken onderaan twee grote cirkels naast elkaar. Laat er veel ruimte tussen.","p":["M77 265a38 38 0 1 0 76 0a38 38 0 1 0 -76 0","M247 265a38 38 0 1 0 76 0a38 38 0 1 0 -76 0"]},
+{"t":"De onderkant","d":"Teken een streep tussen de wielen. Zet aan elke buitenkant een kort streepje.","p":["M153 265H247","M77 265H57","M323 265H343"]},
+{"t":"De bak","d":"Ga vanaf de korte streepjes omhoog. Maak bovenaan een lange streep boven de wielen.","p":["M57 265Q45 265 45 253V200Q45 180 65 180H335Q355 180 355 200V253Q355 265 343 265"]},
+{"t":"Het dak","d":"Teken boven op de bak een grote boog. Dat is het dak.","p":["M100 180C112 120 135 100 170 100H235C270 100 290 140 305 180"]},
+{"t":"De ramen","d":"Teken twee ramen in het dak. Laat er een streepje ruimte tussen.","p":["M136 166Q140 134 168 123H193V166Z","M211 166V123H234Q260 131 274 166Z"]},
+{"t":"De deur","d":"Trek een streep van het dak naar beneden. Zet er een kort streepje naast als klink.","p":["M202 180V265","M216 202H236"]},
+{"t":"Velgen en lampen","d":"Teken een kleine cirkel in elk wiel. Zet voor een ronde lamp en achter een vierkantje.","p":["M101 265a14 14 0 1 0 28 0a14 14 0 1 0 -28 0","M271 265a14 14 0 1 0 28 0a14 14 0 1 0 -28 0","M355 204Q333 204 333 217Q333 230 355 230","M45 204H61V230H45"]}]}

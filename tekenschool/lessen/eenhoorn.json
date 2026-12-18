@@ -1,0 +1,8 @@
+{"id":"eenhoorn","naam":"Eenhoorn","af":"Wauw, wat een lieve eenhoorn!","stappen":[
+{"t":"Het hoofd","d":"Teken links een grote cirkel. Dat is het hoofd.","p":["M52 178a80 80 0 1 0 160 0a80 80 0 1 0 -160 0"]},
+{"t":"Het lijf","d":"Teken rechts onder het hoofd een rond lijf. De buik is recht.","p":["M183.4 239.3C228 224 294 222 294 274C294 303 288 318 270 318H132C112 318 99 283 102 252.2"]},
+{"t":"Vier pootjes","d":"Teken onder de buik vier korte pootjes. Maak ze onderaan rond.","p":["M134 318V346q0 12 12 12q12 0 12 -12V318","M168 318V346q0 12 12 12q12 0 12 -12V318","M212 318V346q0 12 12 12q12 0 12 -12V318","M246 318V346q0 12 12 12q12 0 12 -12V318"]},
+{"t":"Hoorn en oor","d":"Zet links boven een lange punt met drie streepjes. Rechts ernaast komt een oor.","p":["M85 113.3L80.7 37L126.4 98.2","M84.4 101.9L114.1 81.7","M83.4 84.3L103.6 67.6","M82.6 70L95.5 57","M162 103.8L202.5 80.9L187.6 120.5"]},
+{"t":"De manen","d":"Teken een lok tussen hoorn en oor. Achter het oor golven de lange manen.","p":["M162 103.8C160 130 134 144 108 134Q126 122 126.4 98.2","M187.6 120.5C224 90 272 126 254 168C248 186 264 202 288 192Q258 218 205.1 210.5","M209.6 158.6C226 158 226 178 242 186"]},
+{"t":"De staart","d":"Teken rechts aan het lijf een grote golvende staart.","p":["M290.4 255.2C321 240 348 264 338 304C335 322 340 336 351 334C328 354 310 330 291.5 299.3","M306 270Q324 288 320 320"]},
+{"t":"Het gezicht","d":"Teken een groot oog met een stip en twee wimpers. Daaronder komt een lachje.","p":["M86 184a16 16 0 1 0 32 0a16 16 0 1 0 -32 0","M98.5 184a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0","M117 178.5L127.4 174.8","M111.2 170.9L117.5 161.9","M78 222Q93 236 110 222"]}]}

@@ -1,0 +1,7 @@
+{"id":"olifant","naam":"Olifant","af":"Toet toet! Je olifant is af.","stappen":[
+{"t":"Het lijf","d":"Teken een groot ei dat op zijn kant ligt. Dat is het dikke lijf.","p":["M141 165a110 88 0 1 0 220 0a110 88 0 1 0 -220 0"]},
+{"t":"Het hoofd","d":"Teken links een ronde boog tegen het lijf. Stop halverwege aan de voorkant.","p":["M179 99A70 70 0 0 0 57 157"]},
+{"t":"De slurf","d":"Teken de lange slurf naar beneden met een krul. Ga terug omhoog naar het lijf.","p":["M57 157C56 215 60 250 33 259","M33 259L30 285","M30 285C68 290 92 265 96 208A70 70 0 0 0 155 209"]},
+{"t":"Het oor","d":"Teken een grote boog van boven naar onder in het lijf. Dat is het oor.","p":["M179 99C231 90 241 225 155 209"]},
+{"t":"De poten","d":"Teken onder het lijf twee dikke poten. Maak ze onderaan recht.","p":["M171 225V325H216V248","M291 247V325H336V221"]},
+{"t":"Gezicht en staart","d":"Teken een rond oog en een lachje in het hoofd. Teken achteraan een staartje.","p":["M98 130a6 6 0 1 0 12 0a6 6 0 1 0 -12 0","M108 179Q119 191 131 182","M357 142C373 152 375 195 364 218","M364 218L370 236","M364 218L352 233"]}]}

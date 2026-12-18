@@ -1,0 +1,8 @@
+{"id":"eenhoorn","naam":"Eenhoorn","af":"Wauw! Jouw eenhoorn is prachtig geworden.","stappen":[
+{"t":"Het hoofd","d":"Teken een groot ei dat schuin ligt. De smalle kant is de snuit.","p":["M205 110C150 105 100 170 70 215C45 250 60 295 100 290C140 285 160 265 195 255C245 240 265 180 250 145C242 122 225 112 205 110Z"]},
+{"t":"De hals","d":"Teken twee lijnen naar beneden. Maak ze onderaan dicht met een streep.","p":["M192 256C204 295 196 335 198 372","M247 208C272 235 292 300 298 372","M198 372H298"]},
+{"t":"De hoorn","d":"Zet een lange punt op het voorhoofd. Teken er drie streepjes in.","p":["M134 139L100 27L177 113","M126 112L149 82","M117 84L130 61","M110 58L112 41"]},
+{"t":"Oor en kuif","d":"Teken een puntig oor achter de hoorn. De kuif hangt over het voorhoofd.","p":["M200 110Q212 70 252 48Q262 95 241 128","M226 100Q230 82 242 72","M200 110C222 132 210 158 186 168C192 150 188 130 177 113"]},
+{"t":"Het oog","d":"Teken een groot rond oog met een stip erin. Zet er drie wimpers aan.","p":["M118 205a20 20 0 1 0 40 0a20 20 0 1 0 -40 0","M126 207a8 8 0 1 0 16 0a8 8 0 1 0 -16 0","M157 200L170 196","M152 191L161 182","M143 186L147 173"]},
+{"t":"Neus en mond","d":"Een klein rondje is het neusgat. Teken een lachend mondje op de snuit.","p":["M74 250a4 4 0 1 0 8 0a4 4 0 1 0 -8 0","M90 270Q118 284 140 262"]},
+{"t":"De manen","d":"Teken drie lange lokken achter de hals. Ze eindigen in een punt.","p":["M254 162C309 146 364 200 360 250C342 216 303 213 265 235","M320 222C337 248 370 278 369 320C351 286 321 262 283 284","M334 281C351 307 364 338 360 374C342 340 333 320 295 342"]}]}

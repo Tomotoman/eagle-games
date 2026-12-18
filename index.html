@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eagle Games</title>
+<meta name="theme-color" content="#141a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Het startscherm: een donkere avondlucht waar de tegels als verlichte ramen in hangen.
+   De tegels dragen de kleur van hun eigen app; het platform zelf blijft rustig. */
+:root{
+  color-scheme: dark;
+  --lucht:#141a3a;
+  --lucht-2:#1f2857;
+  --wit:#ffffff;
+  --zacht:#aab3e0;
+  --zon:#ffc93c;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito","Trebuchet MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--lucht) radial-gradient(120% 70% at 50% 0%,var(--lucht-2),var(--lucht) 70%) fixed;color:var(--wit);
+  font-family:var(--body);font-size:18px;line-height:1.4;-webkit-tap-highlight-color:transparent;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 24px 40px}
+
+header{display:flex;align-items:center;gap:16px;margin-bottom:34px}
+header img{width:64px;height:64px;border-radius:18px;flex:0 0 auto}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,6vw,52px);line-height:1;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--zon)}
+.status{margin-left:auto;display:flex;align-items:center;gap:12px}
+.offline{font-size:15px;font-weight:700;color:var(--zacht);display:flex;align-items:center;gap:8px}
+.offline::before{content:"";width:10px;height:10px;border-radius:50%;background:#2fae78}
+.zet{font:inherit;font-weight:800;color:#19203f;background:var(--zon);border:0;border-radius:999px;padding:12px 22px;min-height:48px;cursor:pointer}
+.zet:focus-visible,.tegel:focus-visible{outline:4px solid var(--zon);outline-offset:4px}
+
+h2{font-family:var(--display);font-weight:800;font-size:24px;margin:0 0 14px;color:var(--zacht)}
+section+section{margin-top:36px}
+.rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:26px}
+.tegel{display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--wit);color:#19203f;text-decoration:none;
+  box-shadow:0 10px 0 rgba(0,0,0,.28);transition:transform .12s,box-shadow .12s;touch-action:manipulation}
+.tegel:active{transform:translateY(6px);box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.tegel img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--kleur)}
+.tegel div{padding:14px 18px 18px;border-top:6px solid var(--kleur)}
+.tegel b{display:block;font-family:var(--display);font-weight:800;font-size:28px;line-height:1.1}
+.tegel span{display:block;font-weight:700;font-size:16px;color:#59628a;margin-top:2px}
+@media (prefers-reduced-motion:reduce){.tegel{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icons/icon.svg" alt="">
+    <h1>Eagle <span>Games</span></h1>
+    <div class="status">
+      <span class="offline" id="offline" hidden>Werkt zonder wifi</span>
+      <button class="zet" id="zet" hidden>Zet op deze tablet</button>
+    </div>
+  </header>
+  <main id="lijst"></main>
+</div>
+
+<script src="apps.js"></script>
+<script src="platform.js"></script>
+<script>
+const KOPPEN = { spel: 'Spellen', app: 'Apps' };
+const lijst = document.getElementById('lijst');
+for (const soort of Object.keys(KOPPEN)) {
+  const apps = APPS.filter(a => a.soort === soort);
+  if (!apps.length) continue;
+  const s = document.createElement('section');
+  const h = document.createElement('h2'); h.textContent = KOPPEN[soort];
+  const r = document.createElement('div'); r.className = 'rooster';
+  for (const a of apps) {
+    const t = document.createElement('a'); t.className = 'tegel'; t.href = a.start; t.style.setProperty('--kleur', a.kleur);
+    const i = document.createElement('img'); i.src = a.tegel; i.alt = '';
+    const d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = a.naam;
+    const p = document.createElement('span'); p.textContent = a.tekst;
+    d.append(b, p); t.append(i, d); r.append(t);
+  }
+  s.append(h, r); lijst.append(s);
+}
+
+/* "Werkt zonder wifi" zodra de offline-opslag klaar is. */
+if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(() => { document.getElementById('offline').hidden = false; }).catch(() => {});
+
+/* Installeren: de knop verschijnt alleen als de browser het aanbiedt en het platform nog niet geïnstalleerd is. */
+let vraag = null; const zet = document.getElementById('zet');
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); vraag = e; zet.hidden = false; });
+zet.onclick = async () => { if (!vraag) return; vraag.prompt(); await vraag.userChoice.catch(() => null); vraag = null; zet.hidden = true; };
+addEventListener('appinstalled', () => { zet.hidden = true; });
+</script>
+</body>
+</html>

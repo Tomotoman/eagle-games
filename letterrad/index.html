@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Letterrad</title>
+<meta name="description" content="Letterrad is een woordspel voor het hele gezin. Het rad kiest een letter, de kaart geeft een opdracht, en wie het eerst een goed woord roept krijgt het punt.">
+<meta name="theme-color" content="#fff1cf">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Idee: een kermisrad als stickervel. Warm papier, dikke inktlijnen, platte felle vlakken en harde schaduwen.
+   Links (of boven) het rad, ernaast de opdrachtkaart, onderaan de spelers: hun knoppen zijn meteen het scorebord. */
+:root{
+  color-scheme: light;
+  --papier:#fff1cf;
+  --papier-2:#ffe3a6;
+  --blad:#fffdf6;
+  --inkt:#2b2140;
+  --zacht:#6b5f80;
+  --tomaat:#ff7a5c;
+  --mosterd:#ffc83d;
+  --zee:#5fd0c5;
+  --zee-diep:#14857d;
+  --lijn:4px;
+  --kop:"Grandstander","Trebuchet MS","Comic Sans MS",ui-rounded,system-ui,sans-serif;
+  --tekst:"Atkinson Hyperlegible","Verdana","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--papier);background-image:radial-gradient(var(--papier-2) 2.5px,transparent 3px);background-size:28px 28px;
+  color:var(--inkt);font-family:var(--tekst);font-size:19px;line-height:1.35;
+  -webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;overflow-x:hidden;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;margin:0}
+input{user-select:text;-webkit-user-select:text}
+:focus-visible{outline:4px solid var(--zee-diep);outline-offset:3px}
+h1,h2,p{margin:0}
+.vh{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:10px 22px;
+  font-family:var(--kop);font-weight:800;font-size:22px;line-height:1.1;text-align:center;
+  background:var(--blad);border:var(--lijn) solid var(--inkt);border-radius:20px;box-shadow:0 6px 0 var(--inkt);
+  transition:transform .08s,box-shadow .08s}
+.knop:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 var(--inkt)}
+.knop:disabled{cursor:default;opacity:.45}
+.knop svg{width:28px;height:28px;flex:0 0 auto}
+.knop.groot{min-height:84px;font-size:38px;font-weight:900;border-radius:28px;background:var(--tomaat);box-shadow:0 8px 0 var(--inkt);letter-spacing:.01em}
+.knop.groot:active:not(:disabled){transform:translateY(7px);box-shadow:0 1px 0 var(--inkt)}
+.knop.zee{background:var(--zee)}
+.knop.mosterd{background:var(--mosterd)}
+.knop.klein{min-height:56px;font-size:19px;padding:8px 16px;border-radius:18px;box-shadow:0 4px 0 var(--inkt)}
+.knop.klein:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--inkt)}
+
+/* ---------- startscherm ---------- */
+#s-start{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:52px 20px 28px;max-width:1180px;margin:0 auto;align-content:start}
+.held{display:flex;align-items:center;gap:18px}
+.held svg{width:clamp(110px,22vw,190px);height:auto;flex:0 0 auto}
+.held h1{font-family:var(--kop);font-weight:900;font-size:clamp(46px,9vw,84px);line-height:.95;letter-spacing:-.01em}
+.held h1 span{color:var(--zee-diep)}
+.held p{font-size:clamp(19px,2.4vw,23px);font-weight:700;color:var(--zacht);margin-top:10px;max-width:24ch}
+.formulier{background:var(--blad);border:var(--lijn) solid var(--inkt);border-radius:30px;box-shadow:0 8px 0 var(--inkt);padding:20px 22px 24px;display:flex;flex-direction:column;gap:18px}
+.blok{display:flex;flex-direction:column;gap:8px;border:0;padding:0;margin:0;min-width:0}
+.blok>legend,.blok>h2{font-family:var(--kop);font-weight:800;font-size:23px;padding:0;margin:0 0 2px}
+.rijen{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.rij{display:flex;align-items:center;gap:8px;background:var(--k);border:var(--lijn) solid var(--inkt);border-radius:18px;padding:2px 2px 2px 12px;min-height:68px}
+.rij b{font-family:var(--kop);font-weight:900;font-size:24px;width:1.1em;text-align:center}
+.rij input{flex:1 1 0;min-width:0;height:56px;border:0;border-radius:13px;background:rgba(255,255,255,.82);padding:0 12px;font-weight:700;font-size:20px}
+.rij input::placeholder{color:#756a88;font-weight:400}
+.rij button{flex:0 0 auto;width:56px;height:56px;border:0;border-radius:13px;background:rgba(43,33,64,.14);display:grid;place-items:center}
+.rij button svg{width:24px;height:24px}
+.erbij{align-self:flex-start}
+.keuze{display:flex;flex-wrap:wrap;gap:10px}
+.keuze button{flex:1 1 120px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 12px;
+  font-family:var(--kop);font-weight:800;font-size:23px;line-height:1.1;background:var(--blad);border:var(--lijn) solid var(--inkt);border-radius:18px}
+.keuze button small{font-family:var(--tekst);font-weight:400;font-size:15px;color:var(--zacht)}
+.keuze button[aria-pressed="true"]{background:var(--mosterd);box-shadow:inset 0 -6px 0 rgba(43,33,64,.18)}
+.keuze button[aria-pressed="true"] small{color:var(--inkt)}
+.onder{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.onder .groot{flex:1 1 260px}
+@media (orientation:landscape) and (min-width:960px){
+  #s-start{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);align-items:center;align-content:center;gap:30px;padding-top:44px}
+  .held{flex-direction:column;align-items:flex-start}
+  .held h1{font-size:clamp(46px,6vw,84px)}
+  .held svg{width:min(100%,300px)}
+  .rijen{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .instel{display:grid;grid-template-columns:1.15fr .9fr 1.1fr;gap:16px}
+}
+.instel{display:grid;gap:18px}
+
+/* ---------- spelscherm ---------- */
+/* Op het spelscherm liggen vaak meer handen tegelijk: alleen op en neer schuiven mag, knijpen (zoomen) niet. */
+#s-spel{min-height:100%;display:flex;flex-direction:column;gap:10px;padding:0 14px 14px;touch-action:pan-y}
+#s-spel button{touch-action:pan-y}
+/* Twee gelijke helften met een vaste gleuf ertussen: het midden blijft altijd vrij voor het huisje (64px breed). */
+.balk{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:92px;align-items:center;min-height:68px;padding-top:6px}
+.merk{display:flex;align-items:baseline;gap:12px;min-width:0;flex-wrap:wrap}
+.merk b{font-family:var(--kop);font-weight:900;font-size:28px;line-height:1}
+.merk b span{color:var(--zee-diep)}
+.merk small{font-weight:700;font-size:17px;color:var(--zacht);white-space:nowrap}
+.balkknoppen{display:flex;gap:10px;justify-self:end}
+.veld{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(240px,1fr) auto;gap:12px}
+.radvak{min-height:0;min-width:0;display:grid;place-items:center;position:relative}
+#rad{width:100%;height:100%;display:block;overflow:visible;position:absolute;inset:0}
+.paneel{min-width:0;min-height:0;display:flex;flex-direction:column;gap:12px}
+@media (orientation:landscape) and (min-width:700px){
+  .veld{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:22px}
+  .paneel{justify-content:center}
+}
+
+/* het rad zelf */
+svg.rad text{font-family:var(--kop);font-weight:900;fill:var(--inkt);text-anchor:middle;pointer-events:none}
+svg.rad .vak{stroke:var(--inkt);stroke-width:2.5;stroke-linejoin:round}
+svg.rad .gloed{fill:none;stroke:var(--inkt);stroke-width:8;stroke-linejoin:round;pointer-events:none;opacity:0}
+svg.rad .gloed.aan{opacity:1;animation:knipper .9s ease-in-out 3}
+svg.rad .wijzer{transform-box:fill-box;transform-origin:50% 12%;pointer-events:none}
+@keyframes knipper{50%{opacity:.2}}
+
+/* de opdrachtkaart */
+.kaart{position:relative;flex:0 1 auto;background:var(--blad);border:var(--lijn) solid var(--inkt);border-radius:30px;box-shadow:0 8px 0 var(--inkt);
+  padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:200px}
+.kaart.nieuw{animation:kaartin .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes kaartin{from{transform:translateY(26px) rotate(-3deg) scale(.94);opacity:0}}
+.taakrij{display:flex;align-items:center;gap:16px}
+.icoon{flex:0 0 auto;width:72px;height:72px}
+.icoon svg{width:100%;height:100%;display:block}
+.taak{font-family:var(--kop);font-weight:800;font-size:clamp(27px,4.3vmin,40px);line-height:1.12;text-wrap:balance}
+.letterrij{display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:3px dashed #d9cfe6;padding-top:12px}
+.letterrij span{font-weight:700;font-size:clamp(21px,3vmin,27px);color:var(--zacht);line-height:1.2}
+.letter{flex:0 0 auto;display:grid;place-items:center;width:clamp(116px,20vmin,170px);aspect-ratio:1;border:var(--lijn) solid var(--inkt);border-radius:28px;
+  background:var(--vak,var(--mosterd));box-shadow:0 6px 0 var(--inkt);font-family:var(--kop);font-weight:900;font-size:clamp(88px,16vmin,136px);line-height:1;padding-top:.08em}
+.letter.pop{animation:pop .5s cubic-bezier(.2,1.7,.4,1)}
+.letter.wacht{background:var(--blad);color:#c9bfd8;border-style:dashed;box-shadow:none}
+.letter.wacht i{font-style:normal;animation:wiebel .7s ease-in-out infinite alternate}
+@keyframes pop{from{transform:scale(.3) rotate(-14deg)}}
+@keyframes wiebel{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+.melding{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:8px 0}
+.melding h2{font-family:var(--kop);font-weight:900;font-size:clamp(32px,5.4vmin,48px);line-height:1.05;text-wrap:balance}
+.melding h2 em{font-style:normal;padding:0 .22em;border-radius:14px;background:var(--k);box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.melding p{font-size:22px;font-weight:700;color:var(--zacht)}
+.klok{display:flex;align-items:center;gap:12px;min-height:34px}
+.klokbalk{flex:1 1 0;height:22px;border:3px solid var(--inkt);border-radius:999px;background:var(--blad);overflow:hidden}
+.klokbalk i{display:block;height:100%;width:100%;background:var(--zee);transform-origin:0 50%}
+.klok b{font-family:var(--kop);font-weight:900;font-size:28px;min-width:2.9em;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.klok.krap .klokbalk i{background:var(--tomaat)}
+.klok.om b{color:#c4321a}
+.acties{display:flex;gap:12px;flex-wrap:wrap}
+.acties .knop{flex:1 1 180px}
+.acties .groot{flex-basis:100%}
+
+/* spelers = scorebord */
+.spelers{flex:0 0 auto;display:grid;gap:14px 12px;margin-top:4px;grid-template-columns:repeat(var(--n),minmax(0,1fr));padding-bottom:8px}
+.speler{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:84px;padding:8px 10px 14px 16px;text-align:left;
+  background:var(--k);border:var(--lijn) solid var(--inkt);border-radius:22px;box-shadow:0 7px 0 var(--inkt);overflow:hidden;transition:transform .08s,box-shadow .08s}
+.speler:active:not(:disabled){transform:translateY(6px);box-shadow:0 1px 0 var(--inkt)}
+.speler:disabled{box-shadow:0 2px 0 var(--inkt);transform:translateY(5px);cursor:default}
+.speler>span:first-child{min-width:0}
+/* een lange naam loopt door op een tweede regel in plaats van te worden afgekapt */
+.speler .naam{font-family:var(--kop);font-weight:800;font-size:23px;line-height:1.1;overflow:hidden;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.speler .tik{display:block;font-family:var(--tekst);font-weight:700;font-size:15px;opacity:.75;margin-top:2px}
+.speler:disabled .tik{display:none}
+.spelers[data-n="5"] .tik,.spelers[data-n="6"] .tik{display:none}
+.speler .punten{display:grid;place-items:center;min-width:56px;height:56px;padding:0 8px;border-radius:18px;background:var(--blad);border:3px solid var(--inkt);
+  font-family:var(--kop);font-weight:900;font-size:34px;line-height:1;padding-top:.1em;font-variant-numeric:tabular-nums}
+.speler .punten.erbij{animation:pop .45s cubic-bezier(.2,1.7,.4,1)}
+.speler .meter{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(43,33,64,.2)}
+.speler .meter i{display:block;height:100%;width:0;background:var(--inkt);transition:width .3s}
+@media (orientation:landscape) and (min-width:700px){
+  /* zes naast elkaar: naam boven, punten eronder, zo krijgt de naam de hele breedte van de knop */
+  .spelers[data-n="6"] .speler{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:3px;padding:6px 8px 13px;min-height:0}
+  .spelers[data-n="6"] .naam{font-size:21px}
+  .spelers[data-n="6"] .punten{height:42px;min-width:66px;font-size:29px;border-radius:14px}
+}
+@media (orientation:portrait),(max-width:699px){
+  .spelers{grid-template-columns:repeat(min(var(--n),3),minmax(0,1fr))}
+  .spelers[data-n="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .veld{grid-template-rows:minmax(240px,1fr) auto}
+}
+@media (max-width:900px){
+  .balkknoppen{gap:8px}
+  .balkknoppen .knop{padding:8px 12px;gap:8px}
+}
+@media (max-width:780px){
+  .balkknoppen .knop span{display:none}
+  .balkknoppen .knop{padding:8px 12px}
+}
+@media (max-width:560px){
+  .balk{column-gap:76px}
+  .merk b{font-size:22px}.merk small{font-size:14px}
+  .balkknoppen{gap:8px}
+  .balkknoppen .knop{padding:8px 10px}
+  .speler .tik{display:none}
+  .spelers{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .speler{min-height:68px;padding-left:12px}
+  .speler .punten{min-width:48px;height:48px;font-size:28px}
+  .speler .naam{font-size:19px}
+  .icoon{width:54px;height:54px}
+}
+
+/* ---------- eindscherm ---------- */
+#s-einde{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:52px 20px 28px;position:relative;overflow:hidden}
+.winnaar{display:flex;align-items:center;gap:22px;flex-wrap:wrap;justify-content:center;text-align:center;position:relative;z-index:1}
+.winnaar svg{width:clamp(130px,22vmin,190px);height:auto;animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+.winnaar small{display:block;font-weight:700;font-size:22px;color:var(--zacht)}
+.winnaar h1{font-family:var(--kop);font-weight:900;font-size:clamp(46px,9vmin,84px);line-height:1}
+.winnaar h1 em{font-style:normal;padding:0 .2em;border-radius:20px;background:var(--k)}
+.stand{list-style:none;margin:0;padding:14px 16px;width:min(100%,560px);background:var(--blad);border:var(--lijn) solid var(--inkt);border-radius:28px;box-shadow:0 8px 0 var(--inkt);
+  display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.stand li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--k);border:3px solid var(--inkt);border-radius:16px;padding:6px 14px;min-height:52px;
+  font-family:var(--kop);font-weight:800;font-size:24px}
+.stand li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand li b{font-weight:900;font-size:28px;font-variant-numeric:tabular-nums}
+.eindknoppen{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;width:min(100%,760px);position:relative;z-index:1}
+.eindknoppen .knop{flex:1 1 220px}
+.eindknoppen .groot{flex-basis:100%}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+@media (orientation:landscape) and (min-width:900px){
+  /* liggend: beker en knoppen links, de stand rechts. Zo past ook een stand van zes spelers in beeld. */
+  #s-einde{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"win stand" "knop stand";align-content:center;justify-items:center;
+    gap:24px 40px;max-width:1180px;margin:0 auto;padding:46px 28px 24px}
+  .winnaar{grid-area:win;align-self:end}
+  .stand{grid-area:stand;align-self:center}
+  .eindknoppen{grid-area:knop;align-self:start}
+}
+.confetti i{position:absolute;top:-30px;width:14px;height:22px;border-radius:4px;border:2px solid var(--inkt);animation:val linear infinite}
+@keyframes val{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* ---------- vraagvenster ---------- */
+dialog{border:var(--lijn) solid var(--inkt);border-radius:30px;box-shadow:0 10px 0 var(--inkt);background:var(--blad);color:var(--inkt);padding:26px 24px 24px;width:min(92vw,480px);text-align:center}
+dialog::backdrop{background:rgba(43,33,64,.55)}
+dialog h2{font-family:var(--kop);font-weight:900;font-size:34px;line-height:1.05}
+dialog p{font-size:21px;margin:10px 0 20px;color:var(--zacht);font-weight:700}
+dialog .rijtje{display:flex;flex-wrap:wrap;gap:12px}
+dialog .knop{flex:1 1 180px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .confetti{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= START ================= -->
+<main id="s-start" hidden>
+  <div class="held">
+    <svg id="sierrad" class="rad" viewBox="-200 -206 400 412" aria-hidden="true"></svg>
+    <div>
+      <h1>Letter<span>rad</span></h1>
+      <p>Draai aan het rad en roep als eerste een goed woord!</p>
+    </div>
+  </div>
+
+  <form class="formulier" id="formulier" autocomplete="off">
+    <div class="blok">
+      <h2 id="wieKop">Wie doet er mee?</h2>
+      <div class="rijen" id="rijen" role="group" aria-labelledby="wieKop"></div>
+      <button type="button" class="knop klein erbij" id="erbij">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+        Speler erbij
+      </button>
+    </div>
+    <div class="instel">
+      <div class="blok" role="group" aria-labelledby="nivKop">
+        <h2 id="nivKop">Niveau</h2>
+        <div class="keuze" id="kNiveau">
+          <button type="button" data-w="makkelijk">Makkelijk<small>voor de jongsten</small></button>
+          <button type="button" data-w="gewoon">Gewoon<small>meer letters</small></button>
+        </div>
+      </div>
+      <div class="blok" role="group" aria-labelledby="doelKop">
+        <h2 id="doelKop">Spelen tot</h2>
+        <div class="keuze" id="kDoel">
+          <button type="button" data-w="5">5<small>punten</small></button>
+          <button type="button" data-w="10">10<small>punten</small></button>
+          <button type="button" data-w="15">15<small>punten</small></button>
+        </div>
+      </div>
+      <div class="blok" role="group" aria-labelledby="klokKop">
+        <h2 id="klokKop">Aftelklok</h2>
+        <div class="keuze" id="kKlok">
+          <button type="button" data-w="0">Uit<small>geen haast</small></button>
+          <button type="button" data-w="20">20<small>tellen</small></button>
+          <button type="button" data-w="30">30<small>tellen</small></button>
+        </div>
+      </div>
+    </div>
+    <div class="onder">
+      <button type="submit" class="knop groot" id="start">Start!</button>
+      <button type="button" class="knop klein geluid" aria-pressed="true"></button>
+    </div>
+  </form>
+</main>
+
+<!-- ================= SPEL ================= -->
+<main id="s-spel" hidden>
+  <div class="balk">
+    <div class="merk"><b>Letter<span>rad</span></b><small id="rondeTxt"></small></div>
+    <div class="balkknoppen">
+      <button type="button" class="knop klein geluid" aria-pressed="true"></button>
+      <button type="button" class="knop klein" id="stop" aria-label="Stoppen met dit spel">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+        <span>Stoppen</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="veld">
+    <div class="radvak"><svg id="rad" class="rad" viewBox="-200 -206 400 412" role="img" aria-label="Het letterrad"></svg></div>
+    <div class="paneel">
+      <div class="kaart" id="kaart"></div>
+      <div class="klok" id="klok" hidden>
+        <div class="klokbalk" aria-hidden="true"><i id="klokVul"></i></div>
+        <b id="klokTxt"></b>
+      </div>
+      <div class="acties">
+        <button type="button" class="knop groot" id="draai">Draai!</button>
+        <button type="button" class="knop zee" id="andere">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Andere letter
+        </button>
+        <button type="button" class="knop" id="niemand">Niemand wist het</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spelers" id="spelers" role="group" aria-label="Scorebord. Tik op wie het punt krijgt."></div>
+</main>
+
+<!-- ================= EINDE ================= -->
+<main id="s-einde" hidden>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <div class="winnaar">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <path d="M52 46H22c0 34 12 54 38 58M148 46h30c0 34-12 54-38 58" fill="none" stroke="#2b2140" stroke-width="10" stroke-linecap="round"/>
+      <path d="M48 28h104v40c0 34-22 58-52 58S48 102 48 68z" fill="#ffc83d" stroke="#2b2140" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M88 124h24v26H88z" fill="#ffc83d" stroke="#2b2140" stroke-width="7" stroke-linejoin="round"/>
+      <rect x="58" y="150" width="84" height="26" rx="8" fill="#ff7a5c" stroke="#2b2140" stroke-width="7"/>
+      <path d="M100 46l8 17 19 2-14 13 4 18-17-9-17 9 4-18-14-13 19-2z" fill="#fffdf6" stroke="#2b2140" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <small>Gewonnen!</small>
+      <h1 id="winTxt"></h1>
+    </div>
+  </div>
+  <ol class="stand" id="stand" aria-label="Eindstand"></ol>
+  <div class="eindknoppen">
+    <button type="button" class="knop groot" id="nogeens">Nog een keer</button>
+    <button type="button" class="knop zee" id="anderen">Andere spelers</button>
+    <button type="button" class="knop" id="oepsEinde">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -4)" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Oeps, verkeerd getikt
+    </button>
+  </div>
+</main>
+
+<dialog id="stopDlg" aria-labelledby="stopKop">
+  <h2 id="stopKop">Stoppen met dit spel?</h2>
+  <p>De punten van dit spel gaan dan weg.</p>
+  <div class="rijtje">
+    <button type="button" class="knop mosterd" id="stopNee">Verder spelen</button>
+    <button type="button" class="knop" id="stopJa">Ja, stoppen</button>
+  </div>
+</dialog>
+
+<div class="vh" id="zeg" aria-live="polite"></div>
+
+<script src="../platform.js" defer></script>
+<script>
+'use strict';
+/* =====================================================================
+   INHOUD
+   ===================================================================== */
+const LETTERS = {
+  makkelijk: 'ABDEFGHJKLMNOPRSTVW',        // zonder C, I, U, Z (en Q, X, Y)
+  gewoon:    'ABCDEFGHIJKLMNOPRSTUVWZ'     // zonder Q, X, Y
+};
+const VAKKLEUR = ['#ff7a5c', '#ffc83d', '#5fd0c5', '#fffdf6'];
+const SPELERKLEUR = ['#ff7a5c', '#6cb8ff', '#8fd45a', '#ffc83d', '#c79bf2', '#ff9ec4'];
+
+/* [niveau, groep, tekst, extra]  niveau 0 = makkelijk (ook in gewoon), 1 = alleen gewoon.
+   Elke tekst moet goed lopen met erachter: "... dat begint met de letter B".
+   extra (mag ontbreken): kleur   = kleur van het icoontje;
+                          fam     = familie van opdrachten die bijna hetzelfde vragen: daarvan komt er in een spel maar één,
+                                    pas als al het andere op is komen de familieleden aan de beurt;
+                          letters = de enige letters waarmee deze opdracht te doen is (het rad kiest dan alleen daaruit). */
+const OPDRACHTEN = [
+  // ---- makkelijk: dieren
+  [0,'dier','Noem een dier'],
+  [0,'dier','Een dier van de boerderij'],
+  [0,'dier','Een dier uit de dierentuin'],
+  [0,'dier','Een dier dat kan zwemmen'],
+  [0,'dier','Een dier met vier poten'],
+  [0,'dier','Een dier dat kleiner is dan jij'],
+  [0,'dier','Iets met een vacht of veren'],
+  // ---- makkelijk: eten
+  [0,'eten','Iets wat je kunt eten'],
+  [0,'eten','Iets lekkers'],
+  [0,'eten','Fruit of groente',{fam:'fruit'}],
+  [0,'eten','Iets wat je op brood doet'],
+  [0,'eten','Iets wat je in de koelkast vindt'],
+  [0,'eten','Iets wat je in de supermarkt koopt'],
+  [0,'eten','Iets wat je op een verjaardag eet of drinkt'],
+  // ---- makkelijk: in huis
+  [0,'huis','Iets wat je in de keuken vindt'],
+  [0,'huis','Iets wat je in de badkamer vindt'],
+  [0,'huis','Iets wat je in de slaapkamer vindt'],
+  [0,'huis','Iets wat je in de woonkamer vindt'],
+  [0,'huis','Iets wat je in huis vindt'],
+  [0,'huis','Iets wat je op tafel zet'],
+  [0,'huis','Iets wat je in een kast legt'],
+  [0,'huis','Iets wat open en dicht kan'],
+  // ---- makkelijk: buiten
+  [0,'buiten','Iets wat je buiten ziet'],
+  [0,'buiten','Iets wat je in de tuin vindt'],
+  [0,'buiten','Iets wat je op straat ziet'],
+  [0,'buiten','Iets wat je in het bos ziet'],
+  [0,'buiten','Iets wat je op het strand ziet',{fam:'strand'}],
+  [0,'buiten','Iets wat je in de speeltuin ziet'],
+  [0,'buiten','Iets wat je op de boerderij ziet'],
+  [0,'buiten','Iets wat je in de lucht ziet'],
+  [0,'buiten','Iets wat groeit'],
+  [0,'buiten','Iets wat bij de winter hoort'],
+  [0,'buiten','Iets wat bij de zomer hoort'],
+  // ---- makkelijk: kleding, speelgoed, mensen
+  [0,'kleding','Iets wat je aan kunt trekken',{fam:'kleren'}],
+  [0,'kleding','Iets wat je draagt als het koud is'],
+  [0,'spel','Iets waar je mee kunt spelen',{fam:'speelgoed'}],
+  [0,'spel','Speelgoed',{fam:'speelgoed'}],
+  [0,'spel','Iets wat je graag doet'],
+  [0,'spel','Iets wat je op een feestje ziet'],
+  [0,'mens','Een stukje van je lichaam'],
+  [0,'mens','Een naam van een kind',{fam:'naam'}],
+  [0,'mens','Iemand uit een sprookje',{fam:'verhaal'}],
+  [0,'mens','Iets wat je op school ziet'],
+  // ---- makkelijk: kleuren
+  [0,'kleur','Iets wat rood is',{kleur:'#ef4b3c'}],
+  [0,'kleur','Iets wat groen is',{kleur:'#58b947'}],
+  [0,'kleur','Iets wat geel is',{kleur:'#ffd23a'}],
+  [0,'kleur','Iets wat blauw is',{kleur:'#3f97ee'}],
+  [0,'kleur','Iets wat wit is',{kleur:'#ffffff'}],
+  [0,'kleur','Iets wat bruin is',{kleur:'#a86a3c'}],
+  // ---- makkelijk: hoe iets is
+  [0,'ding','Iets wat groot is'],
+  [0,'ding','Iets wat klein is'],
+  [0,'ding','Iets wat zacht is'],
+  [0,'ding','Iets wat hard is'],
+  [0,'ding','Iets wat rond is'],
+  [0,'ding','Iets wat koud is'],
+  [0,'ding','Iets wat warm is'],
+  [0,'ding','Iets wat nat kan worden'],
+  [0,'ding','Iets wat geluid maakt'],
+  [0,'ding','Iets wat kan rijden',{fam:'rijden'}],
+  [0,'ding','Iets wat kan vliegen'],
+  [0,'ding','Iets wat kan breken'],
+  [0,'ding','Iets wat je in je hand kunt houden'],
+  [0,'ding','Iets wat in een rugzak past',{fam:'tas'}],
+  [0,'ding','Iets wat groter is dan jij'],
+  [0,'ding','Iets wat je in de auto ziet'],
+  [0,'ding','Iets wat van hout is'],
+
+  // ---- gewoon: dieren en natuur
+  [1,'dier','Een vogel'],
+  [1,'dier','Een vis of ander zeedier'],
+  [1,'dier','Een insect of ander kriebelbeestje'],
+  [1,'dier','Een huisdier'],
+  [1,'dier','Een dier dat eieren legt'],
+  [1,'dier','Een dier dat groter is dan een hond'],
+  [1,'dier','Een dier dat in een warm land leeft'],
+  [1,'dier','Een dier dat in Nederland in het wild leeft'],
+  [1,'buiten','Een bloem, plant of boom'],
+  [1,'buiten','Iets wat met het weer te maken heeft'],
+  [1,'buiten','Iets wat je op de camping gebruikt'],
+  [1,'buiten','Iets wat je meeneemt naar het strand',{fam:'strand'}],
+  [1,'buiten','Iets wat je op een boot ziet'],
+  [1,'buiten','Iets wat je in het donker ziet'],
+  [1,'buiten','Iets wat je in de ruimte vindt'],
+  // ---- gewoon: eten
+  [1,'eten','Een groente',{fam:'fruit'}],
+  [1,'eten','Een fruitsoort',{fam:'fruit'}],
+  [1,'eten','Iets wat je kunt drinken'],
+  [1,'eten','Een toetje of iets zoets'],
+  [1,'eten','Iets wat je op een pizza kunt doen'],
+  [1,'eten','Iets wat je in de soep doet'],
+  [1,'eten','Iets wat je als avondeten eet'],
+  [1,'eten','Iets wat je bij de bakker koopt'],
+  [1,'eten','Iets wat je op de markt koopt'],
+  [1,'eten','Iets wat lekker ruikt'],
+  // ---- gewoon: wereld
+  [1,'wereld','Een land'],
+  [1,'wereld','Een stad of dorp in Nederland'],
+  [1,'wereld','Een stad ergens op de wereld'],
+  [1,'wereld','Een rivier, zee of meer'],
+  [1,'wereld','Iets wat op een landkaart staat'],
+  [1,'wereld','Iets wat je op een station of vliegveld ziet'],
+  [1,'wereld','Iets wat je meeneemt op vakantie'],
+  [1,'wereld','Iets uit de tijd van ridders en kastelen'],
+  // ---- gewoon: mensen
+  [1,'mens','Een beroep'],
+  [1,'mens','Een jongensnaam',{fam:'naam'}],
+  [1,'mens','Een meisjesnaam',{fam:'naam'}],
+  [1,'mens','Iemand uit een boek, film of sprookje',{fam:'verhaal'}],
+  [1,'mens','Een woord dat zegt hoe iemand zich voelt'],
+  [1,'mens','Iets wat je in een ziekenhuis ziet'],
+  [1,'mens','Iets wat je op school leert of doet'],
+  [1,'mens','Iets wat je doet voordat je gaat slapen'],
+  // ---- gewoon: spel en vrije tijd
+  [1,'spel','Een sport of spel'],
+  [1,'spel','Een hobby'],
+  [1,'spel','Een muziekinstrument'],
+  [1,'spel','Een spel dat je buiten speelt'],
+  [1,'spel','Iets wat je op de kermis ziet'],
+  [1,'spel','Iets wat je in een circus ziet'],
+  [1,'spel','Iets wat je in een zwembad ziet'],
+  [1,'spel','Iets wat je in een pretpark ziet of doet'],
+  [1,'spel','Iets wat je nodig hebt om te knutselen'],
+  [1,'spel','Iets wat je kunt verzamelen'],
+  [1,'spel','Iets wat je cadeau kunt geven'],
+  [1,'spel','Iets wat bij Sinterklaas of kerst hoort'],
+  // ---- gewoon: kleding en huis
+  [1,'kleding','Een kledingstuk',{fam:'kleren'}],
+  [1,'kleding','Iets wat je op je hoofd kunt zetten'],
+  [1,'kleding','Iets wat je in een tas stopt',{fam:'tas'}],
+  [1,'huis','Een meubel'],
+  [1,'huis','Een apparaat met een stekker'],
+  [1,'huis','Een stuk gereedschap'],
+  [1,'huis','Een deel van een huis'],
+  [1,'huis','Iets wat je in een schuur vindt'],
+  [1,'huis','Iets wat in de prullenbak hoort'],
+  // ---- gewoon: kleur en eigenschappen
+  [1,'kleur','Een kleur',{kleur:'#c79bf2'}],
+  [1,'kleur','Iets wat zwart is',{kleur:'#2b2140'}],
+  [1,'kleur','Iets wat oranje is',{kleur:'#ff9a2e'}],
+  [1,'ding','Een voertuig',{fam:'rijden'}],
+  [1,'ding','Een deel van een auto of fiets'],
+  [1,'ding','Iets wat van metaal is'],
+  [1,'ding','Iets wat van glas is'],
+  [1,'ding','Iets wat van papier is'],
+  [1,'ding','Iets wat zwaar is'],
+  [1,'ding','Iets wat heel licht is'],
+  [1,'ding','Iets wat duur is'],
+  [1,'ding','Iets wat scherp of puntig is'],
+  [1,'ding','Iets wat stinkt'],
+  [1,'ding','Iets wat gevaarlijk kan zijn'],
+  [1,'ding','Iets wat licht geeft'],
+  [1,'ding','Iets wat heel snel gaat'],
+  [1,'ding','Iets wat langzaam gaat'],
+  [1,'ding','Iets wat je kunt opvouwen of oprollen'],
+  [1,'ding','Iets waar je bang van kunt worden'],
+  [1,'ding','Iets waar je om moet lachen'],
+  // ---- gewoon: taal
+  [1,'woord','Iets wat je kunt doen (een werkwoord)'],
+  [1,'woord','Een woord van precies vier letters'],
+  [1,'woord','Een woord van meer dan zes letters'],
+  [1,'woord','Een woord van maar één lettergreep'],
+  [1,'woord','Een dag, maand of jaargetijde',{letters:'ADFHJLMNOSVWZ'}],
+  [1,'woord','Een getal',{letters:'ADEHMNTVZ'}],
+  [1,'woord','Iets wat je kunt uitbeelden zonder te praten']
+];
+
+/* De letters waaruit het rad voor deze opdracht mag kiezen. */
+function lettersVoor(niveau, opdracht) {
+  const o = OPDRACHTEN[opdracht], mag = o && o[3] && o[3].letters;
+  return LETTERS[niveau].split('').filter(l => !mag || mag.includes(l));
+}
+
+const INK = '#2b2140';
+const ICOON = {
+  dier: '<ellipse cx="14" cy="22" rx="5" ry="6.5" fill="#ff7a5c"/><ellipse cx="24" cy="15" rx="5" ry="6.5" fill="#ff7a5c"/><ellipse cx="35" cy="17" rx="5" ry="6.5" fill="#ff7a5c"/><ellipse cx="42" cy="27" rx="4.5" ry="6" fill="#ff7a5c"/><path d="M14 38c0-7 7-11 13-11s12 5 11 11c-1 5-6 4-11 4s-13 2-13-4z" fill="#ff7a5c"/>',
+  eten: '<path d="M24 16c-4-4-15-3-15 9 0 9 6 17 11 17 2 0 3-1 4-1s2 1 4 1c5 0 11-8 11-17 0-12-11-13-15-9z" fill="#ff7a5c"/><path d="M24 16c0-4 1-7 4-9" fill="none"/><path d="M27 10c3-4 8-4 10-2-2 4-7 5-10 2z" fill="#8fd45a"/>',
+  huis: '<path d="M6 24L24 8l18 16" fill="none"/><path d="M11 21v20h26V21L24 9z" fill="#ffc83d"/><path d="M20 41V30h8v11" fill="#ff7a5c"/>',
+  buiten: '<path d="M21 30h6v13h-6z" fill="#c98a52"/><path d="M24 5c8 0 12 5 11 10 5 2 6 8 3 12s-8 4-14 4-11 0-14-4-2-10 3-12c-1-5 3-10 11-10z" fill="#8fd45a"/>',
+  kleding: '<path d="M17 7l-11 6 4 9 5-2v21h18V20l5 2 4-9-11-6c-1 3-4 5-7 5s-6-2-7-5z" fill="#6cb8ff"/>',
+  spel: '<circle cx="24" cy="24" r="17" fill="#ffc83d"/><path d="M8 20c8 3 13 9 14 20M40 19c-8 1-15-3-18-11" fill="none"/>',
+  kleur: '<path d="M25 6c11 0 19 7 18 16-1 7-7 6-10 9s1 10-7 11C15 43 5 35 5 24S13 6 25 6z" fill="KLEUR"/>',
+  woord: '<path d="M8 8h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H24l-9 9v-9H8a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3z" fill="#5fd0c5"/><path d="M13 17h22M13 24h14" fill="none"/>',
+  wereld: '<circle cx="24" cy="24" r="18" fill="#6cb8ff"/><path d="M14 12c4 2 8 1 9 5s-5 4-5 8 5 4 4 9-6 6-8 4M30 8c-1 4 3 5 5 8s-2 6 1 9 5 1 5 1" fill="#8fd45a"/>',
+  mens: '<circle cx="24" cy="24" r="18" fill="#ffc83d"/><circle cx="17" cy="20" r="2.4" fill="#2b2140" stroke="none"/><circle cx="31" cy="20" r="2.4" fill="#2b2140" stroke="none"/><path d="M15 28c3 6 15 6 18 0" fill="none"/>',
+  ding: '<path d="M24 5l17 9v20l-17 9-17-9V14z" fill="#c79bf2"/><path d="M7 14l17 9 17-9M24 23v20" fill="none"/>'
+};
+function icoon(groep, kleur) {
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="' + INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">' +
+    ICOON[groep].replace('KLEUR', kleur || '#c79bf2') + '</g></svg>';
+}
+
+/* =====================================================================
+   TOESTAND + OPSLAG
+   ===================================================================== */
+const SLEUTEL = 'letterrad-v1';
+let S = {
+  inst: { namen: ['', '', '', '', '', ''], aantal: 2, niveau: 'makkelijk', doel: 10, klok: 0, geluid: true },
+  spel: null
+};
+function laad() {
+  try {
+    const r = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!r || typeof r !== 'object') return;
+    const i = r.inst || {};
+    if (Array.isArray(i.namen)) S.inst.namen = S.inst.namen.map((_, n) => typeof i.namen[n] === 'string' ? i.namen[n].slice(0, 12) : '');
+    if (i.aantal >= 2 && i.aantal <= 6) S.inst.aantal = i.aantal | 0;
+    if (LETTERS[i.niveau]) S.inst.niveau = i.niveau;
+    if ([5, 10, 15].includes(i.doel)) S.inst.doel = i.doel;
+    if ([0, 20, 30].includes(i.klok)) S.inst.klok = i.klok;
+    if (typeof i.geluid === 'boolean') S.inst.geluid = i.geluid;
+    S.spel = leesSpel(r.spel);
+  } catch (e) {}
+}
+/* Een bewaard spel wordt veld voor veld nagelopen en opnieuw opgebouwd. Klopt er iets wezenlijks niet
+   (spelers, punten, doel, wie er won), dan is er geen spel: liever opnieuw beginnen dan een spel dat vastloopt. */
+function leesSpel(g) {
+  const heel = (x, van, tot) => Number.isInteger(x) && x >= van && x <= tot;
+  if (!g || typeof g !== 'object' || !Array.isArray(g.spelers) || g.spelers.length < 2 || g.spelers.length > 6) return null;
+  if (typeof g.niveau !== 'string' || !LETTERS.hasOwnProperty(g.niveau) || ![5, 10, 15].includes(g.doel) || !['klaar', 'draait', 'open', 'einde'].includes(g.fase)) return null;
+  if (!g.spelers.every(p => p && typeof p === 'object' && typeof p.naam === 'string' && heel(p.punten, 0, g.doel))) return null;
+  const letters = LETTERS[g.niveau], max = g.niveau === 'makkelijk' ? 0 : 1;
+  const opdrOk = i => heel(i, 0, OPDRACHTEN.length - 1) && OPDRACHTEN[i][0] <= max;
+  const letterOk = l => typeof l === 'string' && l.length === 1 && letters.includes(l);
+  const spelers = g.spelers.map((p, i) => ({ naam: p.naam.trim().slice(0, 12) || 'Speler ' + (i + 1), kleur: SPELERKLEUR.includes(p.kleur) ? p.kleur : SPELERKLEUR[i], punten: p.punten }));
+  let fase = g.fase === 'draait' ? 'open' : g.fase;          // herladen tijdens het draaien: de uitkomst stond al vast
+  const binnen = spelers.filter(p => p.punten >= g.doel).length;
+  let winnaar = null;
+  if (fase === 'einde') {
+    if (binnen !== 1 || !heel(g.winnaar, 0, spelers.length - 1) || spelers[g.winnaar].punten < g.doel) return null;
+    winnaar = g.winnaar;
+  } else if (binnen) return null;
+  const opdracht = opdrOk(g.opdracht) ? g.opdracht : null;
+  const letter = letterOk(g.letter) && (opdracht === null || lettersVoor(g.niveau, opdracht).includes(g.letter)) ? g.letter : null;
+  if (fase === 'open' && (opdracht === null || letter === null)) fase = 'klaar';
+  let laatste = null; const l = g.laatste;
+  if (fase !== 'open' && l && typeof l === 'object' && letterOk(l.letter) && opdrOk(l.opdracht) && heel(l.ronde, 1, 1e6)) {
+    if (l.soort === 'niemand' && fase === 'klaar') laatste = { soort: 'niemand', letter: l.letter, opdracht: l.opdracht, ronde: l.ronde };
+    if (l.soort === 'punt' && heel(l.speler, 0, spelers.length - 1) && spelers[l.speler].punten >= 1 && (fase !== 'einde' || l.speler === winnaar))
+      laatste = { soort: 'punt', speler: l.speler, letter: l.letter, opdracht: l.opdracht, ronde: l.ronde };
+  }
+  // In een open ronde moet het rad precies de bewaarde letter aanwijzen.
+  let hoek = Number.isFinite(g.hoek) ? mod360(g.hoek) : 0;
+  if (fase === 'open') {
+    const stap = 360 / letters.length, wil = letters.indexOf(letter);
+    if (Math.min(letters.length - 1, Math.floor(mod360(-hoek) / stap)) !== wil) hoek = mod360(-(wil + 0.5) * stap);
+  }
+  const klok = [0, 20, 30].includes(g.klok) ? g.klok : 0;
+  const spel = {
+    spelers, niveau: g.niveau, doel: g.doel, klok,
+    ronde: heel(g.ronde, 1, 1e6) ? g.ronde : spelers.reduce((t, p) => t + p.punten, 0) + 1,
+    fase, letter, opdracht, hoek,
+    gebruikt: Array.isArray(g.gebruikt) ? [...new Set(g.gebruikt.filter(opdrOk))] : [],
+    recent: Array.isArray(g.recent) ? g.recent.filter(letterOk).slice(-6) : [],
+    laatste, winnaar
+  };
+  if (fase === 'open' && klok && Number.isFinite(g.klokRest) && g.klokRest >= 0 && g.klokRest <= klok * 1000) spel.klokRest = g.klokRest;
+  return spel;
+}
+function bewaar() { try { localStorage.setItem(SLEUTEL, JSON.stringify(S)); } catch (e) {} }
+
+/* =====================================================================
+   GELUID (pas na een tik, alleen als het aan staat)
+   ===================================================================== */
+let ac = null;
+function audio() {
+  if (!S.inst.geluid) return null;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ac = new AC(); }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  } catch (e) { return null; }
+}
+function toon(freq, duur, soort, vol, later) {
+  const a = audio(); if (!a) return;
+  try {
+    const t = a.currentTime + (later || 0), o = a.createOscillator(), g = a.createGain();
+    o.type = soort || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + duur + 0.03);
+  } catch (e) {}
+}
+const klank = {
+  tik:   () => toon(1150, 0.045, 'triangle', 0.12),
+  letter:() => { toon(660, 0.14, 'triangle', 0.18); toon(990, 0.28, 'triangle', 0.18, 0.11); },
+  punt:  () => { toon(523, 0.12, 'triangle', 0.18); toon(659, 0.12, 'triangle', 0.18, 0.1); toon(784, 0.3, 'triangle', 0.18, 0.2); },
+  terug: () => { toon(440, 0.12, 'sine', 0.14); toon(330, 0.2, 'sine', 0.14, 0.1); },
+  geen:  () => { toon(300, 0.16, 'sine', 0.14); toon(240, 0.26, 'sine', 0.14, 0.14); },
+  tel:   () => toon(880, 0.06, 'square', 0.05),
+  om:    () => { toon(196, 0.5, 'sawtooth', 0.09); toon(185, 0.5, 'sawtooth', 0.09); },
+  feest: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => toon(f, i === 5 ? 0.6 : 0.16, 'triangle', 0.2, i * 0.15))
+};
+
+/* =====================================================================
+   HET RAD
+   Vak i loopt van i*stap tot (i+1)*stap graden, met de klok mee gemeten vanaf boven (in de eigen ruimte van de schijf).
+   De schijf krijgt rotate(hoek), met de klok mee. Onder de wijzer (boven, 0 graden op het scherm) ligt dus
+   het punt met schijfhoek (-hoek mod 360). Eén functie, vakOnder(), rekent dat om naar een vak; diezelfde functie
+   bepaalt na het draaien welke letter geldt. Zo kan de getoonde letter nooit afwijken van wat het rad aanwijst.
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const mod360 = h => ((h % 360) + 360) % 360;
+const punt2 = (graden, r) => { const a = graden * Math.PI / 180; return (r * Math.sin(a)).toFixed(2) + ',' + (-r * Math.cos(a)).toFixed(2); };
+
+function bouwRad(svg, letters, uniek) {
+  const n = letters.length, stap = 360 / n, R = 182;
+  let h = '<circle r="196" fill="' + INK + '"/><circle r="189" fill="#ffc83d"/>';
+  h += '<g class="schijf">';
+  for (let i = 0; i < n; i++) {
+    h += '<path class="vak" data-i="' + i + '" data-letter="' + letters[i] + '" fill="' + VAKKLEUR[i % 4] + '" d="M0,0 L' + punt2(i * stap, R) +
+         ' A' + R + ',' + R + ' 0 0 1 ' + punt2((i + 1) * stap, R) + ' Z"/>';
+  }
+  for (let i = 0; i < n; i++) {
+    h += '<text transform="rotate(' + ((i + 0.5) * stap).toFixed(3) + ') translate(0,-141)" font-size="' + (n > 20 ? 33 : 38) + '" dy=".36em">' + letters[i] + '</text>';
+  }
+  h += '<path class="gloed" d=""/>';
+  for (let i = 0; i < n; i++) h += '<circle cx="' + punt2(i * stap, 185.5).replace(',', '" cy="') + '" r="4.6" fill="#fffdf6" stroke="' + INK + '" stroke-width="2"/>';
+  h += '<circle r="40" fill="' + INK + '"/><circle r="32" fill="#fffdf6"/>' +
+       '<path d="M0-21l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z" fill="#ff7a5c" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>';
+  h += '</g>';
+  h += '<g class="wijzer"><path d="M-19,-204 h38 a6,6 0 0 1 5,9 L5,-160 a6,6 0 0 1 -10,0 L-24,-195 a6,6 0 0 1 5,-9z" fill="#ff7a5c" stroke="' + INK + '" stroke-width="5" stroke-linejoin="round"/><circle cy="-191" r="5" fill="' + INK + '"/></g>';
+  svg.innerHTML = h;
+  return { svg, n, stap, R, letters, schijf: svg.querySelector('.schijf'), gloed: svg.querySelector('.gloed'), wijzer: svg.querySelector('.wijzer') };
+}
+
+let rad = null;          // het rad van het lopende spel
+let hoekNu = 0;          // huidige draaihoek in graden (niet bewaard; spel.hoek is de rusthoek)
+let draaiStop = null;    // functie om een lopende draai af te breken
+
+function zetHoek(h) { hoekNu = h; rad.schijf.setAttribute('transform', 'rotate(' + h.toFixed(3) + ')'); }
+function vakOnder(h) { return Math.min(rad.n - 1, Math.floor(mod360(-h) / rad.stap)); }
+function toonGloed(i) {
+  if (i == null) { rad.gloed.classList.remove('aan'); rad.gloed.setAttribute('d', ''); return; }
+  rad.gloed.setAttribute('d', 'M0,0 L' + punt2(i * rad.stap, rad.R) + ' A' + rad.R + ',' + rad.R + ' 0 0 1 ' + punt2((i + 1) * rad.stap, rad.R) + ' Z');
+  rad.gloed.classList.remove('aan'); void rad.gloed.getBoundingClientRect(); rad.gloed.classList.add('aan');
+}
+const rustig = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Rusthoek waarbij vak i onder de wijzer ligt, een stukje uit het midden zodat het nooit op een rand eindigt. */
+function hoekVoorVak(i) {
+  const schuif = (Math.random() * 0.64 - 0.32);
+  return mod360(-((i + 0.5 + schuif) * rad.stap));
+}
+function draaiNaar(rust, rondjes, duur, klaar) {
+  const van = mod360(hoekNu);
+  const doel = van + rondjes * 360 + mod360(rust - van);
+  let af = false, raf = 0, nood = 0;
+  const einde = (stil) => {
+    if (af) return; af = true; cancelAnimationFrame(raf); clearTimeout(nood); draaiStop = null;
+    zetHoek(mod360(doel)); if (!stil) klaar();
+  };
+  draaiStop = () => einde(true);
+  if (rustig() || duur <= 0) { einde(); return; }
+  zetHoek(van);
+  const t0 = performance.now(); let vorig = vakOnder(van), laatsteTik = 0;
+  const stap = (nu) => {
+    if (af) return;
+    const t = Math.min(1, (nu - t0) / duur), e = 1 - Math.pow(1 - t, 3.6);
+    zetHoek(van + (doel - van) * e);
+    const v = vakOnder(hoekNu);
+    if (v !== vorig) {
+      vorig = v;
+      if (nu - laatsteTik > 38) { laatsteTik = nu; klank.tik(); }
+      try { rad.wijzer.animate([{ transform: 'rotate(-17deg)' }, { transform: 'rotate(0deg)' }], { duration: 110, easing: 'ease-out' }); } catch (e2) {}
+    }
+    if (t >= 1) einde(); else raf = requestAnimationFrame(stap);
+  };
+  raf = requestAnimationFrame(stap);
+  nood = setTimeout(einde, duur + 500);   // als het tabblad op de achtergrond staat en er geen frames komen
+}
+
+/* =====================================================================
+   SPELVERLOOP
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const el = { start: $('s-start'), spel: $('s-spel'), einde: $('s-einde'), kaart: $('kaart'), klok: $('klok'), klokVul: $('klokVul'), klokTxt: $('klokTxt'),
+  draai: $('draai'), andere: $('andere'), niemand: $('niemand'), spelers: $('spelers'), ronde: $('rondeTxt'), zeg: $('zeg'), dlg: $('stopDlg') };
+const willekeurig = lijst => lijst[Math.floor(Math.random() * lijst.length)];
+const zeg = t => { el.zeg.textContent = ''; setTimeout(() => { el.zeg.textContent = t; }, 30); };
+
+/* ---------- tikken ----------
+   Twee dingen die aan een tafel vol kinderhanden misgaan met een gewone 'click':
+   1. De browser maakt geen click als er nog een vinger op het scherm ligt of als er twee tegelijk tikken.
+      Daarom volgt tikbaar() elke vinger apart (pointerdown/pointerup). De click blijft voor toetsenbord en muis.
+   2. Een dubbele tik komt na een schermwissel op een knop terecht die er net is komen te staan.
+      Daarom gaat er na elke wissel heel even een slot op: slot() zet het erop, opSlot() vraagt ernaar. */
+let slotTot = 0;
+function slot(ms) { slotTot = Math.max(slotTot, performance.now() + (ms || 500)); }
+const opSlot = () => performance.now() < slotTot;
+function tikbaar(knop, doe, zonderSlot) {
+  let vinger = null, getikt = -1e9;
+  const uit = () => { if (knop.disabled || (!zonderSlot && opSlot())) return; doe(); };
+  knop.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && vinger === null) vinger = e.pointerId; });
+  knop.addEventListener('pointercancel', e => { if (e.pointerId === vinger) vinger = null; });      // het werd schuiven, geen tik
+  knop.addEventListener('pointerup', e => {
+    if (e.pointerId !== vinger) return; vinger = null;
+    const r = knop.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;   // weggeschoven van de knop
+    getikt = performance.now(); uit();
+  });
+  knop.addEventListener('click', () => { if (performance.now() - getikt > 800) uit(); });           // anders was deze tik al verwerkt
+}
+
+function nieuwSpel(zelfdeSpelers) {
+  const oud = S.spel;
+  const spelers = zelfdeSpelers && oud
+    ? oud.spelers.map(p => ({ naam: p.naam, kleur: p.kleur, punten: 0 }))
+    : S.inst.namen.slice(0, S.inst.aantal).map((n, i) => ({ naam: n.trim() || 'Speler ' + (i + 1), kleur: SPELERKLEUR[i], punten: 0 }));
+  S.spel = {
+    spelers, niveau: zelfdeSpelers && oud ? oud.niveau : S.inst.niveau, doel: zelfdeSpelers && oud ? oud.doel : S.inst.doel,
+    klok: zelfdeSpelers && oud ? oud.klok : S.inst.klok,
+    ronde: 1, fase: 'klaar', letter: null, opdracht: null, hoek: zelfdeSpelers && oud ? oud.hoek : 0,
+    gebruikt: zelfdeSpelers && oud ? oud.gebruikt : [], recent: [], laatste: null, winnaar: null
+  };
+  bewaar(); openSpel(true);
+}
+
+const familie = i => OPDRACHTEN[i][3] && OPDRACHTEN[i][3].fam;
+function kiesOpdracht() {
+  const g = S.spel, max = g.niveau === 'makkelijk' ? 0 : 1;
+  const alle = OPDRACHTEN.map((o, i) => i).filter(i => OPDRACHTEN[i][0] <= max);
+  let vrij = alle.filter(i => !g.gebruikt.includes(i));
+  if (!vrij.length) { g.gebruikt = g.opdracht != null ? [g.opdracht] : []; vrij = alle.filter(i => !g.gebruikt.includes(i)); }
+  // eerst opdrachten waarvan nog geen familielid is geweest (bijna-dubbelen komen dus pas als de rest op is)
+  const gehad = new Set(g.gebruikt.map(familie).filter(Boolean));
+  const fris = vrij.filter(i => !gehad.has(familie(i)));
+  const bron = fris.length ? fris : vrij;
+  // liever niet twee keer achter elkaar dezelfde soort opdracht
+  const vorigeGroep = g.opdracht != null ? OPDRACHTEN[g.opdracht][1] : null;
+  const anders = bron.filter(i => OPDRACHTEN[i][1] !== vorigeGroep);
+  const keus = willekeurig(anders.length ? anders : bron);
+  g.gebruikt.push(keus);
+  return keus;
+}
+function kiesLetter() {
+  const g = S.spel, alle = lettersVoor(g.niveau, g.opdracht);
+  const vrij = alle.filter(l => !g.recent.includes(l));      // recent bevat altijd de vorige letter
+  const keus = willekeurig(vrij.length ? vrij : alle.filter(l => l !== g.letter));
+  g.recent.push(keus); while (g.recent.length > 6) g.recent.shift();
+  return keus;
+}
+
+function draai(andereLetter) {
+  const g = S.spel; if (!g || g.fase === 'draait' || g.fase === 'einde') return;
+  if (andereLetter && g.fase !== 'open') return;
+  if (!andereLetter && g.fase !== 'klaar') return;
+  audio(); stopKlok();
+  g.laatste = null; delete g.klokRest;
+  if (!andereLetter) g.opdracht = kiesOpdracht();
+  const gekozen = kiesLetter();
+  const rust = hoekVoorVak(rad.letters.indexOf(gekozen));
+  g.hoek = rust; g.letter = gekozen; g.fase = 'draait';
+  bewaar();
+  toonGloed(null); tekenSpel(!andereLetter);
+  draaiNaar(rust, andereLetter ? 3 : 4, andereLetter ? 3000 : 4000, () => {
+    if (S.spel !== g || g.fase !== 'draait') return;
+    // De letter die geldt, is de letter die nu echt onder de wijzer ligt.
+    const i = vakOnder(hoekNu);
+    g.letter = rad.letters[i]; g.fase = 'open';
+    if (rustig()) slot();                      // zonder draaien staan de nieuwe knoppen er meteen: een dubbele tik mag ze niet raken
+    bewaar(); toonGloed(i); klank.letter(); tekenSpel(false, true); startKlok();
+    focusAlsZoek(el.andere);                   // de Draai-knop is weg; zet de focus op een knop die geen punt kan weggeven
+    zeg(OPDRACHTEN[g.opdracht][2] + ', dat begint met de letter ' + g.letter);
+  });
+}
+
+function geefPunt(i) {
+  const g = S.spel; if (!g || g.fase !== 'open' || !g.spelers[i]) return;
+  stopKlok(); slot(); delete g.klokRest;
+  g.laatste = { soort: 'punt', speler: i, letter: g.letter, opdracht: g.opdracht, ronde: g.ronde };
+  g.spelers[i].punten++;
+  if (g.spelers[i].punten >= g.doel) {
+    g.fase = 'einde'; g.winnaar = i; bewaar(); klank.feest(); openEinde(); zeg(g.spelers[i].naam + ' wint!');
+    return;
+  }
+  g.fase = 'klaar'; g.ronde++; bewaar(); klank.punt(); tekenSpel(true); knalPunt(i);
+  zeg('Punt voor ' + g.spelers[i].naam); focusAlsZoek(el.draai);
+}
+function niemand() {
+  const g = S.spel; if (!g || g.fase !== 'open') return;
+  stopKlok(); slot(); delete g.klokRest;
+  g.laatste = { soort: 'niemand', letter: g.letter, opdracht: g.opdracht, ronde: g.ronde };
+  g.fase = 'klaar'; g.ronde++; bewaar(); klank.geen(); tekenSpel(true); focusAlsZoek(el.draai);
+}
+function ongedaan() {
+  const g = S.spel; if (!g || !g.laatste || (g.fase !== 'klaar' && g.fase !== 'einde')) return;
+  const l = g.laatste;
+  if (l.soort === 'punt' && g.spelers[l.speler]) g.spelers[l.speler].punten = Math.max(0, g.spelers[l.speler].punten - 1);
+  g.letter = l.letter; g.opdracht = l.opdracht; g.ronde = l.ronde; g.fase = 'open'; g.winnaar = null; g.laatste = null;
+  delete g.klokRest;                           // de teruggezette ronde krijgt weer de volle tijd
+  slot(); bewaar(); klank.terug(); openSpel(false); focusAlsZoek(el.andere);
+  zeg('Teruggezet. Tik op wie het punt krijgt.');
+}
+/* Als de knop met de focus is verdwenen, staat de focus nergens meer: zet hem dan op de knop die nu aan de beurt is. */
+function focusAlsZoek(knop) { const a = document.activeElement; if (!a || a === document.body || a.disabled || a.hidden || !a.isConnected) knop.focus({ preventScroll: true }); }
+function knalPunt(i) {
+  const p = el.spelers.children[i] && el.spelers.children[i].querySelector('.punten'); if (!p) return;
+  p.classList.remove('erbij'); void p.offsetWidth; p.classList.add('erbij');
+}
+
+/* ---------- aftelklok ---------- */
+/* ---------- aftelklok ----------
+   De klok telt de tijd die echt verstrijkt terwijl de ronde in beeld is: hij staat stil zolang het stopvenster open is
+   of het spel op de achtergrond staat. Wat er nog over is wordt bewaard (g.klokRest), zodat herladen de klok niet wegpoetst. */
+let klokId = 0, klokRest = 0, klokVorig = 0, klokSec = 0;
+const klokStil = () => document.hidden || el.dlg.open;
+function tekenKlok() {
+  const g = S.spel, sec = Math.ceil(klokRest / 1000);
+  el.klokVul.style.transform = 'scaleX(' + (klokRest / (g.klok * 1000)).toFixed(4) + ')';
+  el.klok.className = 'klok' + (sec <= 5 ? ' krap' : '') + (klokRest <= 0 ? ' om' : '');
+  el.klokTxt.textContent = klokRest <= 0 ? 'Tijd!' : sec;
+}
+function klokTik() {
+  const g = S.spel, nu = performance.now(), weg = nu - klokVorig; klokVorig = nu;
+  if (!g || g.fase !== 'open') { stopKlok(); return; }
+  if (klokStil()) return;
+  klokRest = Math.max(0, klokRest - weg);
+  const sec = Math.ceil(klokRest / 1000);
+  tekenKlok();
+  if (klokRest <= 0) {
+    clearInterval(klokId); klokId = 0; g.klokRest = 0; bewaar();
+    klank.om(); zeg('De tijd is om.');
+  } else if (sec !== klokSec) {
+    klokSec = sec; g.klokRest = klokRest; bewaar();
+    if (sec <= 5) klank.tel();
+  }
+}
+/* Zonder argument: de volle tijd. Met argument: verder met wat er nog over was (na herladen). */
+function startKlok(rest) {
+  const g = S.spel; stopKlok(); if (!g || !g.klok || g.fase !== 'open') return;
+  klokRest = Number.isFinite(rest) ? rest : g.klok * 1000; g.klokRest = klokRest;
+  klokSec = Math.ceil(klokRest / 1000); klokVorig = performance.now();
+  el.klok.hidden = false; tekenKlok();
+  if (klokRest > 0) klokId = setInterval(klokTik, 100);
+}
+function stopKlok() { if (klokId) clearInterval(klokId); klokId = 0; el.klok.hidden = true; }
+// Terug uit de achtergrond: de tijd die daar verstreek telt niet mee.
+document.addEventListener('visibilitychange', () => { klokVorig = performance.now(); });
+
+/* =====================================================================
+   TEKENEN
+   ===================================================================== */
+function toon_(welk) {
+  if (['start', 'spel', 'einde'].some(k => k !== welk && !el[k].hidden)) slot();   // een echte schermwissel (niet het eerste scherm na het laden)
+  for (const k of ['start', 'spel', 'einde']) el[k].hidden = k !== welk;
+  window.scrollTo(0, 0);
+}
+function maak(tag, klasse, tekst) { const e = document.createElement(tag); if (klasse) e.className = klasse; if (tekst != null) e.textContent = tekst; return e; }
+
+function openSpel(nieuw) {
+  const g = S.spel;
+  if (draaiStop) draaiStop();
+  if (!rad || rad.letters !== LETTERS[g.niveau]) rad = bouwRad($('rad'), LETTERS[g.niveau]);
+  zetHoek(g.hoek || 0);
+  // spelersknoppen één keer bouwen, daarna alleen bijwerken
+  el.spelers.textContent = ''; el.spelers.style.setProperty('--n', g.spelers.length); el.spelers.dataset.n = g.spelers.length;
+  g.spelers.forEach((p, i) => {
+    const b = maak('button', 'speler'); b.type = 'button'; b.style.setProperty('--k', p.kleur);
+    const links = maak('span'); links.append(maak('span', 'naam', p.naam), maak('span', 'tik', 'Tik voor een punt'));
+    const meter = maak('span', 'meter'); meter.append(maak('i'));
+    b.append(links, maak('span', 'punten', '0'), meter);
+    tikbaar(b, () => geefPunt(i));
+    el.spelers.append(b);
+  });
+  toon_('spel');
+  toonGloed(g.fase === 'open' ? vakOnder(hoekNu) : null);
+  tekenSpel(nieuw);
+  if (g.fase === 'open') startKlok(g.klokRest);     // na herladen verder met de rest; na 'Oeps' is klokRest weg en begint de klok opnieuw
+}
+
+function tekenSpel(nieuweKaart, letterPop) {
+  const g = S.spel; if (!g) return;
+  el.ronde.textContent = 'Ronde ' + g.ronde + ' · tot ' + g.doel;
+  // scorebord
+  g.spelers.forEach((p, i) => {
+    const b = el.spelers.children[i]; if (!b) return;
+    b.querySelector('.punten').textContent = p.punten;
+    b.querySelector('.meter i').style.width = Math.min(100, p.punten / g.doel * 100) + '%';
+    b.disabled = g.fase !== 'open';
+    b.setAttribute('aria-label', (g.fase === 'open' ? 'Punt voor ' + p.naam + '. ' : p.naam + ': ') + p.punten + (p.punten === 1 ? ' punt' : ' punten'));
+  });
+  if (g.fase === 'klaar') toonGloed(null);
+  // knoppen
+  el.draai.hidden = g.fase !== 'klaar';
+  el.andere.hidden = el.niemand.hidden = g.fase === 'klaar';
+  el.andere.disabled = el.niemand.disabled = g.fase !== 'open';
+  el.draai.textContent = g.ronde === 1 && !g.laatste ? 'Draai!' : 'Draai verder!';
+  // kaart
+  const k = el.kaart; k.textContent = '';
+  if (g.fase === 'klaar') {
+    const m = maak('div', 'melding');
+    if (g.laatste && g.laatste.soort === 'punt') {
+      const p = g.spelers[g.laatste.speler], h = maak('h2'), em = maak('em', null, p.naam);
+      em.style.setProperty('--k', p.kleur); h.append('Punt voor ', em, '!');
+      m.append(h, maak('p', null, p.punten + ' van de ' + g.doel + (g.doel - p.punten === 1 ? '. Nog eentje!' : '')));
+    } else if (g.laatste) {
+      m.append(maak('h2', null, 'Niemand wist het'), maak('p', null, 'Geeft niks. Op naar de volgende!'));
+    } else {
+      m.append(maak('h2', null, 'Wie roept het eerst een goed woord?'), maak('p', null, 'Tik op Draai! voor een letter en een opdracht.'));
+    }
+    if (g.laatste) {
+      const o = maak('button', 'knop klein'); o.type = 'button'; o.id = 'oeps';
+      o.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L4 9l5 5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      o.append('Oeps, verkeerd getikt'); tikbaar(o, ongedaan); m.append(o);
+    }
+    k.append(m);
+  } else {
+    const o = OPDRACHTEN[g.opdracht];
+    const rij = maak('div', 'taakrij'), ic = maak('div', 'icoon'); ic.innerHTML = icoon(o[1], o[3] && o[3].kleur);
+    rij.append(ic, maak('p', 'taak', o[2]));
+    const lr = maak('div', 'letterrij'); lr.append(maak('span', null, 'dat begint met de letter'));
+    const L = maak('div', 'letter');
+    if (g.fase === 'draait') { L.classList.add('wacht'); L.append(maak('i', null, '?')); L.setAttribute('aria-hidden', 'true'); }
+    else { L.textContent = g.letter; L.style.setProperty('--vak', VAKKLEUR[rad.letters.indexOf(g.letter) % 4]); L.dataset.letter = g.letter; if (letterPop) L.classList.add('pop'); }
+    lr.append(L); k.append(rij, lr);
+  }
+  k.classList.remove('nieuw');
+  if (nieuweKaart) { void k.offsetWidth; k.classList.add('nieuw'); }
+}
+
+function openEinde() {
+  const g = S.spel, w = g.spelers[g.winnaar];
+  if (draaiStop) draaiStop(); stopKlok();
+  const h = $('winTxt'); h.textContent = '';
+  const em = maak('em', null, w.naam); em.style.setProperty('--k', w.kleur); h.append(em, ' wint!');
+  const lijst = $('stand'); lijst.textContent = '';
+  g.spelers.map((p, i) => ({ p, i })).sort((a, b) => b.p.punten - a.p.punten || a.i - b.i).forEach((r, plek, alle) => {
+    const li = maak('li'); li.style.setProperty('--k', r.p.kleur);
+    const rang = (alle.findIndex(x => x.p.punten === r.p.punten) + 1) + '.';
+    li.append(maak('i', null, rang), maak('span', null, r.p.naam), maak('b', null, r.p.punten));
+    li.firstChild.style.fontStyle = 'normal';
+    lijst.append(li);
+  });
+  const c = $('confetti'); c.textContent = '';
+  const kl = SPELERKLEUR.concat(['#5fd0c5', '#fffdf6']);
+  for (let i = 0; i < 36; i++) {
+    const s = maak('i');
+    s.style.cssText = 'left:' + (Math.random() * 100).toFixed(1) + '%;background:' + kl[i % kl.length] + ';animation-duration:' + (3.5 + Math.random() * 3.5).toFixed(2) +
+      's;animation-delay:-' + (Math.random() * 6).toFixed(2) + 's;' + (i % 3 === 0 ? 'border-radius:50%;height:14px;' : '');
+    c.append(s);
+  }
+  $('oepsEinde').hidden = !g.laatste;
+  toon_('einde'); slot(750);                   // hier kost een verdwaalde tweede tik het hele spel: iets langer op slot
+  $('nogeens').focus({ preventScroll: true });
+}
+
+/* ---------- startscherm ---------- */
+function tekenStart() {
+  const rijen = $('rijen'); rijen.textContent = '';
+  for (let i = 0; i < S.inst.aantal; i++) {
+    const r = maak('div', 'rij'); r.style.setProperty('--k', SPELERKLEUR[i]);
+    const inp = maak('input'); inp.type = 'text'; inp.maxLength = 12; inp.placeholder = 'Speler ' + (i + 1); inp.value = S.inst.namen[i] || '';
+    inp.setAttribute('aria-label', 'Naam van speler ' + (i + 1)); inp.enterKeyHint = 'done'; inp.autocapitalize = 'words'; inp.spellcheck = false;
+    inp.addEventListener('input', () => { S.inst.namen[i] = inp.value.slice(0, 12); bewaar(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+    r.append(maak('b', null, String(i + 1)), inp);
+    if (S.inst.aantal > 2) {
+      const x = maak('button'); x.type = 'button'; x.setAttribute('aria-label', 'Speler ' + (i + 1) + ' weghalen');
+      x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+      x.addEventListener('click', () => { S.inst.namen.splice(i, 1); S.inst.namen.push(''); S.inst.aantal--; bewaar(); tekenStart(); $('erbij').focus({ preventScroll: true }); });
+      r.append(x);
+    }
+    rijen.append(r);
+  }
+  $('erbij').hidden = S.inst.aantal >= 6;
+  for (const [id, sleutel] of [['kNiveau', 'niveau'], ['kDoel', 'doel'], ['kKlok', 'klok']])
+    for (const b of $(id).children) b.setAttribute('aria-pressed', String(b.dataset.w === String(S.inst[sleutel])));
+  tekenGeluid();
+}
+function tekenGeluid() {
+  for (const b of document.querySelectorAll('.geluid')) {
+    b.setAttribute('aria-pressed', String(S.inst.geluid));
+    b.setAttribute('aria-label', S.inst.geluid ? 'Geluid staat aan. Tik om uit te zetten.' : 'Geluid staat uit. Tik om aan te zetten.');
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>' +
+      (S.inst.geluid ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+                     : '<path d="M17 9.5l5 5M22 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>') +
+      '</svg><span>' + (S.inst.geluid ? 'Geluid aan' : 'Geluid uit') + '</span>';
+  }
+}
+function openStart() { if (draaiStop) draaiStop(); stopKlok(); tekenStart(); toon_('start'); }
+
+/* =====================================================================
+   KNOPPEN
+   ===================================================================== */
+$('erbij').addEventListener('click', () => {
+  if (S.inst.aantal >= 6) return; S.inst.aantal++; bewaar(); tekenStart();
+  // Geen focus in het nieuwe naamveld: een naam is niet verplicht, en op de tablet klapt anders telkens het toetsenbord open.
+  if ($('erbij').hidden) $('rijen').lastChild.querySelector('button').focus({ preventScroll: true });
+});
+for (const [id, sleutel, getal] of [['kNiveau', 'niveau', false], ['kDoel', 'doel', true], ['kKlok', 'klok', true]])
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    S.inst[sleutel] = getal ? Number(b.dataset.w) : b.dataset.w; bewaar(); tekenStart(); b.focus();
+  });
+for (const b of document.querySelectorAll('.geluid'))
+  tikbaar(b, () => { S.inst.geluid = !S.inst.geluid; bewaar(); tekenGeluid(); if (S.inst.geluid) klank.letter(); }, true);
+$('formulier').addEventListener('submit', e => { e.preventDefault(); if (opSlot()) return; audio(); nieuwSpel(false); });
+
+tikbaar(el.draai, () => draai(false));
+tikbaar(el.andere, () => draai(true));
+tikbaar(el.niemand, niemand);
+tikbaar($('stop'), () => { if (el.dlg.open) return; if (typeof el.dlg.showModal === 'function') el.dlg.showModal(); else el.dlg.setAttribute('open', ''); $('stopNee').focus(); }, true);
+tikbaar($('stopNee'), () => el.dlg.close(), true);
+tikbaar($('stopJa'), () => { el.dlg.close(); S.spel = null; bewaar(); openStart(); }, true);
+el.dlg.addEventListener('close', () => { klokVorig = performance.now(); });
+tikbaar($('nogeens'), () => { audio(); nieuwSpel(true); });
+tikbaar($('anderen'), () => { S.spel = null; bewaar(); openStart(); });
+tikbaar($('oepsEinde'), ongedaan);
+
+/* =====================================================================
+   BEGIN
+   ===================================================================== */
+laad();
+tekenGeluid();
+bouwRad($('sierrad'), LETTERS.gewoon).schijf.setAttribute('transform', 'rotate(-8)');
+if (S.spel && S.spel.fase === 'einde') { rad = bouwRad($('rad'), LETTERS[S.spel.niveau]); openEinde(); }
+else if (S.spel) openSpel(false);
+else openStart();
+</script>
+</body>
+</html>

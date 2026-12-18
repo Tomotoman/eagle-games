@@ -1,0 +1,8 @@
+{"id":"vlinder","naam":"Vlinder","af":"Wat mooi! Je vlinder kan vliegen.","stappen":[
+{"t":"Het lijfje","d":"Teken in het midden een lang, smal ei. Dat is het lijfje.","p":["M185 220a15 80 0 1 0 30 0a15 80 0 1 0 -30 0"]},
+{"t":"Het hoofd","d":"Teken een cirkel boven op het lijfje. Geef hem twee oogjes en een lachje.","p":["M176 116a24 24 0 1 0 48 0a24 24 0 1 0 -48 0","M188 112a3 3 0 1 0 6 0a3 3 0 1 0 -6 0","M206 112a3 3 0 1 0 6 0a3 3 0 1 0 -6 0","M190 123Q200 133 210 123"]},
+{"t":"Grote vleugels","d":"Teken links en rechts een grote boog. Begin en eindig bij het lijfje.","p":["M212.4 175C255 100 360 55 360 130C360 185 290 205 215 215","M187.6 175C145 100 40 55 40 130C40 185 110 205 185 215"]},
+{"t":"Kleine vleugels","d":"Teken onder elke grote vleugel een kleinere, ronde vleugel.","p":["M214.5 240C290 235 345 270 326 322C306 372 232 345 209.9 280","M185.5 240C110 235 55 270 74 322C94 372 168 345 190.1 280"]},
+{"t":"Voelsprieten","d":"Teken twee kromme strepen boven op het hoofd. Zet er een bolletje op.","p":["M212 95.2Q218 62 244 54","M188 95.2Q182 62 156 54","M243 49a6 6 0 1 0 12 0a6 6 0 1 0 -12 0","M145 49a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"]},
+{"t":"Mooie rondjes","d":"Teken een groot rondje in elke grote vleugel. Zet een klein rondje in elke kleine vleugel.","p":["M275 140a20 20 0 1 0 40 0a20 20 0 1 0 -40 0","M85 140a20 20 0 1 0 40 0a20 20 0 1 0 -40 0","M262 295a13 13 0 1 0 26 0a13 13 0 1 0 -26 0","M112 295a13 13 0 1 0 26 0a13 13 0 1 0 -26 0"]},
+{"t":"Streepjes","d":"Teken drie streepjes dwars over het lijfje.","p":["M188 190H212","M187 220H213","M188 250H212"]}]}
