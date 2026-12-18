@@ -127,16 +127,13 @@ h1,h2,p{margin:0}
 
 /* ---------- speelscherm ---------- */
 #veld{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;background:var(--zand)}
-/* De pauzeknop ligt op de tegelrand naast het bad, in het midden van een lange zijde: nooit over het water.
-   (meet() houdt daar een strook van 64 px vrij.) */
-#pauzeknop{position:fixed;z-index:6;width:76px;height:56px;border-radius:20px;left:50%;bottom:4px;transform:translateX(-50%);
+/* De pauzeknop hangt als een lipje aan de bovenrand, direct rechts van het huisje: nooit over het water,
+   en het bad kan daardoor precies in het midden liggen. */
+#pauzeknop{position:fixed;z-index:6;width:72px;height:38px;border-radius:0 0 18px 18px;left:calc(50% + 40px);top:0;
   background:var(--zon);box-shadow:inset 0 0 0 4px var(--inkt),0 3px 0 rgba(13,59,87,.3);display:grid;place-items:center}
-#pauzeknop svg{width:28px;height:28px}
+#pauzeknop svg{width:24px;height:24px}
 #pauzeknop:active{background:var(--wit)}
 #pauzeknop:focus-visible{outline-offset:-9px;outline-width:3px}
-@media (orientation:portrait){
-  #pauzeknop{width:56px;height:76px;left:auto;right:4px;bottom:auto;top:50%;transform:translateY(-50%)}
-}
 @media (orientation:landscape){
   .keuzes{grid-template-columns:repeat(2,minmax(0,1fr))}
   .kolom.breed{grid-column:1/-1}
@@ -653,16 +650,15 @@ let scherm = 'start', s = null, pauze = false, hervat = 0, eindKlok = -1, raf = 
 let maat = { b: 0, h: 0, dpr: 1, staand: false, sc: 1, ox: 0, oy: 0, L: 1600 };
 let golven = [], spatten = [], spoor = [], bericht = null, flits = null, klokNu = 0;
 const vingers = new Map(), actief = [null, null], toets = new Set();
-const KNOPRAND = 64;          // zo breed is de strook naast het bad waar de pauzeknop ligt (knop 56 + lucht)
 
 function meet() {
   const b = Math.max(1, innerWidth), h = Math.max(1, innerHeight), dpr = Math.min(3, Math.max(1, devicePixelRatio || 1));
   const staand = h > b;
-  /* De randen rond het bad. Liggend: bovenaan ruimte voor het huisje, onderaan een strook voor de pauzeknop.
+  /* De randen rond het bad. Liggend: bovenaan ruimte voor het huisje en de pauzeknop ernaast.
      Staand zitten de spelers boven en onder: daar een ruime strook, zodat de speler bovenaan met zijn vinger achter
-     het luchtbed niet bij het huisje komt (onderaan evenveel, dan is het voor allebei gelijk); de pauzeknop staat rechts. */
+     het luchtbed niet bij het huisje komt (onderaan evenveel, dan is het voor allebei gelijk). */
   const eind = staand ? Math.round(Kern.klem(h * .066, 56, 84)) : 0;
-  const boven = staand ? eind : 40, onder = staand ? eind : KNOPRAND, links = 14, rechts = staand ? KNOPRAND : 14;
+  const boven = staand ? eind : 44, onder = staand ? eind : 14, links = 14, rechts = 14;
   const vb = Math.max(60, b - links - rechts), vh = Math.max(60, h - boven - onder);
   const langs = staand ? vh : vb, dwars = staand ? vb : vh;          // langs: van speler naar speler
   const L = Kern.klem(langs / dwars * H, 1250, 2100);

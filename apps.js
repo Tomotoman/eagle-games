@@ -1,16 +1,16 @@
 /* De lijst met alles wat op het platform staat. Het startscherm en de offline-opslag lezen allebei dit bestand.
    Nieuwe app toevoegen: zet hem in een eigen map, voeg hieronder een blok toe, en verhoog VERSIE.
-   - soort:     'spel' of 'app' (bepaalt onder welk kopje de tegel komt)
+   - soort:     'leren', 'samen', 'puzzel' of 'app' (bepaalt onder welk kopje de tegel komt; de kopjes staan in index.html)
    - start:     de pagina die opent
    - tegel:     plaatje op de tegel (svg of png, vierkant)
    - bestanden: alles wat de app nodig heeft om zonder internet te werken */
-self.VERSIE = '3';
+self.VERSIE = '4';
 self.APPS = [
   {
     id: 'toetsenheld',
     naam: 'Toetsenheld',
     tekst: 'Leer keyboard spelen, stap voor stap.',
-    soort: 'spel',
+    soort: 'leren',
     start: 'toetsenheld/index.html',
     tegel: 'toetsenheld/tegel.svg',
     kleur: '#19203f',
@@ -20,7 +20,7 @@ self.APPS = [
     id: 'tekenschool',
     naam: 'Tekenschool',
     tekst: 'Teken een dier na op papier.',
-    soort: 'spel',
+    soort: 'leren',
     start: 'tekenschool/index.html',
     tegel: 'tekenschool/tegel.svg',
     kleur: '#ff5d7a',
@@ -30,7 +30,7 @@ self.APPS = [
     id: 'letterrad',
     naam: 'Letterrad',
     tekst: 'Draai een letter en roep als eerste een woord.',
-    soort: 'spel',
+    soort: 'samen',
     start: 'letterrad/index.html',
     tegel: 'letterrad/tegel.svg',
     kleur: '#ff7a5c',
@@ -40,7 +40,7 @@ self.APPS = [
     id: 'paren',
     naam: 'Paren zoeken',
     tekst: 'Draai twee kaarten om en vind dezelfde plaatjes.',
-    soort: 'spel',
+    soort: 'samen',
     start: 'paren/index.html',
     tegel: 'paren/tegel.svg',
     kleur: '#14564d',
@@ -50,7 +50,7 @@ self.APPS = [
     id: 'rekenraket',
     naam: 'Rekenraket',
     tekst: 'Reken sommen en vlieg van planeet naar planeet.',
-    soort: 'spel',
+    soort: 'leren',
     start: 'rekenraket/index.html',
     tegel: 'rekenraket/tegel.svg',
     kleur: '#3a2590',
@@ -60,7 +60,7 @@ self.APPS = [
     id: 'kaatsen',
     naam: 'Kaatsen',
     tekst: 'Sla de bal terug, met twee aan één tablet.',
-    soort: 'spel',
+    soort: 'samen',
     start: 'kaatsen/index.html',
     tegel: 'kaatsen/tegel.svg',
     kleur: '#16b3c7',
@@ -70,7 +70,7 @@ self.APPS = [
     id: 'blokkenregen',
     naam: 'Blokkenregen',
     tekst: 'Draai de vallende blokken en maak rijen vol.',
-    soort: 'spel',
+    soort: 'puzzel',
     start: 'blokkenregen/index.html',
     tegel: 'blokkenregen/tegel.svg',
     kleur: '#17324a',
@@ -80,7 +80,7 @@ self.APPS = [
     id: 'speurneus',
     naam: 'Speurneus',
     tekst: 'Los het raadsel op met de aanwijzingen.',
-    soort: 'spel',
+    soort: 'puzzel',
     start: 'speurneus/index.html',
     tegel: 'speurneus/tegel.svg',
     kleur: '#2c2043',
