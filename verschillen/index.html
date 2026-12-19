@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<title>Zoek de verschillen</title>
+<meta name="description" content="Zoek de verschillen: twee platen lijken hetzelfde. Tik aan wat er anders is. Tien platen, elke keer andere verschillen.">
+<meta name="theme-color" content="#f7a81b">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&family=Varela+Round&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Idee: een zonnig prentenboek. Het overzicht is warm oranje met roomwitte kaarten; tijdens het zoeken wordt het scherm
+   donkerblauw, zodat de twee platen als verlichte prenten naast elkaar liggen en niets afleidt. */
+@font-face{font-family:"Kop Reserve";src:local("Arial Rounded MT Bold"),local("ArialRoundedMTBold"),local("Trebuchet MS Bold"),local("Roboto Bold"),local("Segoe UI Bold"),local("Arial Bold")}
+:root{
+  --zon:#f7a81b;
+  --zon-diep:#d98600;
+  --zon-licht:#ffc94f;
+  --room:#fff8e7;
+  --rand:#ecd9ae;
+  --inkt:#22304f;
+  --inkt-licht:#33466e;
+  --nacht:#182340;
+  --zacht:#5d6a86;
+  --tomaat:#e8503a;
+  --munt:#19a88a;
+  --geel:#ffe066;
+  --kop:"Sniglet","Arial Rounded MT Bold","Kop Reserve","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --tekst:"Varela Round","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background:var(--zon) radial-gradient(120% 90% at 20% 0%,var(--zon-licht) 0%,var(--zon) 50%,var(--zon-diep) 100%) fixed;
+  color:var(--inkt);font-family:var(--tekst);font-size:19px;line-height:1.3;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+body.zoekt{background:var(--nacht)}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:manipulation;text-align:inherit}
+h1,h2,h3,p{margin:0;padding:0}
+svg{display:block}
+:focus-visible{outline:4px solid #1a6fd6;outline-offset:3px}
+body.zoekt :focus-visible{outline-color:var(--geel)}
+dialog :focus-visible,#eind :focus-visible,body.zoekt dialog :focus-visible,body.zoekt #eind :focus-visible{outline-color:#1a6fd6}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:8px 20px;border-radius:18px;
+  background:var(--room);color:var(--inkt);font-family:var(--kop);font-weight:800;font-size:22px;line-height:1.1;
+  box-shadow:0 5px 0 var(--rand),inset 0 0 0 3px var(--inkt);text-align:center}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 var(--rand),inset 0 0 0 3px var(--inkt)}
+.knop.vol{background:var(--inkt);color:var(--room);box-shadow:0 5px 0 #0e1730}
+.knop.vol:active{box-shadow:0 1px 0 #0e1730}
+.knop.groot{min-height:68px;font-size:25px;padding:10px 26px;border-radius:22px}
+.knop svg{width:28px;height:28px;flex:none}
+.knop small{display:block;font-family:var(--tekst);font-weight:400;font-size:16px}
+.knop.twee{flex-direction:column;gap:2px}
+.knop[disabled]{opacity:.4;cursor:default;transform:none}
+.rondje{width:58px;padding:0;flex:none}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .uit{display:none}
+.wissel[aria-pressed="true"]{background:var(--geel)}
+.wissel .stand{font-family:var(--tekst);font-weight:400;font-size:16px;background:rgba(34,48,79,.12);border-radius:999px;padding:3px 11px}
+.ster-vol{fill:#ffb81c}.ster-leeg{fill:#d9cfb8}
+
+/* ---------- overzicht ---------- */
+#kies{height:100%;overflow-y:auto;overflow-x:hidden;padding:46px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left))}
+.kies-in{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.kop{display:flex;align-items:center;gap:18px}
+.kop .merk{width:clamp(84px,14vw,132px);height:auto;flex:none}
+.kop h1{font-family:var(--kop);font-weight:800;font-size:clamp(34px,6.6vw,64px);line-height:.98;text-wrap:balance}
+.kop h1 span{color:#fff;text-shadow:0 3px 0 var(--zon-diep)}
+.kop p{font-size:clamp(17px,2.2vw,21px);margin-top:8px;text-wrap:pretty}
+.kop .tekst{flex:1;min-width:0}
+.keuze{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+.niveaus{display:flex;gap:8px;flex:1 1 100%;min-width:0}
+@media (min-width:1000px){.niveaus{flex:1 1 420px}}
+.niveau{flex:1 1 0;min-width:0;min-height:64px;border-radius:18px;background:var(--room);box-shadow:0 5px 0 var(--zon-diep),inset 0 0 0 3px var(--inkt);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 6px;text-align:center;line-height:1.1}
+.niveau b{font-family:var(--kop);font-weight:800;font-size:clamp(17px,4.6vw,23px)}
+.niveau span{font-size:clamp(13px,3.4vw,16px);color:var(--zacht);margin-top:3px}
+.niveau[aria-checked="true"]{background:var(--inkt);color:var(--room);box-shadow:0 5px 0 #0e1730}
+.niveau[aria-checked="true"] span{color:#c9d3ea}
+.niveau:active{transform:translateY(4px)}
+.keuze .knop{box-shadow:0 5px 0 var(--zon-diep),inset 0 0 0 3px var(--inkt);min-height:64px}
+.keuze .knop:active{box-shadow:0 1px 0 var(--zon-diep),inset 0 0 0 3px var(--inkt)}
+.keuze .wissel{flex:1 1 auto}
+#verder{align-self:stretch}
+#verder.knop.vol{box-shadow:0 5px 0 #0e1730}
+.balkje{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.balkje h2{font-family:var(--kop);font-weight:800;font-size:26px}
+#sterrenTotaal{display:flex;align-items:center;gap:7px;font-family:var(--kop);font-weight:800;font-size:21px;margin-left:auto;background:var(--room);border-radius:999px;padding:5px 14px 5px 9px}
+#sterrenTotaal svg{width:26px;height:26px}
+.tegels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.tegel{display:flex;flex-direction:column;align-items:stretch;gap:6px;border-radius:20px;background:var(--room);padding:8px 8px 10px;
+  box-shadow:0 6px 0 var(--zon-diep),inset 0 0 0 3px var(--inkt);min-width:0;position:relative}
+.tegel:active{transform:translateY(4px);box-shadow:0 2px 0 var(--zon-diep),inset 0 0 0 3px var(--inkt)}
+.tegel .prent{display:block;aspect-ratio:1;border-radius:13px;overflow:hidden;box-shadow:inset 0 0 0 2px var(--inkt);position:relative}
+.tegel .prent svg{width:100%;height:100%}
+.tegel .prent::after{content:"";position:absolute;inset:0;border-radius:13px;box-shadow:inset 0 0 0 2.5px var(--inkt)}
+.tegel .naam{font-family:var(--kop);font-weight:800;font-size:20px;line-height:1.1;text-align:center;overflow-wrap:anywhere}
+.tegel .rijen{display:flex;flex-direction:column;gap:2px}
+.tegel .rij{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:14px;color:var(--zacht);border-radius:8px;padding:2px 5px}
+.tegel .rij.nu{background:var(--geel);color:var(--inkt)}
+.tegel .rij.loopt i::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--tomaat);box-shadow:0 0 0 1.5px var(--inkt);margin-left:6px}
+.tegel .rij i{font-style:normal;min-width:0}
+.tegel .rij .st{display:flex;flex:none}
+.tegel .rij svg{width:17px;height:17px}
+.tegel .bezig{position:absolute;top:2px;right:2px;background:var(--tomaat);color:#fff;font-family:var(--kop);font-weight:800;font-size:14px;border-radius:999px;padding:3px 10px;box-shadow:0 0 0 2.5px var(--inkt);z-index:1}
+
+/* ---------- speelscherm ---------- */
+#spel{position:fixed;inset:0;color:var(--room)}
+#strip{position:fixed;top:0;left:0;right:0;height:42px;pointer-events:none;font-family:var(--kop);font-weight:800}
+#teller{position:absolute;left:max(6px,env(safe-area-inset-left));right:calc(50% + 40px);top:0;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:21px;white-space:nowrap}
+#teller b{color:var(--geel);font-size:25px}
+#pips{display:flex;gap:4px}
+#pips i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 2px #7d8bb0}
+#pips i.aan{background:var(--geel);box-shadow:none}
+#rechts{position:absolute;left:calc(50% + 120px);right:max(6px,env(safe-area-inset-right));top:0;height:42px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:19px;white-space:nowrap;overflow:hidden}
+#klokje{font-variant-numeric:tabular-nums;font-size:21px;display:flex;align-items:center;gap:5px}
+#klokje svg{width:20px;height:20px}
+#plaatnaam{color:#c9d3ea;font-weight:400}
+/* het lipje hangt direct rechts naast het huisje, zoals op de rest van het platform */
+#menuknop{position:fixed;z-index:6;top:0;left:calc(50% + 40px);width:72px;height:38px;border-radius:0 0 18px 18px;background:var(--room);color:var(--inkt);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#menuknop svg{width:24px;height:24px}
+#menuknop:active{background:#fff}
+#menuknop:focus-visible{outline-offset:-8px;outline-width:3px;outline-color:#1a6fd6}
+.plaat{position:absolute;border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px var(--room);touch-action:none;cursor:pointer}
+.plaat svg{width:100%;height:100%;pointer-events:none}
+.plaat:focus-visible{outline:4px solid var(--geel);outline-offset:3px}
+.plaat.wiebel{animation:wiebel .28s}
+@keyframes wiebel{25%{transform:translateX(-4px) rotate(-.5deg)}75%{transform:translateX(4px) rotate(.5deg)}}
+.rond{fill:none;stroke:#fff;stroke-width:8}
+.rond2{fill:none;stroke:var(--tomaat);stroke-width:4.5}
+.nieuw{transform-box:fill-box;transform-origin:center;animation:plop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes plop{from{transform:scale(1.9);opacity:0}}
+.misring{fill:none;stroke:#fff;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:poef .5s ease-out forwards}
+.misring.b{stroke:var(--inkt);stroke-width:1.4}
+@keyframes poef{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+.tipdim{fill:#141c33;fill-opacity:.62}
+.tipkader{fill:none;stroke:var(--geel);stroke-width:5;stroke-dasharray:14 9}
+.tipcirkel{fill:none;stroke:var(--geel);stroke-width:7}
+.tipcirkel.b{stroke:var(--inkt);stroke-width:11}
+.wijzer{fill:none;stroke:#fff;stroke-width:5}
+.wijzer.b{stroke:var(--inkt);stroke-width:2}
+#hud{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px}
+#hud.kolom{flex-direction:column}
+/* in het speelscherm valt niets te scrollen: een vinger die op een knop wat schuift blijft zo een gewone tik */
+#spel button{touch-action:none}
+#hud .knop{min-height:60px;box-shadow:0 5px 0 #0c1428}
+#hud .knop:active{box-shadow:0 1px 0 #0c1428}
+#hud .zoom{display:flex;gap:8px}
+#hud .zoom .knop{width:60px;padding:0}
+#tipKnop{background:var(--geel);padding:6px 18px;gap:7px}
+#tipKnop .kost{display:flex;align-items:center;font-family:var(--tekst);font-weight:400;font-size:15px;gap:1px}
+#tipKnop .kost svg{width:18px;height:18px}
+#tipKnop .kost .ster-vol{fill:var(--tomaat)}
+/* in de smalle kolom is de Tip-knop precies zo breed als de kolom; het sterretje staat dan onder het woord */
+#hud.kolom #tipKnop{width:100%;flex-wrap:wrap;gap:0 7px;padding:5px 6px}
+#hud.kolom #tipKnop .kost{flex:0 0 100%;justify-content:center;margin-top:-3px}
+#sterrenNu{display:flex;gap:2px}
+#sterrenNu svg{width:30px;height:30px}
+#sterrenNu svg.weg{animation:sterweg .5s}
+@keyframes sterweg{from{transform:scale(1.6) rotate(20deg)}}
+#spel.klein #hud{gap:6px}
+#spel.klein #hud .knop{min-height:48px;font-size:19px;border-radius:15px}
+#spel.klein #hud .zoom .knop{width:48px}
+#spel.klein #hud .zoom{gap:6px}
+#spel.klein #tipKnop{padding:4px 12px}
+#spel.klein #hud.kolom #tipKnop{padding:4px 5px}
+#spel.klein #sterrenNu svg{width:25px;height:25px}
+#spel.klein #klokje{font-size:19px}#spel.klein #klokje svg{display:none}
+#spel.klein #rechts{left:calc(50% + 114px);right:2px}
+#spel.klein #teller{font-size:18px;gap:6px}#spel.klein #teller b{font-size:22px}
+#rust{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(430px,calc(100vw - 28px));background:var(--room);color:var(--inkt);border-radius:24px;padding:18px 20px 16px;
+  box-shadow:0 8px 0 rgba(0,0,0,.35),0 0 0 4px var(--inkt);text-align:center;pointer-events:none}
+#rust h2{font-family:var(--kop);font-weight:800;font-size:27px}
+#rust p{font-size:19px;margin-top:4px}
+#rust .balk{height:10px;border-radius:5px;background:var(--rand);margin-top:12px;overflow:hidden}
+#rust .balk i{display:block;height:100%;background:var(--munt);transform-origin:left;animation:leeg 3s linear forwards}
+@keyframes leeg{to{transform:scaleX(0)}}
+
+/* ---------- vensters ---------- */
+dialog{border:0;padding:0;background:none;color:var(--inkt);width:min(460px,calc(100vw - 28px));max-height:calc(100vh - 20px);font-family:var(--tekst);overflow:visible}
+dialog::backdrop{background:rgba(12,18,36,.76)}
+.vel{background:var(--room);color:var(--inkt);border-radius:28px;padding:22px 20px 22px;box-shadow:0 8px 0 rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px;text-align:center}
+.vel h2{font-family:var(--kop);font-weight:800;font-size:31px;line-height:1.1;text-wrap:balance}
+.vel p{font-size:19px;color:var(--zacht);text-wrap:pretty}
+.vel .rij{display:flex;flex-direction:column;gap:11px;margin-top:2px}
+#eind{position:fixed;inset:0;z-index:50;background:rgba(12,18,36,.7);display:grid;place-items:center;overflow-y:auto;padding:46px 14px 16px}
+#eind canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#eind .vel{position:relative;width:min(520px,100%);animation:op .45s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes op{from{opacity:0;transform:translateY(30px) scale(.9)}}
+#eindSterren{display:flex;justify-content:center;gap:6px}
+#eindSterren svg{width:66px;height:66px}
+#eindSterren svg.vol{animation:sterop .5s cubic-bezier(.3,1.6,.5,1) backwards}
+#eindSterren svg:nth-child(2){animation-delay:.18s;transform:translateY(-8px)}
+#eindSterren svg:nth-child(3){animation-delay:.36s}
+@keyframes sterop{from{transform:scale(0) rotate(-40deg)}}
+#eind h2{font-size:clamp(30px,6vw,40px);outline:none}
+#eindTekst{color:var(--inkt)}
+#geenData{position:fixed;inset:0;display:grid;place-items:center;padding:60px 24px;text-align:center;font-size:22px}
+@media (max-height:520px){
+  .vel{padding:14px 16px 16px;gap:8px}.vel h2{font-size:25px}.vel p{font-size:17px}
+  .vel .rij{flex-direction:row;flex-wrap:wrap;gap:9px}.vel .rij .knop{flex:1 1 180px;min-height:50px;font-size:19px}
+  #eindSterren svg{width:46px;height:46px}
+  #eind{padding-top:42px}
+}
+/* liggende telefoon: kop en keuzes klein en naast elkaar, zodat de platen meteen in beeld zijn; het eindvenster in twee kolommen */
+@media (max-height:520px) and (min-width:540px){
+  #kies{padding-top:40px}
+  /* rij 1: kop, sterren, geluid. rij 2: de niveaus en de klok. Daaronder meteen de platen. */
+  .kies-in{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px 12px;align-items:center}
+  .kop{gap:12px;grid-column:1/3}
+  .kop .merk{width:54px}
+  .kop h1{font-size:30px}
+  .kop p{font-size:15px;margin-top:2px}
+  #verder,.tegels{grid-column:1/-1}
+  .keuze{display:contents}
+  .niveaus{grid-column:1;grid-row:2;min-width:0}
+  #klokKnop{grid-column:2/-1;grid-row:2}
+  .keuze .geluid{grid-column:4;grid-row:1}
+  .niveau,.keuze .knop{min-height:52px}
+  .niveau{padding:4px 6px}
+  .niveau b{font-size:18px}.niveau span{font-size:13px;margin-top:1px}
+  .keuze .knop{font-size:18px;padding:6px 10px;gap:6px}
+  .keuze .knop svg{width:24px;height:24px}
+  .keuze .rondje{padding:0;width:54px}
+  #verder{min-height:52px;font-size:21px;padding:6px 18px}
+  .balkje{display:contents}
+  .balkje h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #sterrenTotaal{grid-row:1;grid-column:3;margin:0}
+  #eind{padding:40px 12px 8px}
+  #eind .vel{width:min(740px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.75fr);gap:6px 18px;align-items:center;padding:12px 16px}
+  #eind .vel .rij{grid-column:2;grid-row:1/4;flex-direction:column;flex-wrap:nowrap;gap:8px;margin:0}
+  #eind .vel .rij .knop{flex:0 0 auto;min-height:48px;font-size:18px;padding:4px 12px}
+  #eind .vel .knop small{font-size:14px}
+  #eind h2{font-size:30px}
+  #eindSterren svg{width:42px;height:42px}
+}
+/* de kleinste liggende telefoons: alleen de naam in de kop, en de niveaus net iets smaller */
+@media (max-height:520px) and (min-width:540px) and (max-width:700px){
+  .kop p{display:none}
+  .kop .merk{width:44px}
+  .kop h1{font-size:26px}
+}
+@media (max-height:520px) and (min-width:540px) and (max-width:620px){
+  .niveau{padding:4px 3px}
+  .niveau b{font-size:15px}
+  .kies-in{column-gap:8px}
+  #klokKnop svg{display:none}
+}
+@media (max-width:420px){
+  .knop{font-size:20px;padding:8px 14px}
+  .kop{gap:12px}
+  .tegel .rij{font-size:13px;padding:2px 3px}.tegel .rij svg{width:15px;height:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= overzicht ======================= -->
+<main id="kies">
+  <div class="kies-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 132 132" aria-hidden="true">
+        <g stroke="#22304f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="rotate(-7 40 66)"><rect x="8" y="26" width="62" height="74" rx="9" fill="#bfe9fb"/><path d="M10 78q30-16 58 0v14a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8z" fill="#8fd163" stroke="none"/><circle cx="28" cy="46" r="9" fill="#ffd23f"/><path d="M50 84V66" /><circle cx="50" cy="60" r="11" fill="#4fae5e"/><rect x="8" y="26" width="62" height="74" rx="9" fill="none"/></g>
+          <g transform="rotate(6 92 70)"><rect x="62" y="32" width="62" height="74" rx="9" fill="#bfe9fb"/><path d="M64 84q30-16 58 0v14a8 8 0 0 1-8 8H72a8 8 0 0 1-8-8z" fill="#8fd163" stroke="none"/><path d="M104 90V72"/><circle cx="104" cy="66" r="11" fill="#e8503a"/><rect x="62" y="32" width="62" height="74" rx="9" fill="none"/></g>
+          <circle cx="104" cy="67" r="20" fill="none" stroke="#fff" stroke-width="9"/><circle cx="104" cy="67" r="20" fill="none" stroke="#e8503a"/>
+        </g>
+      </svg>
+      <div class="tekst">
+        <h1>Zoek de <span>verschillen</span></h1>
+        <p>Twee platen lijken hetzelfde. Tik aan wat er anders is!</p>
+      </div>
+    </header>
+    <div class="keuze">
+      <div class="niveaus" role="radiogroup" aria-label="Hoe moeilijk?" id="niveaus"></div>
+      <button class="knop wissel" id="klokKnop" type="button" data-doe="klok" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13V8.500M9.500 2.500h5M12 2.500V5"/></svg><span>Met de klok</span><span class="stand"></span></button>
+      <button class="knop rondje geluid" type="button" data-doe="geluid" aria-pressed="true" aria-label="Geluid"></button>
+    </div>
+    <button class="knop vol groot" id="verder" type="button" data-doe="verder" hidden></button>
+    <div class="balkje"><h2>Kies een plaat</h2><div id="sterrenTotaal" role="img"></div></div>
+    <div class="tegels" id="tegels"></div>
+  </div>
+</main>
+
+<!-- ======================= speelscherm ======================= -->
+<div id="spel" hidden>
+  <div id="strip">
+    <div id="teller" aria-hidden="true"><span><b id="tellerN">0</b> van <span id="tellerM">5</span></span><span id="pips"></span></div>
+    <div id="rechts"><span id="klokje" hidden></span><span id="plaatnaam"></span></div>
+  </div>
+  <button id="menuknop" type="button" data-doe="menu" aria-label="Pauze en menu">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5.500" y="5" width="4.600" height="14" rx="1.600"/><rect x="13.900" y="5" width="4.600" height="14" rx="1.600"/></svg>
+  </button>
+  <div class="plaat" id="plaat0" tabindex="0" role="application" data-kant="0"></div>
+  <div class="plaat" id="plaat1" tabindex="0" role="application" data-kant="1"></div>
+  <div id="hud">
+    <div id="sterrenNu" role="img"></div>
+    <button class="knop" id="tipKnop" type="button" data-doe="tip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21.500h4M12 2.500a6.500 6.500 0 0 0-4 11.600c.700.600 1 1.300 1 2.100h6c0-.800.300-1.500 1-2.100a6.500 6.500 0 0 0-4-11.600z" fill="#fff"/></svg>Tip<span class="kost" id="tipKost"></span>
+    </button>
+    <div class="zoom">
+      <button class="knop" id="zoomUit" type="button" data-doe="zoomUit" aria-label="Kleiner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M16 16l5.500 5.500M7.500 10.500h6"/></svg></button>
+      <button class="knop" id="zoomIn" type="button" data-doe="zoomIn" aria-label="Groter">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" aria-hidden="true"><circle cx="10.500" cy="10.500" r="7"/><path d="M16 16l5.500 5.500M7.500 10.500h6M10.500 7.500v6"/></svg></button>
+    </div>
+  </div>
+  <div id="rust" hidden><h2>Rustig aan!</h2><p>Kijk eerst goed. Tik pas als je iets ziet dat anders is.</p><div class="balk"><i></i></div></div>
+</div>
+
+<p class="vh" id="melding" aria-live="polite"></p>
+
+<dialog id="menu" aria-labelledby="menuKop">
+  <div class="vel" id="menuHoofd">
+    <h2 id="menuKop">Even pauze</h2>
+    <p id="menuTekst"></p>
+    <div class="rij">
+      <button class="knop vol" type="button" data-doe="menuDicht" id="menuDicht">Verder zoeken</button>
+      <button class="knop wissel geluidTekst" type="button" data-doe="geluid" aria-pressed="true"><span>Geluid</span><span class="stand"></span></button>
+      <button class="knop twee" type="button" data-doe="andere">Andere verschillen<small>dezelfde plaat, opnieuw</small></button>
+      <button class="knop" type="button" data-doe="naarKies">Alle platen</button>
+    </div>
+  </div>
+  <div class="vel" id="menuVraag" hidden>
+    <h2 id="vraagKop">Opnieuw beginnen?</h2>
+    <p id="vraagTekst"></p>
+    <div class="rij">
+      <button class="knop vol" type="button" data-doe="vraagNee" id="vraagNee">Nee, ik zoek verder</button>
+      <button class="knop" type="button" data-doe="vraagJa">Ja, andere verschillen</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="eind" role="dialog" aria-modal="true" aria-labelledby="eindKop" hidden>
+  <canvas id="feest" aria-hidden="true"></canvas>
+  <div class="vel">
+    <div id="eindSterren" role="img"></div>
+    <h2 id="eindKop" tabindex="-1">Alles gevonden!</h2>
+    <p id="eindTekst"></p>
+    <div class="rij">
+      <button class="knop vol" type="button" data-doe="volgende" id="volgende">Volgende plaat</button>
+      <button class="knop twee" type="button" data-doe="andere">Nog een keer deze plaat<small>(andere verschillen)</small></button>
+      <button class="knop" type="button" data-doe="naarKies">Alle platen</button>
+    </div>
+  </div>
+</div>
+
+<script src="platen.js"></script>
+<script src="../platform.js" defer></script>
+<script>
+(() => {
+'use strict';
+const SLEUTEL = 'verschillen-v1';
+const D = self.VERSCHIL_PLATEN;
+const $ = id => document.getElementById(id);
+if (!D || !Array.isArray(D.platen) || !D.platen.length) {
+  document.body.insertAdjacentHTML('beforeend', '<p id="geenData">De platen zijn niet geladen. Ga terug naar het startscherm en probeer het opnieuw.</p>');
+  $('kies').hidden = true;
+  return;
+}
+const PLATEN = D.platen, perId = new Map(PLATEN.map(p => [p.id, p]));
+const B = 400;                                       // een plaat is 400 bij 400 eenheden
+/* per niveau: hoeveel verschillen, en uit welke soort (1 groot en duidelijk, 2 gewoon, 3 klein) elk verschil mag komen */
+const NIVEAUS = [
+  { naam: 'Makkelijk', vakken: [[1], [1], [1], [1], [1]] },
+  { naam: 'Gewoon', vakken: [[1], [1], [1], [1], [2], [2], [2]] },
+  { naam: 'Speurder', vakken: [[1], [1], [1], [2], [2], [2], [3], [3], [3], [2, 3]] }
+];
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+
+/*KERN-BEGIN*/
+/* ======================= de kern: verschillen kiezen en raken ======================= */
+const botst = (a, b) => a.deel === b.deel || Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+function schud(l, rnd) { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
+/* zoek voor elk vak een verschil van de goede soort, zo dat geen twee raakgebieden elkaar overlappen */
+function vul(p, vakken, rnd) {
+  const lijst = schud(p.verschillen.slice(), rnd), gekozen = [];
+  let stappen = 0;
+  const zoek = i => {
+    if (i === vakken.length) return true;
+    for (const w of lijst) {
+      if (!vakken[i].includes(w.n) || gekozen.includes(w) || gekozen.some(g => botst(g, w))) continue;
+      gekozen.push(w);
+      if (zoek(i + 1)) return true;
+      gekozen.pop();
+      if (++stappen > 20000) return false;
+    }
+    return false;
+  };
+  return zoek(0) ? gekozen.slice() : null;
+}
+/* Kies de verschillen voor een spel. Geeft [{ id, kant }] (kant 0 = het verschil zit in de linker plaat, 1 = rechts).
+   vermijd = de id's van de vorige keer: de nieuwe keuze lijkt daar zo weinig mogelijk op. */
+function kiesVerschillen(p, niveau, rnd = Math.random, vermijd = null) {
+  const nv = NIVEAUS[niveau] || NIVEAUS[0], mag = [...new Set(nv.vakken.flat())];
+  let beste = null, besteZelfde = Infinity;
+  for (let poging = 0; poging < (vermijd ? 40 : 1) && besteZelfde > 0; poging++) {
+    let k = vul(p, nv.vakken, rnd);
+    for (let n = nv.vakken.length; !k && n > 0; n--) k = vul(p, Array.from({ length: n }, () => mag), rnd);   // noodgreep; komt met de echte platen niet voor
+    if (!k) continue;
+    const zelfde = vermijd ? k.filter(w => vermijd.includes(w.id)).length : 0;
+    if (zelfde < besteZelfde) { beste = k; besteZelfde = zelfde; }
+  }
+  if (!beste) return [];
+  const uit = schud(beste, rnd).map(w => ({ id: w.id, kant: rnd() < .5 ? 0 : 1 }));
+  if (uit.length > 1 && uit.every(k => k.kant === uit[0].kant)) uit[0].kant = 1 - uit[0].kant;   // nooit alles in dezelfde plaat
+  return uit;
+}
+/* welk (nog niet gevonden) verschil raakt een tik op (x, y)? rmin = kleinste straal in plaat-eenheden (56 px op het scherm) */
+function raak(lijst, x, y, rmin = 0) {
+  let beste = null, bd = Infinity;
+  for (const w of lijst) { const d = Math.hypot(x - w.x, y - w.y); if (d <= Math.max(w.r, rmin) && d < bd) { beste = w; bd = d; } }
+  return beste;
+}
+const sterrenBij = tips => Math.max(1, 3 - tips);
+/* Het vak dat de eerste tip verlicht: half zo breed en hoog als de plaat. Het begint als het kwart waar het midden van het
+   verschil in ligt en schuift dan net zo ver op tot het HELE raakgebied (met wat lucht) erin past. Zo staat het verschil
+   nooit in het donker. Geeft { x, y, h } en in woorden waar het vak ligt. */
+function tipVak(w) {
+  const h = B / 2, lucht = 8;
+  const as = m => {
+    const laag = Math.max(0, Math.min(B - h, m + w.r + lucht - h)), hoog = Math.min(B - h, Math.max(0, m - w.r - lucht));
+    return laag > hoog ? Math.min(B - h, Math.max(0, m - h / 2)) : Math.min(hoog, Math.max(laag, m < B / 2 ? 0 : B - h));
+  };
+  const x = as(w.x), y = as(w.y);
+  const kx = x === 0 ? 'links' : x === B - h ? 'rechts' : '', ky = y === 0 ? 'boven' : y === B - h ? 'onder' : '';
+  const waar = kx && ky ? kx + ky : kx ? kx + ' in het midden' : ky ? ky + 'aan in het midden' : 'in het midden';
+  return { x, y, h, waar };
+}
+const tijdZin = ms => {
+  const t = Math.floor(ms / 1000), m = Math.floor(t / 60), s = t % 60, d = [];
+  if (m) d.push(m + (m === 1 ? ' minuut' : ' minuten'));
+  if (s || !m) d.push(s + (s === 1 ? ' seconde' : ' seconden'));
+  return d.join(' en ');
+};
+/*KERN-EIND*/
+
+/* ======================= tekeningen ======================= */
+const STERPAD = 'M12 2.200l3 6.200 6.800.900-5 4.700 1.300 6.800L12 17.500l-6.100 3.300 1.300-6.800-5-4.700 6.800-.900z';
+const ster = (vol, klas = '') => `<svg viewBox="0 0 24 24" class="${vol ? 'vol' : 'leeg'} ${klas}" aria-hidden="true"><path d="${STERPAD}" class="${vol ? 'ster-vol' : 'ster-leeg'}" stroke="#22304f" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
+const GELUIDSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="uit" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>';
+for (const k of document.querySelectorAll('.geluid')) k.innerHTML = GELUIDSVG;
+const KLOKSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 13V8.500M9.500 2.500h5"/></svg>';
+const tijdTekst = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ======================= bewaren ======================= */
+/* spellen = de lopende spellen, een per plaat en niveau (sleutel 'bos/1'); laatste = de sleutel van het spel waar je het
+   laatst mee bezig was. Zo raakt er niets kwijt als je tussendoor een andere plaat of een ander niveau kiest. */
+const inst = { geluid: true, klok: false, niveau: 0, sterren: {}, tijden: {}, spellen: {}, laatste: null };
+const sleutelVan = (plaat, niveau) => plaat + '/' + niveau;
+const lopend = (plaat, niveau) => { const k = sleutelVan(plaat, niveau); return Object.prototype.hasOwnProperty.call(inst.spellen, k) ? inst.spellen[k] : null; };
+const laatsteSpel = () => typeof inst.laatste === 'string' && Object.prototype.hasOwnProperty.call(inst.spellen, inst.laatste) ? inst.spellen[inst.laatste] : null;
+const heel = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
+/* een bewaard spel, veld voor veld nagekeken; alles wat niet klopt levert null op (dan begin je gewoon opnieuw) */
+function leesSpel(o) {
+  if (!o || typeof o !== 'object') return null;
+  const p = typeof o.plaat === 'string' ? perId.get(o.plaat) : null;
+  if (!p || !heel(o.niveau, 0, NIVEAUS.length - 1) || !Array.isArray(o.kies) || o.kies.length < 1 || o.kies.length > NIVEAUS[o.niveau].vakken.length) return null;
+  const mag = NIVEAUS[o.niveau].vakken.flat(), kies = [], ws = [];
+  for (const k of o.kies) {
+    if (!k || typeof k !== 'object' || typeof k.id !== 'string' || (k.kant !== 0 && k.kant !== 1)) return null;
+    const w = p.verschillen.find(v => v.id === k.id);
+    if (!w || !mag.includes(w.n) || ws.some(g => botst(g, w))) return null;
+    ws.push(w); kies.push({ id: w.id, kant: k.kant });
+  }
+  const gevonden = Array.isArray(o.gevonden) ? [...new Set(o.gevonden.filter(id => typeof id === 'string' && kies.some(k => k.id === id)))] : [];
+  if (gevonden.length >= kies.length) return null;               // was al af
+  const tijd = typeof o.tijd === 'number' && o.tijd >= 0 && o.tijd < 36e5 ? Math.floor(o.tijd) : 0;
+  return { plaat: p.id, niveau: o.niveau, klok: o.klok === true, kies, gevonden, tips: heel(o.tips, 0, 99) ? o.tips : 0, tijd };
+}
+function laad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+    if (typeof o.klok === 'boolean') inst.klok = o.klok;
+    if (heel(o.niveau, 0, NIVEAUS.length - 1)) inst.niveau = o.niveau;
+    for (const p of PLATEN) {
+      const s = o.sterren && typeof o.sterren === 'object' ? o.sterren[p.id] : null;
+      if (Array.isArray(s)) { const r = NIVEAUS.map((_, i) => heel(s[i], 1, 3) ? s[i] : 0); if (r.some(Boolean)) inst.sterren[p.id] = r; }
+      const t = o.tijden && typeof o.tijden === 'object' ? o.tijden[p.id] : null;
+      if (Array.isArray(t)) { const r = NIVEAUS.map((_, i) => heel(t[i], 1, 36e5) ? t[i] : 0); if (r.some(Boolean)) inst.tijden[p.id] = r; }
+    }
+    const sp = o.spellen && typeof o.spellen === 'object' ? o.spellen : {};
+    for (const p of PLATEN) for (let nv = 0; nv < NIVEAUS.length; nv++) {
+      const k = sleutelVan(p.id, nv), spel = Object.prototype.hasOwnProperty.call(sp, k) ? leesSpel(sp[k]) : null;
+      if (spel && spel.plaat === p.id && spel.niveau === nv) inst.spellen[k] = spel;
+    }
+    if (typeof o.laatste === 'string' && Object.prototype.hasOwnProperty.call(inst.spellen, o.laatste)) inst.laatste = o.laatste;
+  } catch (e) { /* kapotte of geen opslag: gewoon opnieuw beginnen */ }
+}
+function bewaar() {
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(inst)); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+
+/* ======================= geluid (zelfgemaakt, pas na een tik) ======================= */
+let ac = null, wekt = null;
+function wekGeluid(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended' && !wekt) {
+      const pr = ac.resume();
+      if (pr && pr.then) wekt = pr.then(() => { wekt = null; }, () => { wekt = null; });
+    }
+  } catch (e2) { ac = null; wekt = null; }
+}
+function toon(freq, duur, wacht = 0, soort = 'sine', sterkte = .15, naar = 0) {
+  if (!inst.geluid || !ac || document.hidden) return;
+  if (ac.state !== 'running') {
+    if (wekt) wekt.then(() => { if (ac && ac.state === 'running') toon(freq, duur, wacht, soort, sterkte, naar); });
+    return;
+  }
+  try {
+    const t = ac.currentTime + wacht, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soort; o.frequency.setValueAtTime(freq, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(sterkte, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur + .03);
+  } catch (e) { /* geluid is nooit belangrijker dan het spel */ }
+}
+const klank = {
+  kies() { toon(620, .06, 0, 'triangle', .1); },
+  goed(n) { const f = 523 * Math.pow(1.06, n * 1.2); toon(f, .12, 0, 'triangle', .17); toon(f * 1.5, .22, .09, 'triangle', .16); },
+  mis() { toon(240, .1, 0, 'sine', .1, 190); },
+  tip() { toon(784, .1, 0, 'sine', .13); toon(1175, .22, .09, 'sine', .11); },
+  rust() { toon(392, .18, 0, 'sine', .12, 294); toon(294, .3, .16, 'sine', .1); },
+  feest() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => toon(f, i === 6 ? .5 : .15, i * .12, 'triangle', .17)); }
+};
+for (const soort of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(soort, wekGeluid, { capture: true, passive: true });
+
+/* ======================= toestand ======================= */
+/* S.scherm: 'kies' (overzicht) of 'spel'. In een spel: S.p = de plaat, S.kies = [{ w, kant }] de gekozen verschillen,
+   S.gevonden = Set met id's, S.tips = aantal gebruikte tips, S.tijd = gespeelde tijd in ms (loopt alleen als het spel
+   zichtbaar is en er geen venster open staat), S.tip = { id, fase } de laatste tip (fase 1 = een verlicht vak, 2 = cirkel),
+   S.pauze = menu open, S.klaar = alles gevonden. Z = hoe de platen ingezoomd zijn (voor allebei gelijk). */
+const S = { scherm: 'kies', p: null, niveau: 0, klok: false, kies: [], gevonden: new Set(), tips: 0, tijd: 0, tip: null, tipToon: 0, pauze: false, klaar: false,
+  rustTot: 0, missers: [], schaal: 1, cursor: { x: 200, y: 200, toon: false } };
+const Z = { z: 1, x: 0, y: 0 };
+const vorige = {};                                    // per plaat en niveau de vorige keuze, voor 'andere verschillen'
+const kiesEl = $('kies'), spelEl = $('spel'), eind = $('eind'), menu = $('menu');
+const plaatEl = [$('plaat0'), $('plaat1')], svgEl = [], laag = [];
+let metToets = false;                                 // kwam de laatste invoer van het toetsenbord?
+let slotTot = 0;                                      // tot dit moment reageren knoppen en platen niet (na een schermwissel)
+const opSlot = (ms = 500) => { slotTot = performance.now() + ms; };
+function zeg(tekst) { const m = $('melding'); m.textContent = ''; m.textContent = tekst; }
+const open = () => S.kies.filter(k => !S.gevonden.has(k.w.id));
+
+/* ======================= overzicht ======================= */
+function tekenNiveaus() {
+  $('niveaus').innerHTML = NIVEAUS.map((nv, i) => `<button type="button" class="niveau" role="radio" data-doe="niveau" data-n="${i}" aria-checked="${inst.niveau === i}" tabindex="${inst.niveau === i ? 0 : -1}"><b>${nv.naam}</b><span>${nv.vakken.length} verschillen</span></button>`).join('');
+}
+let prentKlaar = false;
+function tekenKies() {
+  const tegels = $('tegels');
+  if (!prentKlaar) {
+    tegels.innerHTML = PLATEN.map(p => `<button type="button" class="tegel" data-doe="plaat" data-id="${p.id}"><span class="prent"><svg viewBox="0 0 ${B} ${B}" aria-hidden="true">${D.teken(p, null)}</svg></span><span class="naam">${p.naam}</span><span class="rijen"></span></button>`).join('');
+    prentKlaar = true;
+  }
+  let totaal = 0;
+  for (const el of tegels.children) {
+    const p = perId.get(el.dataset.id), s = inst.sterren[p.id] || [0, 0, 0];
+    totaal += s[0] + s[1] + s[2];
+    el.querySelector('.rijen').innerHTML = NIVEAUS.map((nv, i) => `<span class="rij${i === inst.niveau ? ' nu' : ''}${lopend(p.id, i) ? ' loopt' : ''}"><i>${nv.naam}</i><span class="st">${ster(s[i] >= 1)}${ster(s[i] >= 2)}${ster(s[i] >= 3)}</span></span>`).join('');
+    const bezig = !!lopend(p.id, inst.niveau);
+    const oud = el.querySelector('.bezig'); if (oud) oud.remove();
+    if (bezig) el.insertAdjacentHTML('afterbegin', '<span class="bezig">bezig</span>');
+    el.setAttribute('aria-label', `${p.naam}. ` + NIVEAUS.map((nv, i) => `${nv.naam}: ${s[i] ? s[i] + (s[i] === 1 ? ' ster' : ' sterren') : 'nog niet gespeeld'}${lopend(p.id, i) ? ', hier ben je mee bezig' : ''}`).join('. ') + '.');
+  }
+  const max = PLATEN.length * NIVEAUS.length * 3;
+  $('sterrenTotaal').innerHTML = ster(true) + `<span>${totaal} van ${max}</span>`;
+  $('sterrenTotaal').setAttribute('aria-label', `${totaal} van de ${max} sterren`);
+  const v = $('verder'), sp = laatsteSpel();
+  v.hidden = !sp;
+  v.classList.add("twee");
+  if (sp) v.innerHTML = `<span>Zoek verder: ${perId.get(sp.plaat).naam}</span><small>${NIVEAUS[sp.niveau].naam} · ${sp.gevonden.length} van ${sp.kies.length} gevonden</small>`;
+  tekenNiveaus(); tekenWissels();
+}
+function tekenWissels() {
+  for (const k of document.querySelectorAll('[data-doe="geluid"]')) {
+    k.setAttribute('aria-pressed', String(inst.geluid));
+    k.setAttribute('aria-label', inst.geluid ? 'Geluid staat aan. Tik om uit te zetten.' : 'Geluid staat uit. Tik om aan te zetten.');
+    const st = k.querySelector('.stand'); if (st) st.textContent = inst.geluid ? 'aan' : 'uit';
+  }
+  const k = $('klokKnop');
+  k.setAttribute('aria-pressed', String(inst.klok));
+  k.setAttribute('aria-label', 'Met de klok spelen: staat ' + (inst.klok ? 'aan' : 'uit'));
+  k.querySelector('.stand').textContent = inst.klok ? 'aan' : 'uit';
+}
+function naarKies() {
+  stopFeest(); stopTip(); bewaarSpel();
+  if (menu.open) menu.close();
+  S.scherm = 'kies'; S.pauze = false; S.klaar = false; S.p = null;
+  document.body.classList.remove('zoekt');
+  eind.hidden = true; spelEl.inert = false; spelEl.hidden = true; $('rust').hidden = true; kiesEl.hidden = false;
+  tekenKies(); opSlot();
+  const doel = laatsteSpel() ? $('verder') : $('tegels').firstElementChild;
+  if (doel) doel.focus({ preventScroll: true });
+}
+
+/* ======================= een spel beginnen ======================= */
+/* hervat = een bewaard spel (uit leesSpel); anders worden er nieuwe verschillen gekozen */
+function begin(plaatId, niveau, hervat) {
+  const p = perId.get(plaatId); if (!p) return;
+  stopFeest(); stopTip();
+  if (menu.open) menu.close();
+  const sleutel = p.id + '/' + niveau;
+  const keuze = hervat ? hervat.kies : kiesVerschillen(p, niveau, Math.random, vorige[sleutel] || null);
+  vorige[sleutel] = keuze.map(k => k.id);
+  S.scherm = 'spel'; S.p = p; S.niveau = niveau; S.klok = hervat ? hervat.klok : inst.klok;
+  S.kies = keuze.map(k => ({ w: p.verschillen.find(w => w.id === k.id), kant: k.kant }));
+  S.gevonden = new Set(hervat ? hervat.gevonden : []);
+  S.tips = hervat ? hervat.tips : 0; S.tijd = hervat ? hervat.tijd : 0;
+  S.tip = null; S.pauze = false; S.klaar = false; S.rustTot = 0; S.missers = []; S.cursor = { x: 200, y: 200, toon: false };
+  Z.z = 1; Z.x = 0; Z.y = 0;
+  inst.niveau = niveau;
+  document.body.classList.add('zoekt');
+  kiesEl.hidden = true; eind.hidden = true; spelEl.inert = false; spelEl.hidden = false; $('rust').hidden = true;
+  for (const kant of [0, 1]) {
+    const actief = new Set(S.kies.filter(k => k.kant === kant).map(k => k.w.id));
+    plaatEl[kant].innerHTML = `<svg viewBox="0 0 ${B} ${B}" aria-hidden="true"><g class="tekening">${D.teken(p, actief)}</g><g class="l-rond"></g><g class="l-tip"></g><g class="l-mis"></g><g class="l-wijzer"></g></svg>`;
+    svgEl[kant] = plaatEl[kant].firstElementChild;
+    laag[kant] = { rond: svgEl[kant].querySelector('.l-rond'), tip: svgEl[kant].querySelector('.l-tip'), mis: svgEl[kant].querySelector('.l-mis'), wijzer: svgEl[kant].querySelector('.l-wijzer') };
+    plaatEl[kant].setAttribute('aria-label', `${kant ? 'Rechter' : 'Linker'} plaat: ${p.naam}. Beweeg de aanwijzer met de pijltjes en druk op Enter op een plek die anders is.`);
+  }
+  $('plaatnaam').textContent = p.naam;
+  $('klokje').hidden = !S.klok;
+  legUit(); tekenRond(-1); tekenTeller(); tekenHud(); tekenKlok(); zetZicht();
+  bewaarSpel(); opSlot();
+  zeg(`${p.naam}. Zoek ${S.kies.length} verschillen.`);
+  if (metToets) plaatEl[0].focus({ preventScroll: true }); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+/* ga naar een plaat: verder met het spel dat daar nog loopt, anders een nieuw spel */
+const gaNaar = (plaatId, niveau) => begin(plaatId, niveau, lopend(plaatId, niveau));
+function bewaarSpel() {
+  if (S.scherm === 'spel' && S.p && !S.klaar) inst.spellen[inst.laatste = sleutelVan(S.p.id, S.niveau)] = { plaat: S.p.id, niveau: S.niveau, klok: S.klok, kies: S.kies.map(k => ({ id: k.w.id, kant: k.kant })), gevonden: [...S.gevonden], tips: S.tips, tijd: Math.floor(S.tijd) };
+  bewaar();
+}
+
+/* ======================= indeling: de platen zo groot mogelijk ======================= */
+const hud = $('hud');
+function legUit() {
+  if (spelEl.hidden) return;
+  const W = Math.min(innerWidth, document.documentElement.clientWidth), H = innerHeight;
+  const klein = Math.min(W, H) < 520, T = 44, g = klein ? 5 : 9, Bk = klein ? 54 : 72, Ck = klein ? 110 : 150;
+  spelEl.classList.toggle('klein', klein);
+  /* vier manieren: platen naast of onder elkaar, knoppen in een balk eronder of in een kolom ernaast; de grootste plaat wint */
+  const opties = [
+    ['naast', 'balk', Math.min((W - 3 * g) / 2, H - T - Bk - 2 * g)],
+    ['onder', 'balk', Math.min(W - 2 * g, (H - T - Bk - 3 * g) / 2)],
+    ['naast', 'kolom', Math.min((W - Ck - 4 * g) / 2, H - T - g)],
+    ['onder', 'kolom', Math.min(W - Ck - 3 * g, (H - T - 2 * g) / 2)]
+  ];
+  let b = opties[0];
+  for (const o of opties) if (o[2] > b[2] + .5) b = o;
+  const s = Math.max(100, Math.floor(b[2])), naast = b[0] === 'naast', kolom = b[1] === 'kolom';
+  const bw = (naast ? 2 * s + g : s) + (kolom ? g + Ck : 0), bh = (naast ? s : 2 * s + g) + (kolom ? 0 : g + Bk);
+  const x0 = Math.round((W - bw) / 2), y0 = Math.round(T + Math.max(0, (H - T - bh) / 2));
+  const zet = (el, x, y, w, h) => { el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px'; };
+  zet(plaatEl[0], x0, y0, s, s);
+  zet(plaatEl[1], naast ? x0 + s + g : x0, naast ? y0 : y0 + s + g, s, s);
+  const pw = naast ? 2 * s + g : s, ph = naast ? s : 2 * s + g;
+  if (kolom) zet(hud, x0 + pw + g, y0, Ck, ph);
+  else { const hw = Math.min(W - 2 * g, Math.max(pw, 330)); zet(hud, Math.round((W - hw) / 2), y0 + ph + g, hw, Bk); }
+  hud.classList.toggle('kolom', kolom);
+  S.schaal = s / B;
+  $('pips').hidden = W / 2 - 46 < 150 + S.kies.length * 15;
+  $('plaatnaam').hidden = W / 2 - 126 < (S.klok ? 210 : 120);
+}
+let legBezig = 0;
+const herleg = () => { legUit(); if (!legBezig) legBezig = requestAnimationFrame(() => { legBezig = 0; legUit(); }); };
+addEventListener('resize', herleg);
+addEventListener('orientationchange', () => setTimeout(herleg, 250));
+
+/* ======================= inzoomen en schuiven (beide platen gelijk) ======================= */
+const ZMAX = 4, ZTRAP = [1, 1.6, 2.5, 4];
+let zichtBezig = 0;
+function zetZicht() {
+  Z.z = Math.min(ZMAX, Math.max(1, Z.z));
+  const b = B / Z.z;
+  Z.x = Math.min(B - b, Math.max(0, Z.x)); Z.y = Math.min(B - b, Math.max(0, Z.y));
+  if (!zichtBezig) zichtBezig = requestAnimationFrame(() => {
+    zichtBezig = 0;
+    const vb = `${Z.x.toFixed(2)} ${Z.y.toFixed(2)} ${(B / Z.z).toFixed(2)} ${(B / Z.z).toFixed(2)}`;
+    for (const sv of svgEl) if (sv) sv.setAttribute('viewBox', vb);
+  });
+  $('zoomUit').disabled = Z.z <= 1.001; $('zoomIn').disabled = Z.z >= ZMAX - .001;
+}
+/* zoom naar z, zo dat het punt (ux, uy) van de plaat op dezelfde plek van het scherm blijft (fx, fy = 0..1 binnen de plaat) */
+function zoomNaar(z, ux, uy, fx = .5, fy = .5) {
+  Z.z = Math.min(ZMAX, Math.max(1, z));
+  Z.x = ux - fx * B / Z.z; Z.y = uy - fy * B / Z.z;
+  zetZicht();
+}
+function zoomStap(richting) {
+  const mx = Z.x + B / Z.z / 2, my = Z.y + B / Z.z / 2;
+  let z = Z.z;
+  if (richting > 0) z = ZTRAP.find(t => t > Z.z + .01) || ZMAX; else z = [...ZTRAP].reverse().find(t => t < Z.z - .01) || 1;
+  const doel = S.cursor.toon ? S.cursor : { x: mx, y: my };
+  zoomNaar(z, doel.x, doel.y);
+}
+/* van een punt op het scherm naar een punt op de plaat */
+function plaatPunt(kant, cx, cy) {
+  const r = plaatEl[kant].getBoundingClientRect(), b = B / Z.z;
+  return { x: Z.x + (cx - r.left) / r.width * b, y: Z.y + (cy - r.top) / r.height * b, fx: (cx - r.left) / r.width, fy: (cy - r.top) / r.height };
+}
+
+/* ======================= tekenen van wat verandert ======================= */
+function tekenRond(nieuw) {
+  for (const kant of [0, 1]) laag[kant].rond.innerHTML = S.kies.filter(k => S.gevonden.has(k.w.id)).map(k => {
+    const w = k.w, klas = w.id === nieuw ? ' nieuw' : '';
+    return `<g class="${klas.trim()}"><circle class="rond" cx="${w.x}" cy="${w.y}" r="${w.r - 3}"/><circle class="rond2" cx="${w.x}" cy="${w.y}" r="${w.r - 3}"/></g>`;
+  }).join('');
+}
+function tekenTeller() {
+  $('tellerN').textContent = S.gevonden.size; $('tellerM').textContent = S.kies.length;
+  $('pips').innerHTML = S.kies.map((_, i) => `<i class="${i < S.gevonden.size ? 'aan' : ''}"></i>`).join('');
+}
+function tekenHud(weg) {
+  const n = sterrenBij(S.tips);
+  $('sterrenNu').innerHTML = [1, 2, 3].map(i => ster(i <= n, weg && i === n + 1 ? 'weg' : '')).join('');
+  $('sterrenNu').setAttribute('aria-label', `Je hebt nog ${n} ${n === 1 ? 'ster' : 'sterren'}`);
+  $('tipKost').innerHTML = n > 1 ? '&minus;' + ster(true) : '';
+  $('tipKnop').setAttribute('aria-label', n > 1 ? 'Tip. Kost één ster.' : 'Tip');
+  $('tipKnop').disabled = S.klaar;
+}
+function tekenKlok() { if (S.klok) $('klokje').innerHTML = KLOKSVG + '<span>' + tijdTekst(S.tijd) + '</span>'; }
+function tekenWijzer() {
+  for (const kant of [0, 1]) laag[kant].wijzer.innerHTML = S.cursor.toon ? `<g transform="translate(${S.cursor.x} ${S.cursor.y}) scale(${(1 / Z.z).toFixed(3)})"><path class="wijzer" d="M-20 0h-16M20 0h16M0-20v-16M0 20v16"/><circle class="wijzer" r="20"/><path class="wijzer b" d="M-20 0h-16M20 0h16M0-20v-16M0 20v16"/><circle class="wijzer b" r="20"/><circle r="2.500" fill="#22304f"/></g>` : '';
+}
+
+/* ======================= tikken ======================= */
+function tik(kant, x, y) {
+  if (S.scherm !== 'spel' || S.klaar || S.pauze) return 'niet';
+  const nu = performance.now();
+  if (nu < slotTot) return 'slot';
+  if (nu < S.rustTot) return 'rust';
+  if (x < 0 || y < 0 || x > B || y > B) return 'buiten';
+  const rmin = 28 / (S.schaal * Z.z);
+  const w = raak(open().map(k => k.w), x, y, rmin);
+  if (w) { vind(w); return 'raak'; }
+  if (raak(S.kies.map(k => k.w), x, y, rmin)) return 'al';        // die was al gevonden: niets aan de hand
+  mis(kant, x, y); return 'mis';
+}
+function vind(w) {
+  S.gevonden.add(w.id);
+  if (S.tip && S.tip.id === w.id) stopTip(true); else if (S.tip) toonTip(false);
+  S.missers = [];
+  klank.goed(S.gevonden.size);
+  tekenRond(w.id); tekenTeller();
+  if (S.gevonden.size >= S.kies.length) { klaar(); return; }
+  bewaarSpel();
+  zeg(`Gevonden! ${S.gevonden.size} van ${S.kies.length}.`);
+}
+function mis(kant, x, y) {
+  klank.mis();
+  const r = 13 / Z.z;
+  laag[kant].mis.insertAdjacentHTML('beforeend', `<g><circle class="misring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/><circle class="misring b" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/></g>`);
+  const merk = laag[kant].mis.lastElementChild;
+  setTimeout(() => merk.remove(), 520);
+  const el = plaatEl[kant];
+  el.classList.remove('wiebel'); void el.offsetWidth; el.classList.add('wiebel');
+  setTimeout(() => el.classList.remove('wiebel'), 320);
+  /* wild tikken: vier keer mis binnen tweeënhalve seconde geeft drie tellen rust */
+  const nu = performance.now();
+  S.missers = S.missers.filter(t => nu - t < 2500); S.missers.push(nu);
+  if (S.missers.length >= 4) {
+    S.missers = []; S.rustTot = nu + 3000;
+    const kaart = $('rust'); kaart.hidden = true; void kaart.offsetWidth; kaart.hidden = false;
+    klank.rust(); zeg('Rustig aan! Kijk eerst goed. Tik pas als je iets ziet dat anders is.');
+    setTimeout(() => { if (performance.now() >= S.rustTot - 50) kaart.hidden = true; }, 3050);
+  } else zeg('Hier zit geen verschil.');
+}
+
+/* ======================= tips ======================= */
+let tipLoop = 0, tipKlok = 0;
+function stopTip(alles) {
+  cancelAnimationFrame(tipLoop); clearTimeout(tipKlok); tipLoop = 0;
+  for (const l of laag) if (l) l.tip.innerHTML = '';
+  if (alles) S.tip = null;
+}
+function toonTip(aan) { if (!aan) { cancelAnimationFrame(tipLoop); clearTimeout(tipKlok); for (const l of laag) if (l) l.tip.innerHTML = ''; } }
+function geefTip() {
+  if (S.scherm !== 'spel' || S.klaar || S.pauze) return;
+  const over = open(); if (!over.length) return;
+  /* dezelfde tip nog een keer vragen geeft de volgende stap: eerst een verlicht vak (een kwart van de plaat), dan een cirkel die kleiner wordt */
+  let doel = S.tip ? over.find(k => k.w.id === S.tip.id) : null;
+  if (doel) S.tip.fase = 2; else { doel = over[Math.floor(Math.random() * over.length)]; S.tip = { id: doel.w.id, fase: 1 }; }
+  const had = sterrenBij(S.tips);
+  S.tips++; tekenHud(sterrenBij(S.tips) < had);
+  klank.tip(); bewaarSpel();
+  Z.z = 1; zetZicht(); tekenWijzer();
+  toonTip(false);
+  const w = doel.w;
+  if (S.tip.fase === 1) {
+    const vak = tipVak(w), qx = vak.x, qy = vak.y, h = vak.h;
+    const html = `<path class="tipdim" fill-rule="evenodd" d="M0 0h${B}v${B}H0zM${qx} ${qy}v${h}h${h}v${-h}z"/><rect class="tipkader" x="${qx + 3}" y="${qy + 3}" width="${h - 6}" height="${h - 6}" rx="10"/>`;
+    for (const l of laag) l.tip.innerHTML = html;
+    tipKlok = setTimeout(() => toonTip(false), 7000);
+    zeg(`Tip: kijk in het gele vak, ${vak.waar}.`);
+  } else {
+    const eindR = w.r + 8, beginR = rustig.matches ? eindR + 26 : 230, t0 = performance.now(), duur = 2400;
+    for (const l of laag) l.tip.innerHTML = `<circle class="tipcirkel b" cx="${w.x}" cy="${w.y}" r="${beginR}"/><circle class="tipcirkel" cx="${w.x}" cy="${w.y}" r="${beginR}"/>`;
+    const stap = () => {
+      const f = Math.min(1, (performance.now() - t0) / duur), r = beginR + (eindR - beginR) * (1 - Math.pow(1 - f, 3));
+      for (const l of laag) for (const c of l.tip.children) c.setAttribute('r', r.toFixed(1));
+      if (f < 1) tipLoop = requestAnimationFrame(stap);
+    };
+    if (!rustig.matches) tipLoop = requestAnimationFrame(stap);
+    tipKlok = setTimeout(() => toonTip(false), 9000);
+    zeg('Tip: het verschil zit in de gele cirkel.');
+  }
+}
+
+/* ======================= klaar ======================= */
+let feestLoop = 0, eindKlok = 0;
+function klaar() {
+  S.klaar = true; stopTip(true);
+  const p = S.p, st = sterrenBij(S.tips);
+  const oud = (inst.sterren[p.id] || [0, 0, 0]).slice();
+  if (st > oud[S.niveau]) { oud[S.niveau] = st; inst.sterren[p.id] = oud; }
+  let record = false;
+  if (S.klok) {
+    const t = (inst.tijden[p.id] || [0, 0, 0]).slice(), nu = Math.max(1000, Math.floor(S.tijd));
+    record = t[S.niveau] > 0 && nu < t[S.niveau];
+    if (!t[S.niveau] || nu < t[S.niveau]) { t[S.niveau] = nu; inst.tijden[p.id] = t; }
+  }
+  delete inst.spellen[sleutelVan(p.id, S.niveau)];
+  if (!laatsteSpel()) inst.laatste = null;
+  bewaar();
+  tekenHud(); Z.z = 1; zetZicht(); S.cursor.toon = false; tekenWijzer();
+  $('eindSterren').innerHTML = [1, 2, 3].map(i => ster(i <= st)).join('');
+  $('eindSterren').setAttribute('aria-label', `${st} van de 3 sterren`);
+  const n = S.kies.length;
+  $('eindTekst').textContent = `Je vond alle ${n} verschillen in ${p.naam}` + (S.tips === 0 ? ', zonder tips!' : S.tips === 1 ? ', met één tip.' : `, met ${S.tips} tips.`) +
+    (S.klok ? ` Je tijd: ${tijdZin(S.tijd)}.` + (record ? ' Dat is een nieuw record!' : '') : '');
+  clearTimeout(eindKlok);
+  eindKlok = setTimeout(() => {
+    if (!S.klaar || S.scherm !== 'spel') return;
+    eind.hidden = false; spelEl.inert = true; opSlot(700);
+    klank.feest(); startFeest();
+    zeg(`Alles gevonden! ${st} van de 3 sterren.`);
+    $('eindKop').focus({ preventScroll: true });
+  }, rustig.matches ? 500 : 1000);
+}
+function startFeest() {
+  stopFeest();
+  if (rustig.matches) return;
+  const cv = $('feest'), cx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  const W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+  const kleuren = ['#e8503a', '#ffe066', '#19a88a', '#ffffff', '#f7a81b', '#7a4fd6'];
+  const st = Array.from({ length: 90 }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H * .6, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 3) * dpr, r: (5 + Math.random() * 6) * dpr, h: Math.random() * 6, k: kleuren[i % kleuren.length] }));
+  let vorig = performance.now(), totaal = 0;
+  const stap = nu => {
+    const dt = Math.min(50, nu - vorig) / 16.7; vorig = nu;
+    if (!document.hidden) totaal += dt;
+    cx.clearRect(0, 0, W, H);
+    for (const s of st) { s.x += s.vx * dt; s.y += s.vy * dt; s.h += .12 * dt; cx.fillStyle = s.k; cx.save(); cx.translate(s.x, s.y); cx.rotate(s.h); cx.fillRect(-s.r / 2, -s.r / 4, s.r, s.r / 2); cx.restore(); }
+    if (totaal < 260) feestLoop = requestAnimationFrame(stap); else cx.clearRect(0, 0, W, H);
+  };
+  feestLoop = requestAnimationFrame(stap);
+}
+function stopFeest() { cancelAnimationFrame(feestLoop); feestLoop = 0; clearTimeout(eindKlok); const cv = $('feest'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
+
+/* ======================= de klok ======================= */
+const loopt = () => S.scherm === 'spel' && !S.klaar && !S.pauze && !document.hidden;
+let klokVorig = performance.now(), klokBewaard = 0;
+setInterval(() => {
+  const nu = performance.now(), dt = Math.min(500, nu - klokVorig); klokVorig = nu;
+  if (!loopt()) return;
+  S.tijd += dt;
+  if (S.klok) tekenKlok();
+  if (nu - klokBewaard > 5000) { klokBewaard = nu; bewaarSpel(); }
+}, 250);
+function pauzeer(aan) { S.pauze = aan; klokVorig = performance.now(); if (aan) { stopTip(false); wijzers.clear(); } }
+
+/* ======================= knoppen ======================= */
+/* Alles wat je kunt aantikken heeft data-doe. We luisteren zelf naar pointerdown/pointerup (per vinger), zodat een tik
+   ook telt als er nog een andere vinger op het scherm ligt. 'click' is er alleen voor toetsenbord en hulpmiddelen. */
+/* het menu heeft twee bladen: het gewone, en de vraag 'opnieuw beginnen?' */
+function menuBlad(vraag) {
+  $('menuHoofd').hidden = vraag; $('menuVraag').hidden = !vraag;
+  menu.setAttribute('aria-labelledby', vraag ? 'vraagKop' : 'menuKop');
+  opSlot();
+  if (menu.open) $(vraag ? 'vraagNee' : 'menuDicht').focus();
+}
+function openMenu() {
+  if (S.scherm !== 'spel' || S.klaar || menu.open) return;
+  pauzeer(true); bewaarSpel(); menuBlad(false);
+  $('menuTekst').textContent = `${S.p.naam} · ${NIVEAUS[S.niveau].naam} · ${S.gevonden.size} van ${S.kies.length} gevonden`;
+  tekenWissels();
+  if (typeof menu.showModal === 'function') menu.showModal(); else menu.setAttribute('open', '');
+  opSlot(); $('menuDicht').focus();
+}
+menu.addEventListener('close', () => { if (S.scherm === 'spel') { pauzeer(false); opSlot(300); $('menuknop').focus({ preventScroll: true }); } });
+menu.addEventListener('click', e => { if (e.target === menu && performance.now() >= slotTot) menu.close(); });
+const ACTIES = {
+  niveau: el => { inst.niveau = +el.dataset.n; bewaar(); klank.kies(); tekenKies(); const k = $('niveaus').children[inst.niveau]; if (k && document.activeElement && document.activeElement.closest('#niveaus')) k.focus(); },
+  klok: () => { inst.klok = !inst.klok; bewaar(); klank.kies(); tekenWissels(); },
+  geluid: () => { inst.geluid = !inst.geluid; bewaar(); tekenWissels(); wekGeluid(); klank.kies(); },
+  plaat: el => gaNaar(el.dataset.id, inst.niveau),
+  verder: () => { const sp = laatsteSpel(); if (sp) begin(sp.plaat, sp.niveau, sp); },
+  menu: () => openMenu(),
+  menuDicht: () => menu.close(),
+  naarKies: () => naarKies(),
+  /* andere verschillen: midden in een spel vragen we het eerst, want wat je vond ben je dan kwijt */
+  andere: () => {
+    if (!S.p) return;
+    if (S.klaar || !S.gevonden.size || !menu.open) { begin(S.p.id, S.niveau); return; }
+    $('vraagTekst').textContent = `Je hebt al ${S.gevonden.size} van de ${S.kies.length} verschillen gevonden. Wil je toch opnieuw beginnen?`;
+    menuBlad(true);
+  },
+  vraagJa: () => { if (S.p) begin(S.p.id, S.niveau); },
+  vraagNee: () => menu.close(),
+  volgende: () => { if (S.p) gaNaar(PLATEN[(PLATEN.indexOf(S.p) + 1) % PLATEN.length].id, S.niveau); },
+  tip: () => geefTip(),
+  zoomIn: () => { zoomStap(1); tekenWijzer(); },
+  zoomUit: () => { zoomStap(-1); tekenWijzer(); }
+};
+function doe(el) {
+  if (!el || el.disabled || el.closest('[inert]')) return;
+  if (performance.now() < slotTot) return;
+  const f = ACTIES[el.dataset.doe]; if (f) f(el);
+}
+/* wijzers: per vinger waar hij begon. Op een plaat telt de plek waar de vinger NEERKWAM. Kinderen drukken lang en smeren
+   met hun vinger; dat is gewoon een tik. Alleen als er iets te schuiven valt (ingezoomd, of twee vingers die knijpen) maakt
+   bewegen er slepen van. Een knop telt als de vinger op dezelfde knop weer loskomt, hoe hij ook bewoog. */
+const wijzers = new Map();
+const TIK_MAX = 1500;                                 // een vinger alleen mag lang drukken; nog langer is een hand die rust
+const TIK_SAMEN = 700;                                // ligt er nog een vinger op het scherm, dan is lang liggen eerder rusten dan tikken
+const SLEEP = 12;                                     // ingezoomd of met twee vingers: vanaf hier schuif of knijp je
+const VEEG = 40;                                      // niet ingezoomd: pas een echte veeg over de plaat is geen tik meer
+const opPlaat = () => [...wijzers.values()].filter(w => w.kant >= 0);
+addEventListener('pointerdown', e => {
+  metToets = false;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const t = e.target.closest ? e.target : null; if (!t) return;
+  const pl = t.closest('.plaat');
+  const w = { id: e.pointerId, el: t.closest('[data-doe]'), kant: pl ? +pl.dataset.kant : -1, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), ver: 0, sleep: false, samen: wijzers.size > 0 };
+  for (const ander of wijzers.values()) ander.samen = true;
+  wijzers.set(e.pointerId, w);
+  if (pl) { if (S.cursor.toon) { S.cursor.toon = false; tekenWijzer(); } try { pl.setPointerCapture(e.pointerId); } catch (e2) { /* niet erg */ } }
+});
+addEventListener('pointermove', e => {
+  const w = wijzers.get(e.pointerId); if (!w) return;
+  const px = w.x, py = w.y; w.x = e.clientX; w.y = e.clientY;
+  if (w.kant < 0 || S.scherm !== 'spel' || S.pauze || S.klaar) return;
+  w.ver = Math.max(w.ver, Math.hypot(w.x - w.x0, w.y - w.y0));
+  const pl = opPlaat();
+  if (pl.length >= 2) {
+    const a = pl[0], b = pl[1];
+    if (w !== a && w !== b) return;
+    if (!a.sleep && !b.sleep && a.ver <= SLEEP && b.ver <= SLEEP) return;   // nog niemand beweegt: het kan nog een tik worden
+    a.sleep = b.sleep = true;
+    /* elk punt binnen zijn eigen plaat (0..1); de platen liggen als het ware op elkaar */
+    const lok = (q, x, y) => { const r = plaatEl[q.kant].getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / r.height]; };
+    const o = w === a ? b : a, [ox, oy] = lok(o, o.x, o.y), [vx, vy] = lok(w, px, py), [nx, ny] = lok(w, w.x, w.y);
+    const d0 = Math.hypot(vx - ox, vy - oy), d1 = Math.hypot(nx - ox, ny - oy);
+    const m0x = (vx + ox) / 2, m0y = (vy + oy) / 2, m1x = (nx + ox) / 2, m1y = (ny + oy) / 2;
+    const ux = Z.x + m0x * B / Z.z, uy = Z.y + m0y * B / Z.z;
+    zoomNaar(d0 > .02 ? Z.z * d1 / d0 : Z.z, ux, uy, m1x, m1y);
+    e.preventDefault();
+  } else if (Z.z > 1.001) {
+    if (!w.sleep && w.ver > SLEEP) w.sleep = true;
+    if (!w.sleep) return;
+    const r = plaatEl[w.kant].getBoundingClientRect();
+    Z.x -= (w.x - px) / r.width * B / Z.z; Z.y -= (w.y - py) / r.height * B / Z.z;
+    zetZicht(); e.preventDefault();
+  }
+}, { passive: false });
+addEventListener('pointerup', e => {
+  const w = wijzers.get(e.pointerId); wijzers.delete(e.pointerId);
+  if (!w) return;
+  /* een vinger of hand die op het scherm rust en later loslaat is geen tik (een muisknop mag wel lang ingedrukt zijn) */
+  if (e.pointerType !== 'mouse' && performance.now() - w.t > (w.samen ? TIK_SAMEN : TIK_MAX)) return;
+  if (w.kant >= 0) {
+    if (w.sleep || w.ver > VEEG) return;              // er is geschoven, geknepen of over de plaat geveegd
+    const pt = plaatPunt(w.kant, w.x0, w.y0);
+    if (pt.fx >= 0 && pt.fx <= 1 && pt.fy >= 0 && pt.fy <= 1) tik(w.kant, pt.x, pt.y);
+    return;
+  }
+  if (!w.el) return;
+  const nu = document.elementFromPoint(e.clientX, e.clientY);
+  if (nu && (nu === w.el || w.el.contains(nu))) doe(w.el);
+});
+addEventListener('pointercancel', e => { wijzers.delete(e.pointerId); });
+addEventListener('click', e => {
+  if (e.detail !== 0) return;                         // een echte tik is al afgehandeld bij pointerup
+  const el = e.target.closest ? e.target.closest('[data-doe]') : null;
+  if (el) doe(el);
+});
+for (const soort of ['contextmenu', 'dragstart', 'selectstart']) addEventListener(soort, e => e.preventDefault());
+addEventListener('wheel', e => {
+  const pl = e.target.closest ? e.target.closest('.plaat') : null;
+  if (!pl || S.scherm !== 'spel' || S.pauze || S.klaar) return;
+  e.preventDefault();
+  const pt = plaatPunt(+pl.dataset.kant, e.clientX, e.clientY);
+  zoomNaar(Z.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2), pt.x, pt.y, pt.fx, pt.fy); tekenWijzer();
+}, { passive: false });
+
+/* ---------- toetsenbord ---------- */
+function volgCursor() {                               // ingezoomd: de aanwijzer blijft in beeld
+  const b = B / Z.z, c = S.cursor, rand = b * .15;
+  if (c.x < Z.x + rand) Z.x = c.x - rand; if (c.x > Z.x + b - rand) Z.x = c.x - b + rand;
+  if (c.y < Z.y + rand) Z.y = c.y - rand; if (c.y > Z.y + b - rand) Z.y = c.y - b + rand;
+  zetZicht();
+}
+for (const el of plaatEl) el.addEventListener('keydown', e => {
+  if (S.scherm !== 'spel' || S.klaar || S.pauze) return;
+  const c = S.cursor, stap = (e.shiftKey ? 30 : 10) / Math.sqrt(Z.z);
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (d) { c.toon = true; c.x = Math.min(B - 4, Math.max(4, c.x + d[0] * stap)); c.y = Math.min(B - 4, Math.max(4, c.y + d[1] * stap)); volgCursor(); tekenWijzer(); e.preventDefault(); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (e.repeat) return; if (!c.toon) { c.toon = true; tekenWijzer(); return; } tik(+el.dataset.kant, c.x, c.y); }
+  else if (e.key === '+' || e.key === '=') { c.toon = true; zoomStap(1); tekenWijzer(); e.preventDefault(); }
+  else if (e.key === '-' || e.key === '_') { c.toon = true; zoomStap(-1); volgCursor(); tekenWijzer(); e.preventDefault(); }
+});
+$('niveaus').addEventListener('keydown', e => {      // pijltjes wisselen het niveau, zoals bij keuzerondjes
+  const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!d) return;
+  e.preventDefault();
+  inst.niveau = (inst.niveau + d + NIVEAUS.length) % NIVEAUS.length; bewaar(); tekenKies(); $('niveaus').children[inst.niveau].focus();
+});
+addEventListener('keydown', () => { metToets = true; }, true);
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.scherm === 'spel' && !S.klaar && !menu.open) { e.preventDefault(); openMenu(); }
+  if (e.key === 'Tab' && !eind.hidden) {               // de Tab-toets blijft binnen het eindscherm
+    const k = [...eind.querySelectorAll('button:not([hidden])')], a = k[0], b = k[k.length - 1];
+    if (e.shiftKey && (document.activeElement === a || document.activeElement === $('eindKop'))) { e.preventDefault(); b.focus(); }
+    else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
+  }
+});
+document.addEventListener('visibilitychange', () => { klokVorig = performance.now(); if (document.hidden) { wijzers.clear(); bewaarSpel(); } });
+addEventListener('pagehide', () => bewaarSpel());
+
+/* ======================= starten ======================= */
+laad();
+{ const sp = laatsteSpel(); if (sp) begin(sp.plaat, sp.niveau, sp); else { spelEl.hidden = true; tekenKies(); } }
+opSlot(250);
+
+/* voor wie wil testen: de kern en de toestand zijn van buiten te bereiken */
+self.Verschillen = {
+  PLATEN, NIVEAUS, kiesVerschillen, botst, raak, leesSpel, sterrenBij, tipVak, tijdZin, S, Z, inst, laad, laatsteSpel, lopend,
+  begin, gaNaar, naarKies, tik, geefTip, openMenu, zoomNaar, legUit,
+  toestand: () => ({ scherm: S.scherm, plaat: S.p && S.p.id, niveau: S.niveau, klok: S.klok, kies: S.kies.map(k => ({ id: k.w.id, kant: k.kant, x: k.w.x, y: k.w.y, r: k.w.r, n: k.w.n })), gevonden: [...S.gevonden], tips: S.tips, tijd: S.tijd, klaar: S.klaar, pauze: S.pauze, rust: performance.now() < S.rustTot, zoom: { ...Z }, schaal: S.schaal }),
+  /* waar op het scherm ligt punt (x, y) van de linker (0) of rechter (1) plaat? */
+  schermPunt: (kant, x, y) => { const r = plaatEl[kant].getBoundingClientRect(), b = B / Z.z; return { x: r.left + (x - Z.x) / b * r.width, y: r.top + (y - Z.y) / b * r.height }; },
+  svg: kant => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${B}" width="${B}" height="${B}">` + D.teken(S.p, new Set(S.kies.filter(k => k.kant === kant).map(k => k.w.id))) + '</svg>'
+};
+})();
+</script>
+</body>
+</html>

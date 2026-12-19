@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<title>Boter, kaas en eieren</title>
+<meta name="description" content="Boter, kaas en eieren: maak als eerste een rij met je eigen teken. Samen op een toestel of tegen de tablet, op een klein, middel of groot bord.">
+<meta name="theme-color" content="#f6efdc">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Patrick+Hand&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Idee: een blaadje ruitjespapier uit een schrift, met dikke stiften. Het scherm is licht, roomwit papier met blauwe
+   ruitjes; alles wat je kunt aantikken is een wit kaartje met een inktrand, en wat gekozen is, is geel gemarkeerd.
+   De tekens op het bord worden echt "getekend": de lijn loopt in een halve tel over het papier. */
+:root{
+  color-scheme:light;
+  --papier:#f6efdc;
+  --ruit:#cfdfea;
+  --wit:#fffdf6;
+  --inkt:#1f2a44;
+  --zacht:#55607c;
+  --geel:#ffe169;
+  --geel-diep:#d9ad00;
+  --kantlijn:#ef8d86;
+  --kop:"Caveat Brush","Comic Sans MS","Chalkboard SE","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif;
+  --tekst:"Patrick Hand","Comic Sans MS","Chalkboard SE","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif;
+  --bord:300px;--rand:8px;--cel:90px;--lijn:6px;--n:3;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background-color:var(--papier);
+  background-image:linear-gradient(var(--ruit) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--ruit) 1.5px,transparent 1.5px);
+  background-size:28px 28px;background-position:-1px -1px;
+  color:var(--inkt);font-family:var(--tekst);font-size:21px;line-height:1.25;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:manipulation}
+h1,h2,p{margin:0}
+svg{display:block}
+:focus-visible{outline:4px solid #0a58d0;outline-offset:3px}
+/* De kopletter (Caveat Brush) bestaat alleen in gewoon gewicht. Is hij er niet (eerste keer zonder internet), dan moet de
+   systeemletter vet zijn. Daarom vragen koppen en knoppen om vet, en mag de browser de kopletter zelf niet dikker maken. */
+.knop,.kop h1,.paneel h2,.keus b,.standje,.wie .naam,.blad h2,.eindstand{font-weight:700;font-synthesis:style}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- tekens (stiftlijnen) ---------- */
+.tk{width:100%;height:100%;overflow:visible}
+.tk path{stroke:currentColor;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.tk .d{fill:currentColor;fill-opacity:.2}
+.tk .fijn{stroke-width:8}
+.tk .stip{fill:currentColor;fill-opacity:1;stroke:none}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:8px 22px;border-radius:16px;
+  background:var(--wit);color:var(--inkt);border:3px solid var(--inkt);box-shadow:3px 4px 0 var(--inkt);
+  font-family:var(--kop);font-size:27px;line-height:1.05;text-align:center}
+.knop:active{transform:translate(2px,3px);box-shadow:1px 1px 0 var(--inkt)}
+.knop.geel{background:var(--geel)}
+.knop.groot{min-height:70px;font-size:36px;padding:8px 46px}
+.knop svg{width:28px;height:28px;flex:none}
+.knop[disabled]{opacity:.4;cursor:default;transform:none;box-shadow:3px 4px 0 var(--inkt)}
+.rondje{width:58px;height:58px;padding:0;flex:none;border-radius:50%}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .uit{display:none}
+
+/* ---------- startscherm ---------- */
+#start{height:100%;overflow-y:auto;overflow-x:hidden;padding:44px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.start-in{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px;min-height:100%}
+.kop{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-right:66px}
+.kop .merk{width:clamp(64px,8vw,88px);height:auto;flex:none}
+.kop h1{font-family:var(--kop);font-size:clamp(38px,6vw,62px);line-height:.92}
+.kop h1 span{white-space:nowrap;background:linear-gradient(transparent 55%,var(--geel) 55%,var(--geel) 92%,transparent 92%)}
+.kop p{font-size:clamp(18px,2.2vw,23px);color:var(--zacht);margin-top:6px}
+.kop .tekst{flex:1 1 200px;min-width:0}
+#standvak{flex:0 1 auto;margin-left:auto;padding:8px 12px 10px;gap:4px;max-width:100%}
+#standvak h2{font-size:24px}
+#geluidStart{position:fixed;top:8px;right:max(10px,env(safe-area-inset-right));z-index:5}
+.keuzes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.kolom{display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (orientation:landscape) and (min-width:1000px){
+  #kiesBord .keus{flex-direction:row;gap:10px}
+  #kiesBord .keus .t{align-items:flex-start;text-align:left}
+  #kiesBord .keus svg.mini{margin:0;flex:none}
+}
+.paneel{background:var(--wit);border:3px solid var(--inkt);border-radius:20px;padding:12px 14px 14px;box-shadow:4px 5px 0 rgba(31,42,68,.85);display:flex;flex-direction:column;gap:10px;min-width:0}
+.paneel h2{font-family:var(--kop);font-size:30px;line-height:1}
+.kies{display:grid;gap:10px}
+.kies.twee{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kies.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keus{min-height:60px;border-radius:14px;background:var(--wit);border:3px solid #b9c2d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 4px;min-width:0;text-align:center}
+.keus .t{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;max-width:100%}
+.keus b{font-family:var(--kop);font-size:27px;line-height:1.02;max-width:100%}
+.keus small{font-size:17px;color:var(--zacht);line-height:1.1}
+.keus svg.mini{width:46px;height:46px;margin-bottom:2px}
+.keus[aria-pressed="true"]{background:var(--geel);border-color:var(--inkt);box-shadow:2px 3px 0 var(--inkt)}
+.keus[aria-pressed="true"] small{color:var(--inkt)}
+.sub{font-size:19px;color:var(--zacht);margin-top:2px}
+#spelers{display:flex;flex-direction:column;gap:12px}
+.speler{border:3px dashed #b9c2d6;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.sp-kop{display:flex;align-items:center;gap:12px;min-width:0}
+.sp-kop .voorbeeld{width:58px;height:58px;flex:none;padding:6px;background:var(--wit);border:3px solid var(--inkt);border-radius:14px}
+.sp-kop label{flex:1;min-width:0;display:block}
+.sp-kop input{width:100%;height:58px;border-radius:14px;border:3px solid var(--inkt);background:#fff;color:var(--inkt);font:inherit;font-size:25px;padding:0 14px;-webkit-user-select:text;user-select:text}
+.sp-kop input::placeholder{color:#8f98ae}
+.sp-kop .vast{font-family:var(--kop);font-size:30px;line-height:1}
+.tekens{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.tekens button{aspect-ratio:1;min-height:48px;border-radius:12px;border:3px solid #b9c2d6;background:var(--wit);padding:11%;min-width:0}
+.tekens button[aria-pressed="true"]{background:var(--geel);border-color:var(--inkt);box-shadow:2px 3px 0 var(--inkt)}
+.kleuren{display:flex;flex-wrap:wrap;gap:8px}
+.kleuren button{width:56px;height:56px;border-radius:50%;border:3px solid #b9c2d6;background:var(--wit);display:grid;place-items:center;flex:none}
+.kleuren button i{display:block;width:32px;height:32px;border-radius:50%;background:var(--k)}
+.kleuren button[aria-pressed="true"]{border-color:var(--inkt);border-width:4px;background:var(--geel)}
+#standvak .rij{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.standje{display:flex;align-items:center;gap:8px;font-family:var(--kop);font-size:30px;line-height:1;min-width:0}
+.standje .tkv{width:36px;height:36px;flex:none}
+.standje .naam{font-family:var(--tekst);font-weight:400;font-size:21px;overflow-wrap:anywhere;min-width:0}
+#standvak .knop{margin-left:auto;min-height:56px;font-size:23px;padding:6px 16px}
+@media (max-width:620px){.kop{padding-right:0}.kop .tekst{padding-right:66px;flex-basis:150px}#standvak{flex:1 1 100%}#standvak .knop{min-height:48px}}
+.onder{position:sticky;bottom:0;margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 max(14px,env(safe-area-inset-bottom));
+  background:linear-gradient(transparent,var(--papier) 26%)}
+.onder p{font-size:19px;color:var(--zacht);text-align:center}
+
+/* ---------- speelscherm ---------- */
+#menuknop{position:fixed;z-index:6;width:72px;height:38px;border-radius:0 0 18px 18px;left:calc(50% + 40px);top:0;
+  background:var(--geel);border:3px solid var(--inkt);border-top:0;display:grid;place-items:center;box-shadow:2px 3px 0 rgba(31,42,68,.5)}
+#menuknop svg{width:26px;height:26px}
+#menuknop:active{background:var(--wit)}
+#menuknop:focus-visible{outline-offset:-8px;outline-width:3px}
+#spel{height:100%;display:grid;gap:8px 14px;
+  padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  grid-template-columns:minmax(0,1fr) min(calc(100vh - 52px),calc(100vw - 400px)) minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  grid-template-areas:"k0 veld k1" "i0 veld i1" ". veld ." "b0 veld b1"}
+@supports (height:100dvh){#spel{grid-template-columns:minmax(0,1fr) min(calc(100dvh - 52px),calc(100vw - 400px)) minmax(0,1fr)}}
+#k0{grid-area:k0;justify-self:end}#k1{grid-area:k1;justify-self:start}
+#i0{grid-area:i0;justify-self:end}#i1{grid-area:i1;justify-self:start}
+#b0{grid-area:b0;justify-self:end}#b1{grid-area:b1;justify-self:start}
+#veld{grid-area:veld;min-width:0;min-height:0;padding-top:36px;display:grid;place-items:center}
+.wie{width:100%;max-width:270px;background:var(--wit);border:3px solid #b9c2d6;border-radius:18px;padding:8px 10px 8px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 8px;align-items:center;min-width:0;
+  transition:transform .2s,background .2s}
+.wie .tkv{width:50px;height:50px;padding:3px}
+.wie .punten{font-family:var(--kop);font-size:46px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.wie .naam{grid-column:1/3;font-family:var(--kop);font-size:28px;line-height:1.02;overflow-wrap:anywhere}
+.wie .nu{grid-column:1/3;font-size:19px;line-height:1.1;color:var(--inkt);visibility:hidden;display:flex;align-items:center;gap:6px;min-height:22px}
+.wie .nu svg{width:20px;height:20px;flex:none}
+.wie.aan{background:var(--geel);border-color:var(--inkt);box-shadow:3px 4px 0 var(--inkt);transform:rotate(-1.2deg)}
+#k1.wie.aan{transform:rotate(1.2deg)}
+.wie.aan .nu{visibility:visible}
+.wie .nu{white-space:nowrap}
+.wie.breek .nu{white-space:normal}
+.wie.plus .punten{animation:plop .5s;transform-origin:100% 50%}   /* groeit naar links: blijft binnen het scherm */
+@keyframes plop{40%{transform:scale(1.5)}}
+.puntjes{display:inline-flex;gap:3px}
+.puntjes i{width:6px;height:6px;border-radius:50%;background:var(--inkt);animation:wip .9s infinite}
+.puntjes i:nth-child(2){animation-delay:.15s}.puntjes i:nth-child(3){animation-delay:.3s}
+@keyframes wip{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.info{width:100%;max-width:270px;font-size:20px;line-height:1.15;color:var(--zacht);padding:0 6px;min-width:0}
+.info b{color:var(--inkt);font-weight:400}
+#i1{text-align:right}
+#spel>.knop{width:100%;max-width:270px;padding:6px 10px;font-size:25px}
+#spel>.knop span{white-space:nowrap}
+#spel>.knop.breek span{white-space:normal}
+
+#bord{position:relative;width:var(--bord);height:var(--bord);padding:var(--rand);background:var(--wit);border:3px solid var(--inkt);border-radius:calc(var(--bord)*.035);
+  box-shadow:5px 6px 0 rgba(31,42,68,.85);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:repeat(var(--n),minmax(0,1fr));touch-action:none}
+#bord .laag{position:absolute;left:var(--rand);top:var(--rand);width:calc(100% - 2*var(--rand));height:calc(100% - 2*var(--rand));pointer-events:none;overflow:visible}
+#raster path{stroke:var(--inkt);stroke-width:var(--lijn);stroke-linecap:round;vector-effect:non-scaling-stroke;fill:none}
+#winlaag{z-index:3}
+#winlijn{stroke:var(--inkt);stroke-width:calc(var(--cel)*.085);stroke-linecap:round;vector-effect:non-scaling-stroke;fill:none;stroke-dasharray:1;stroke-dashoffset:1}
+#winlijn.aan{stroke-dashoffset:0;animation:trek .45s ease-out both}
+.vak{position:relative;z-index:1;display:grid;place-items:center;min-width:0;min-height:0;border-radius:calc(var(--cel)*.16);cursor:pointer}
+.vak:focus-visible{outline-offset:-6px;z-index:2}
+.vak .tk{width:76%;height:76%;pointer-events:none}
+.vak.vol{cursor:default}
+.vak.laatst::before{content:"";position:absolute;inset:9%;border-radius:inherit;background:rgba(255,225,105,.45)}
+.vak.winvak::before{content:"";position:absolute;inset:7%;border-radius:inherit;background:var(--geel)}
+.vak .tk{position:relative}
+.vak.nieuw .tk path{stroke-dasharray:1;animation:trek .26s ease-out both;animation-delay:calc(var(--i)*.15s)}
+.vak.nieuw .tk .stip{animation:komop .2s both;animation-delay:.3s}
+@keyframes trek{from{stroke-dashoffset:1;fill-opacity:0}to{stroke-dashoffset:0}}
+@keyframes komop{from{opacity:0}}
+#bord.dicht .vak{cursor:default}
+
+/* staand: de twee spelers boven het bord, de knoppen eronder */
+@media (orientation:portrait){
+  #spel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"k0 k1" "i0 i1" "veld veld" "b0 b1";padding-top:44px;gap:8px 10px}
+  #veld{padding-top:0}
+  #k0,#i0,#b0{justify-self:start}#k1,#i1,#b1{justify-self:end}
+  .wie,.info,#spel>.knop{max-width:340px}
+  #spel>.knop{min-height:60px}
+  .keuzes{grid-template-columns:minmax(0,1fr)}
+}
+@media (orientation:portrait) and (min-width:700px){
+  .wie{padding:10px 14px}
+  .wie .tkv{width:66px;height:66px}
+  .wie .punten{font-size:60px}
+  .wie .naam{font-size:36px}
+  .wie .nu{font-size:23px}
+  .info{font-size:23px}
+  #spel>.knop{min-height:68px;font-size:30px}
+}
+@media (max-width:620px){
+  body{font-size:19px}
+  .tekens{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tekens button{min-height:56px}
+  .kleuren button{width:52px;height:52px}
+  .knop{min-height:52px;font-size:25px}
+  .knop.groot{min-height:62px;font-size:32px}
+  .keus b{font-size:24px}.keus small{font-size:16px}
+  .paneel h2{font-size:28px}
+  .wie .tkv{width:42px;height:42px}
+  .wie .punten{font-size:40px}
+  .wie .naam{font-size:25px}
+  #spel>.knop{min-height:52px;font-size:23px}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body{font-size:19px}
+  .wie{padding:6px 9px}
+  .wie .tkv{width:42px;height:42px}
+  .wie .punten{font-size:38px}
+  .wie .naam{font-size:24px}
+  .wie .nu{font-size:17px}
+  .info{font-size:18px}
+  #spel>.knop{min-height:50px;font-size:23px}
+  /* Het bord vult hier de hoogte; de zijkolommen krijgen wat overblijft. Het bord blijft minstens 232px breed: dan valt
+     het lipje naast het huisje boven het bord en nooit over een spelerskaart. */
+  #spel{gap:6px 12px;grid-template-columns:minmax(0,1fr) max(232px,min(calc(100vh - 52px),calc(100vw - 290px))) minmax(0,1fr)}
+  @supports (height:100dvh){#spel{grid-template-columns:minmax(0,1fr) max(232px,min(calc(100dvh - 52px),calc(100vw - 290px))) minmax(0,1fr)}}
+  .keuzes{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .kleuren button{width:52px;height:52px}
+}
+@media (orientation:landscape) and (max-width:620px){.keuzes{grid-template-columns:minmax(0,1fr)}}   /* te smal voor twee kolommen met knoppen van 48px */
+@media (orientation:landscape) and (max-height:520px) and (max-width:720px){
+  .wie{padding:5px 7px}
+  .wie .nu{font-size:16px;gap:4px}
+  .wie .nu svg{width:16px;height:16px}
+  .info{font-size:17px;padding:0 3px}
+  #spel>.knop{padding:4px 6px;gap:6px}
+  #spel>.knop svg{width:22px;height:22px}
+}
+
+/* ---------- vragen en eindscherm ---------- */
+dialog{border:0;padding:0;background:none;color:var(--inkt);width:min(500px,calc(100vw - 24px));max-width:none;max-height:calc(100vh - 16px);font-family:var(--tekst);overflow:visible}
+dialog::backdrop{background:rgba(31,42,68,.6)}
+.blad{background:var(--wit);color:var(--inkt);border:3px solid var(--inkt);border-radius:24px;padding:20px 20px 22px;box-shadow:5px 7px 0 rgba(31,42,68,.9);
+  display:flex;flex-direction:column;gap:12px;text-align:center;max-height:calc(100vh - 20px);overflow-y:auto}
+.blad h2{font-family:var(--kop);font-size:clamp(34px,6vw,44px);line-height:1;overflow-wrap:anywhere;text-wrap:balance}
+.blad p{font-size:22px;color:var(--zacht)}
+.blad .rij{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+#eind{position:fixed;inset:0;z-index:50;background:rgba(31,42,68,.4);display:grid;place-items:center;overflow-y:auto;padding:46px 12px 16px}
+#eind canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#eind .blad{position:relative;width:min(500px,100%);max-height:none;overflow:visible;animation:op .4s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes op{from{opacity:0;transform:translateY(26px) scale(.92)}}
+#eind.krap{padding-top:40px;padding-bottom:6px}
+#eind.krap #eindPlaat{display:none}
+#eind.krap .blad{gap:5px;padding-top:10px;padding-bottom:12px}
+#eindPlaat{width:104px;height:104px;margin:-4px auto -4px}
+#eindPlaat .tk{width:100%;height:100%}
+.eindstand{display:flex;align-items:center;justify-content:center;gap:12px;font-family:var(--kop);font-size:48px;line-height:1}
+.eindstand .tkv{width:44px;height:44px}
+.eindstand span.s{font-family:var(--tekst);font-weight:400;color:var(--zacht);font-size:28px}
+#eind .rij{flex-direction:row;flex-wrap:wrap;justify-content:center}
+#eind .rij .knop{flex:1 1 180px}
+/* acht tekens naast elkaar passen liggend pas vanaf 1176px breed met 56px per knop; smaller: twee rijen van vier */
+@media (orientation:landscape) and (max-width:1175px){.tekens{grid-template-columns:repeat(4,minmax(0,1fr))}.tekens button{aspect-ratio:auto;min-height:56px}.tekens button .tk{height:40px}}
+@media (orientation:landscape) and (max-height:520px){
+  .onder{padding:6px 0 8px}.onder p{display:none}
+  .knop.groot{min-height:52px;font-size:28px}
+  .blad{padding:12px 18px 14px;gap:6px}
+  #eindPlaat{width:60px;height:60px}
+  #eind .blad{width:min(660px,100%)}
+  .blad h2{font-size:32px}.blad p{font-size:19px}
+  .eindstand{font-size:38px}.eindstand .tkv{width:36px;height:36px}
+  .blad .rij{gap:10px}
+  #vraag .rij{flex-direction:row;flex-wrap:wrap;justify-content:center}
+  #vraag .rij .knop{flex:1 1 200px;min-height:50px}
+  #eind{padding-top:42px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #winlijn.aan{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= startscherm ======================= -->
+<main id="start">
+  <button class="knop rondje geluid" id="geluidStart" type="button" aria-pressed="true" aria-label="Geluid">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path class="golf" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="uit" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+  </button>
+  <div class="start-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 100 100" aria-hidden="true">
+        <rect x="6" y="6" width="88" height="88" rx="14" fill="#fffdf6" stroke="#1f2a44" stroke-width="5" transform="rotate(-4 50 50)"/>
+        <g transform="rotate(-4 50 50)" fill="none" stroke-linecap="round" stroke-width="5">
+          <path d="M37 16v68M63 16v68M16 37h68M16 63h68" stroke="#1f2a44"/>
+          <path d="M19 19l12 12M31 19 19 31M71 71l12 12M83 71 71 83" stroke="#e03a3a" stroke-width="5.5"/>
+          <circle cx="50" cy="50" r="7.5" stroke="#2463d6" stroke-width="5.5"/><circle cx="77" cy="25" r="7.5" stroke="#2463d6" stroke-width="5.5"/>
+        </g>
+      </svg>
+      <div class="tekst">
+        <h1>Boter, kaas <span>en eieren</span></h1>
+        <p>Wie maakt het eerst een rij?</p>
+      </div>
+      <section class="paneel" id="standvak" aria-labelledby="h-stand" hidden>
+        <h2 id="h-stand">De stand</h2>
+        <div class="rij" id="standRij"></div>
+      </section>
+    </header>
+
+    <div class="keuzes">
+      <div class="kolom">
+        <section class="paneel" aria-labelledby="h-vorm">
+          <h2 id="h-vorm">Tegen wie?</h2>
+          <div class="kies twee" id="kiesVorm" role="group" aria-labelledby="h-vorm"></div>
+          <div id="niveauVak">
+            <p class="sub" id="h-niveau">Hoe slim is de tablet?</p>
+            <div class="kies drie" id="kiesNiveau" role="group" aria-labelledby="h-niveau" style="margin-top:8px"></div>
+          </div>
+        </section>
+        <section class="paneel" aria-labelledby="h-bord">
+          <h2 id="h-bord">Welk bord?</h2>
+          <div class="kies drie" id="kiesBord" role="group" aria-labelledby="h-bord"></div>
+        </section>
+        <section class="paneel" aria-labelledby="h-reeks">
+          <h2 id="h-reeks">Hoe lang?</h2>
+          <div class="kies drie" id="kiesReeks" role="group" aria-labelledby="h-reeks"></div>
+        </section>
+      </div>
+      <div class="kolom">
+        <section class="paneel" aria-labelledby="h-wie">
+          <h2 id="h-wie">Kies je teken en je kleur</h2>
+          <div id="spelers"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="onder">
+      <button class="knop geel groot" id="spelen" type="button">Spelen</button>
+      <p id="startTip"></p>
+    </div>
+  </div>
+</main>
+
+<!-- ======================= speelscherm ======================= -->
+<button id="menuknop" type="button" hidden aria-label="Menu: pauze, geluid of stoppen">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+</button>
+<div id="spel" hidden>
+  <section class="wie" id="k0"><span class="tkv"></span><b class="punten">0</b><span class="naam"></span><span class="nu"></span></section>
+  <section class="wie" id="k1"><span class="tkv"></span><b class="punten">0</b><span class="naam"></span><span class="nu"></span></section>
+  <p class="info" id="i0"></p>
+  <p class="info" id="i1"></p>
+  <div id="veld"><div id="bord" role="group" aria-label="Speelbord"></div></div>
+  <button class="knop" id="b0" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6 4 11l5 5"/><path d="M4 11h10a6 6 0 0 1 0 12h-3" transform="translate(0 -3.5)"/></svg><span>Zet terug</span>
+  </button>
+  <button class="knop" id="b1" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7"/><path d="M19.5 3.5v4h-4"/></svg><span>Opnieuw</span>
+  </button>
+</div>
+
+<p class="vh" id="melding" aria-live="polite"></p>
+
+<!-- een eigen vraagvenster (nooit alert of confirm) -->
+<dialog id="vraag" aria-labelledby="vraagKop">
+  <div class="blad">
+    <h2 id="vraagKop"></h2>
+    <p id="vraagTekst"></p>
+    <div class="rij" id="vraagRij"></div>
+  </div>
+</dialog>
+
+<!-- uitslag van een potje of van de reeks -->
+<div id="eind" role="dialog" aria-modal="true" aria-labelledby="eindKop" hidden>
+  <canvas id="feest" aria-hidden="true"></canvas>
+  <div class="blad">
+    <div id="eindPlaat" aria-hidden="true"></div>
+    <h2 id="eindKop" tabindex="-1"></h2>
+    <p id="eindTekst"></p>
+    <div class="eindstand" id="eindStand"></div>
+    <p id="eindGelijk"></p>
+    <div class="rij">
+      <button class="knop geel" id="volgende" type="button">Volgend potje</button>
+      <button class="knop" id="eindTerug" type="button">Terug</button>
+    </div>
+  </div>
+</div>
+
+<script src="../platform.js" defer></script>
+<script>
+(() => {
+'use strict';
+
+/*LOGICA-BEGIN*/
+/* ======================= de spelregels en de computer (zonder scherm, dus los te testen) ======================= */
+/* Een bord is een rij getallen: 0 = leeg, 1 = speler een, 2 = speler twee. Vak i ligt op rij floor(i/n), kolom i%n. */
+const BORDEN = {
+  klein:  { n: 3, k: 3, naam: 'Klein',  uitleg: '3 op een rij' },
+  middel: { n: 4, k: 4, naam: 'Middel', uitleg: '4 op een rij' },
+  groot:  { n: 5, k: 4, naam: 'Groot',  uitleg: '4 op een rij' }
+};
+const NIVEAUS = ['makkelijk', 'gewoon', 'lastig'];
+
+/* alle rijen van k vakjes (horizontaal, verticaal, twee diagonalen) op een bord van n bij n */
+const lijnenVan = (() => {
+  const kast = {};
+  return (n, k) => {
+    const sleutel = n + 'x' + k;
+    if (kast[sleutel]) return kast[sleutel];
+    const lijnen = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+        const er = r + (k - 1) * dr, ec = c + (k - 1) * dc;
+        if (er < 0 || er >= n || ec < 0 || ec >= n) continue;
+        const l = [];
+        for (let s = 0; s < k; s++) l.push((r + s * dr) * n + (c + s * dc));
+        lijnen.push(l);
+      }
+    }
+    const door = Array.from({ length: n * n }, () => []);
+    lijnen.forEach((l, i) => l.forEach(c => door[c].push(i)));
+    return (kast[sleutel] = { n, k, lijnen, door });
+  };
+})();
+
+/* Maakt het teken op vak c een rij af? Geeft het nummer van die rij, of -1. */
+function winLijnBij(b, L, c) {
+  const p = b[c];
+  if (!p) return -1;
+  for (const li of L.door[c]) {
+    const l = L.lijnen[li];
+    let ok = true;
+    for (let s = 0; s < l.length; s++) if (b[l[s]] !== p) { ok = false; break; }
+    if (ok) return li;
+  }
+  return -1;
+}
+/* Alle rijen die het teken op vak c afmaakt, elk van begin tot eind (dus ook vijf op een rij waar vier genoeg is, en
+   twee rijen tegelijk). Geeft een lijst van rijen; elke rij is een lijst vakjes in volgorde. */
+function winRijenBij(b, n, k, c) {
+  const p = b[c], uit = [];
+  if (!p) return uit;
+  const r0 = Math.floor(c / n), k0 = c % n;
+  for (const [dr, dk] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const rij = [c];
+    for (const s of [-1, 1]) {
+      for (let r = r0 + s * dr, kk = k0 + s * dk; r >= 0 && r < n && kk >= 0 && kk < n && b[r * n + kk] === p; r += s * dr, kk += s * dk) {
+        if (s < 0) rij.unshift(r * n + kk); else rij.push(r * n + kk);
+      }
+    }
+    if (rij.length >= k) uit.push(rij);
+  }
+  return uit;
+}
+/* Kijkt het hele bord na: { wie: 1 of 2, lijn } of null. */
+function uitslag(b, L) {
+  for (let li = 0; li < L.lijnen.length; li++) {
+    const l = L.lijnen[li], p = b[l[0]];
+    if (!p) continue;
+    let ok = true;
+    for (let s = 1; s < l.length; s++) if (b[l[s]] !== p) { ok = false; break; }
+    if (ok) return { wie: p, lijn: li };
+  }
+  return null;
+}
+function aantalLeeg(b) { let e = 0; for (let i = 0; i < b.length; i++) if (!b[i]) e++; return e; }
+/* Kan er nog iemand winnen, als speler 'aanZet' (1 of 2) nu mag? Een rij telt nog mee als er geen teken van de ander
+   in staat EN de speler nog genoeg beurten krijgt om hem vol te maken. */
+function kanNogWinnen(b, L, aanZet) {
+  const e = aantalLeeg(b);
+  const z1 = aanZet === 1 ? Math.ceil(e / 2) : Math.floor(e / 2), z2 = e - z1;
+  for (const l of L.lijnen) {
+    let a = 0, d = 0;
+    for (let s = 0; s < l.length; s++) { const v = b[l[s]]; if (v === 1) a++; else if (v === 2) d++; }
+    if (d === 0 && L.k - a <= z1) return true;
+    if (a === 0 && L.k - d <= z2) return true;
+  }
+  return false;
+}
+/* alle vakjes waarmee speler p meteen een rij afmaakt */
+function winZetten(b, L, p) {
+  const uit = [];
+  for (const l of L.lijnen) {
+    let mijn = 0, leeg = -1, ander = false;
+    for (let s = 0; s < l.length; s++) { const v = b[l[s]]; if (v === p) mijn++; else if (v === 0) leeg = l[s]; else { ander = true; break; } }
+    if (!ander && mijn === L.k - 1 && leeg >= 0 && !uit.includes(leeg)) uit.push(leeg);
+  }
+  return uit;
+}
+/* Hoe aantrekkelijk is vak c voor speler p, zonder vooruit te denken? 'aanval' telt voor een eigen rij waar nog maar
+   twee tekens aan ontbreken, 'afweer' voor zo'n rij van de ander. */
+function celWaarde(b, L, c, p, aanval = 12, afweer = 9, opbouw = 4) {
+  let s = 0;
+  for (const li of L.door[c]) {
+    const l = L.lijnen[li];
+    let mijn = 0, ander = 0;
+    for (let t = 0; t < l.length; t++) { const v = b[l[t]]; if (v === p) mijn++; else if (v) ander++; }
+    if (!ander) s += mijn >= L.k - 2 ? aanval : mijn >= L.k - 3 && mijn > 0 ? opbouw : 1;
+    else if (!mijn) s += ander >= L.k - 2 ? afweer : ander >= L.k - 3 ? 3 : 1;
+  }
+  return s;
+}
+function vrijeVakken(b) { const v = []; for (let i = 0; i < b.length; i++) if (!b[i]) v.push(i); return v; }
+function heeftBuur(b, n, c) {
+  const r = Math.floor(c / n), k = c % n;
+  for (let dr = -1; dr <= 1; dr++) for (let dk = -1; dk <= 1; dk++) {
+    if (!dr && !dk) continue;
+    const rr = r + dr, kk = k + dk;
+    if (rr >= 0 && rr < n && kk >= 0 && kk < n && b[rr * n + kk]) return true;
+  }
+  return false;
+}
+/* Makkelijk: speelt vaak zomaar ergens (liefst in de buurt van wat er al staat, dat ziet er bedoeld uit), ziet de
+   eigen winst maar de helft van de keren en houdt de ander meestal niet tegen. Een kind van vijf kan hier echt van winnen. */
+function kiesMakkelijk(b, L, p, rnd) {
+  const kies = a => a[Math.floor(rnd() * a.length)];
+  const vrij = vrijeVakken(b);
+  const win = winZetten(b, L, p), blok = winZetten(b, L, 3 - p);
+  if (win.length && rnd() < (L.n === 3 ? .5 : .32)) return kies(win);
+  if (blok.length && rnd() < (L.n === 3 ? .3 : .22)) return kies(blok);
+  let rest = vrij.filter(c => !blok.includes(c) && !win.includes(c));     // de kans is gemist: dan ook echt ergens anders
+  if (!rest.length) rest = vrij;
+  if (rnd() < .6) { const buren = rest.filter(c => heeftBuur(b, L.n, c)); if (buren.length) return kies(buren); }
+  return kies(rest);
+}
+/* Gewoon: pakt altijd de winnende zet, houdt de ander meestal tegen en zet verder op een redelijk vak. Hij let niet altijd
+   op: daardoor kan een oplettend kind op elk bord van hem winnen. Per bordgrootte (n) staat hier hoe oplettend hij is:
+   'blok'   hoe vaak hij een bijna volle rij van de ander dichtzet;
+   'dubbel' hoe vaak hij het vak pakt waarmee de ander twee rijen tegelijk zou dreigen;
+   'los'    hoe vaak hij zomaar een vak bij de andere tekens neemt;
+   'best'   hoe vaak hij anders het allerbeste vak kiest (en niet een van de beste drie);
+   'aanval', 'afweer', 'opbouw': de gewichten voor celWaarde.
+   Op het grote bord wint wie het eerst een open rij van drie krijgt. Met de gewichten van het kleine bord bouwt de computer
+   daar zo doelgericht aan dat een kind kansloos is; daarom speelt hij er losser en let hij meer op de rijen van de ander.
+   Op het middelbord kan alleen gewonnen worden als iemand vergeet te blokkeren; daarom vergeet hij dat daar vaker.
+   De getallen zijn afgesteld met gesimuleerde spelers over duizenden potjes. */
+const GEWOON = {
+  3: { blok: .8, dubbel: 0, los: .15, best: .7 },
+  4: { blok: .65, dubbel: 0, los: .4, best: .6 },
+  5: { blok: .7, dubbel: .85, los: .7, best: .6, aanval: 6, afweer: 8, opbouw: 3 }
+};
+function kiesGewoon(b, L, p, rnd) {
+  const kies = a => a[Math.floor(rnd() * a.length)];
+  const G = GEWOON[L.n] || GEWOON[3];
+  const win = winZetten(b, L, p);
+  if (win.length) return kies(win);
+  const blok = winZetten(b, L, 3 - p);
+  if (blok.length && rnd() < G.blok) return kies(blok);
+  let vrij = vrijeVakken(b).filter(c => !blok.includes(c));               // niet opgelet: dan ook echt ergens anders
+  if (!vrij.length) vrij = vrijeVakken(b);
+  if (G.dubbel && rnd() < G.dubbel) {                                       // ziet hij dat de ander twee rijen tegelijk kan dreigen?
+    const q = 3 - p, dub = vrij.filter(c => { b[c] = q; const n = winZetten(b, L, q).length; b[c] = 0; return n >= 2; });
+    if (dub.length) return kies(dub);
+  }
+  if (rnd() < G.los) { const buren = vrij.filter(c => heeftBuur(b, L.n, c)); return kies(buren.length ? buren : vrij); }
+  const lijst = vrij.map(c => ({ c, w: celWaarde(b, L, c, p, G.aanval, G.afweer, G.opbouw) + rnd() * .5 })).sort((x, y) => y.w - x.w);
+  if (rnd() < G.best || lijst.length < 3) return lijst[0].c;
+  return kies(lijst.slice(0, 3)).c;
+}
+
+/* Lastig: vooruit zoeken (negamax met alfa-beta, steeds een zet dieper), met een geheugen voor stellingen die al bekeken
+   zijn. Op 3x3 wordt het hele spel uitgerekend: dan verliest de computer nooit. Op de grotere borden zoekt hij zo diep als
+   in de tijd past en schat hij de rest met 'stat'. Het is een generator: tussen de takken door geeft hij de pagina lucht. */
+function* zoekKern(b0, L, p, o) {
+  const N = b0.length, k = L.k, lijnen = L.lijnen, door = L.door, nl = lijnen.length;
+  const b = Uint8Array.from(b0), c1 = new Uint8Array(nl), c2 = new Uint8Array(nl);
+  const M3 = []; { let m = 1; for (let i = 0; i < N; i++) { M3.push(m); m *= 3; } }
+  let leeg = 0, sleutel = 0;
+  for (let i = 0; i < N; i++) {
+    if (!b[i]) { leeg++; continue; }
+    sleutel += b[i] * M3[i];
+    for (const li of door[i]) (b[i] === 1 ? c1 : c2)[li]++;
+  }
+  const WIN = 100000, GRENS = WIN - 1000;
+  const GEW = new Int32Array(k + 1), ORD = new Int32Array(k + 1), ORDA = new Int32Array(k + 1);
+  for (let a = 0; a <= k; a++) {
+    GEW[a] = a >= k - 1 ? 40 : a === k - 2 ? 9 : a === k - 3 ? 2 : 0;
+    ORD[a] = a >= k - 1 ? 5000 : a === k - 2 ? 24 : a === k - 3 ? 5 : 1;
+    ORDA[a] = a >= k - 1 ? 900 : a === k - 2 ? 18 : a === k - 3 ? 4 : 0;
+  }
+  if (k === 3) { GEW[0] = 0; GEW[1] = 2; }
+  const tt = new Map();
+  const nu = o.nu, eind = o.tijd > 0 ? nu() + o.tijd : Infinity;
+  const AF = { af: true };
+  let knopen = 0;
+
+  function doe(c, q) {
+    b[c] = q; leeg--; sleutel += q * M3[c];
+    const cnt = q === 1 ? c1 : c2, d = door[c];
+    let win = false;
+    for (let i = 0; i < d.length; i++) if (++cnt[d[i]] === k) win = true;
+    return win;
+  }
+  function terug(c, q) {
+    b[c] = 0; leeg++; sleutel -= q * M3[c];
+    const cnt = q === 1 ? c1 : c2, d = door[c];
+    for (let i = 0; i < d.length; i++) cnt[d[i]]--;
+  }
+  function stat(q) {
+    let s = 0;
+    for (let li = 0; li < nl; li++) {
+      const a = c1[li], d = c2[li];
+      if (a) { if (!d) s += GEW[a]; } else if (d) s -= GEW[d];
+    }
+    return q === 1 ? s + 3 : -s + 3;                 // +3: wie aan zet is heeft een klein voordeel
+  }
+  function levend() {
+    for (let li = 0; li < nl; li++) if (!c1[li] || !c2[li]) return true;
+    return false;
+  }
+  /* Dreigingen voor wie aan zet is (q): -2 = q kan nu zelf winnen, -3 = de ander dreigt op twee plekken tegelijk (niet te houden),
+     een vaknummer = de ander dreigt op precies een plek (dat vak moet dicht), -1 = niets aan de hand. */
+  function dreig(q) {
+    const mijn = q === 1 ? c1 : c2, ander = q === 1 ? c2 : c1;
+    let plek = -1, dubbel = false;
+    for (let li = 0; li < nl; li++) {
+      if (mijn[li] === k - 1) { if (!ander[li]) return -2; }
+      else if (ander[li] === k - 1 && !mijn[li]) {
+        const l = lijnen[li];
+        let c = -1;
+        for (let s = 0; s < k; s++) if (!b[l[s]]) { c = l[s]; break; }
+        if (plek < 0) plek = c; else if (plek !== c) dubbel = true;
+      }
+    }
+    return dubbel ? -3 : plek;
+  }
+  function orden(q, eerst, schud) {
+    const mijn = q === 1 ? c1 : c2, ander = q === 1 ? c2 : c1, lijst = [];
+    for (let c = 0; c < N; c++) {
+      if (b[c]) continue;
+      let s = 0;
+      const d = door[c];
+      for (let i = 0; i < d.length; i++) { const a = mijn[d[i]], z = ander[d[i]]; if (!z) s += ORD[a]; else if (!a) s += ORDA[z]; }
+      if (c === eerst) s += 1e6;
+      if (schud) s += o.rnd() * .9;
+      lijst.push(Math.round(s * 16) * 32 + c);                         // waarde en vak in een getal: sorteren zonder objecten
+    }
+    lijst.sort((x, y) => y - x);
+    for (let i = 0; i < lijst.length; i++) lijst[i] = lijst[i] - Math.floor(lijst[i] / 32) * 32;
+    return lijst;
+  }
+  function nm(q, diepte, alfa, beta, ply) {
+    if ((++knopen & 1023) === 0 && nu() > eind) throw AF;
+    if (leeg === 0 || !levend()) return 0;
+    const dr = dreig(q);
+    if (dr === -2) return WIN - ply - 1;
+    if (dr === -3) return -(WIN - ply - 2);
+    if (dr >= 0) {                                    // gedwongen zet: kost geen zoekdiepte
+      doe(dr, q);
+      const v = -nm(3 - q, diepte, -beta, -alfa, ply + 1);
+      terug(dr, q);
+      return v;
+    }
+    if (diepte <= 0) return stat(q);
+    const a0 = alfa, e = tt.get(sleutel);
+    let ttZet = -1;
+    if (e) {
+      ttZet = e.z;
+      if (e.d >= diepte) {
+        let v = e.v;
+        if (v > GRENS) v -= ply; else if (v < -GRENS) v += ply;
+        if (e.f === 0) return v;
+        if (e.f === 1) { if (v >= beta) return v; } else if (v <= alfa) return v;
+      }
+    }
+    const zetten = orden(q, ttZet, false);
+    let best = -Infinity, bz = -1;
+    for (let i = 0; i < zetten.length; i++) {
+      const c = zetten[i];
+      let v;
+      if (doe(c, q)) v = WIN - ply - 1;
+      else v = -nm(3 - q, diepte - 1, -beta, -alfa, ply + 1);
+      terug(c, q);
+      if (v > best) { best = v; bz = c; }
+      if (v > alfa) alfa = v;
+      if (alfa >= beta) break;
+    }
+    let sv = best;
+    if (sv > GRENS) sv += ply; else if (sv < -GRENS) sv -= ply;
+    tt.set(sleutel, { d: diepte, f: best <= a0 ? 2 : best >= beta ? 1 : 0, v: sv, z: bz });
+    return best;
+  }
+
+  /* dezelfde zoekstap, maar dan voor de eerste laag onder de wortel: na elke tak krijgt de pagina even lucht */
+  function* nmLucht(q, diepte, alfa, beta, ply) {
+    if ((++knopen & 1023) === 0 && nu() > eind) throw AF;
+    if (leeg === 0 || !levend()) return 0;
+    const dr = dreig(q);
+    if (dr === -2) return WIN - ply - 1;
+    if (dr === -3) return -(WIN - ply - 2);
+    if (dr >= 0) {                                    // gedwongen zet: kost geen zoekdiepte
+      doe(dr, q);
+      const v = -nm(3 - q, diepte, -beta, -alfa, ply + 1);
+      terug(dr, q);
+      return v;
+    }
+    if (diepte <= 0) return stat(q);
+    const a0 = alfa, e = tt.get(sleutel);
+    let ttZet = -1;
+    if (e) {
+      ttZet = e.z;
+      if (e.d >= diepte) {
+        let v = e.v;
+        if (v > GRENS) v -= ply; else if (v < -GRENS) v += ply;
+        if (e.f === 0) return v;
+        if (e.f === 1) { if (v >= beta) return v; } else if (v <= alfa) return v;
+      }
+    }
+    const zetten = orden(q, ttZet, false);
+    let best = -Infinity, bz = -1;
+    for (let i = 0; i < zetten.length; i++) {
+      const c = zetten[i];
+      let v;
+      if (doe(c, q)) v = WIN - ply - 1;
+      else v = -nm(3 - q, diepte - 1, -beta, -alfa, ply + 1);
+      terug(c, q);
+      if (v > best) { best = v; bz = c; }
+      if (v > alfa) alfa = v;
+      if (alfa >= beta) break;
+      yield 0;
+    }
+    let sv = best;
+    if (sv > GRENS) sv += ply; else if (sv < -GRENS) sv -= ply;
+    tt.set(sleutel, { d: diepte, f: best <= a0 ? 2 : best >= beta ? 1 : 0, v: sv, z: bz });
+    return best;
+  }
+
+  const precies = N <= 9;                             // 3x3: elke eerste zet exact waarderen
+  let lijst = orden(p, -1, true);
+  let beste = { zet: lijst.length ? lijst[0] : -1, gelijken: lijst.length ? [lijst[0]] : [], waarde: 0, diepte: 0 };
+  if (lijst.length <= 1) return beste;
+  try {
+    for (let d = 1; d <= leeg; d++) {
+      lijst = orden(p, d > 1 ? beste.zet : -1, d === 1);
+      let alfa = -Infinity, top = -Infinity, topZet = -1, gelijken = [];
+      for (const c of lijst) {
+        let v;
+        if (doe(c, p)) v = WIN - 1;
+        else v = -(yield* nmLucht(3 - p, d - 1, -Infinity, precies ? Infinity : -alfa, 1));
+        terug(c, p);
+        if (v > top) { top = v; topZet = c; gelijken = [c]; } else if (v === top && precies) gelijken.push(c);
+        if (v > alfa) alfa = v;
+        yield 0;
+      }
+      beste = { zet: topZet, gelijken, waarde: top, diepte: d };
+      if (top > GRENS || top < -GRENS) break;        // gedwongen winst of verlies gevonden: dieper kijken verandert niets
+    }
+  } catch (x) { if (x !== AF) throw x; }
+  return beste;
+}
+function zoekNu(b, L, p, opt) {                       // in een keer, voor tests
+  const o = Object.assign({ tijd: 0, rnd: Math.random, nu: () => performance.now() }, opt);
+  const g = zoekKern(b, L, p, o);
+  for (;;) { const r = g.next(); if (r.done) return r.value; }
+}
+async function zoekRustig(b, L, p, opt) {             // in stukjes, zodat het scherm blijft bewegen
+  const o = Object.assign({ tijd: 0, rnd: Math.random, nu: () => performance.now(), adem: () => new Promise(r => setTimeout(r, 0)) }, opt);
+  const g = zoekKern(b, L, p, o);
+  let t = o.nu();
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+    if (o.stop && o.stop.stop) return null;
+    if (o.nu() - t > 9) { await o.adem(); t = o.nu(); }
+  }
+}
+/* De ene ingang voor het spel: welke zet doet de computer (speler p) op bord b? Geeft een belofte met het vaknummer. */
+async function kiesZet(b, L, p, niveau, opt) {
+  const rnd = (opt && opt.rnd) || Math.random;
+  if (niveau === 'makkelijk') return kiesMakkelijk(b, L, p, rnd);
+  if (niveau === 'gewoon') return kiesGewoon(b, L, p, rnd);
+  const klein = b.length <= 9;
+  const r = await zoekRustig(b, L, p, Object.assign({ tijd: klein ? 0 : 420 }, opt));
+  if (!r) return -1;
+  if (klein && r.gelijken.length > 1) return r.gelijken[Math.floor(rnd() * r.gelijken.length)];
+  return r.zet;
+}
+/*LOGICA-EIND*/
+
+/* ======================= tekens en kleuren ======================= */
+const cirkel = (x, y, r) => `M${x} ${y - r}a${r} ${r} 0 1 0 .1 0z`;
+const sterPad = (() => {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 16 : 37, h = (-90 + i * 36) * Math.PI / 180;
+    p.push((50 + r * Math.cos(h)).toFixed(1) + ' ' + (53 + r * Math.sin(h)).toFixed(1));
+  }
+  return 'M' + p.join('L') + 'z';
+})();
+const stralen = (() => {
+  let d = '';
+  for (let i = 0; i < 8; i++) {
+    const h = i * 45 * Math.PI / 180, x = Math.cos(h), y = Math.sin(h);
+    d += `M${(50 + 25 * x).toFixed(1)} ${(50 + 25 * y).toFixed(1)}L${(50 + 38 * x).toFixed(1)} ${(50 + 38 * y).toFixed(1)}`;
+  }
+  return d;
+})();
+const blaadjes = (() => {
+  let d = '';
+  for (let i = 0; i < 5; i++) {
+    const h = (-90 + i * 72) * Math.PI / 180;
+    d += cirkel(+(50 + 16 * Math.cos(h)).toFixed(1), +(36 + 16 * Math.sin(h)).toFixed(1), 9.5);
+  }
+  return d;
+})();
+/* Elk teken is een paar stiftlijnen in een vak van 100 bij 100. 'd' = dichte vorm (krijgt een lichte vulling), 'o' = open lijn. */
+const TEKENS = [
+  { id: 'kruis', naam: 'kruisje', paden: [['o', 'M24 24 76 76'], ['o', 'M76 24 24 76']] },
+  { id: 'rond',  naam: 'rondje',  paden: [['d', cirkel(50, 50, 31)]] },
+  { id: 'ster',  naam: 'ster',    paden: [['d fijn', sterPad]] },
+  { id: 'hart',  naam: 'hart',    paden: [['d', 'M50 82C22 62 12 42 22 28c9-12 24-8 28 6 4-14 19-18 28-6 10 14 0 34-28 54z']] },
+  { id: 'zon',   naam: 'zon',     paden: [['d fijn', cirkel(50, 50, 14)], ['o fijn', stralen]] },
+  { id: 'maan',  naam: 'maan',    paden: [['d', 'M58 15a36 36 0 1 0 28 50A30 30 0 0 1 58 15z']] },
+  { id: 'bloem', naam: 'bloem',   paden: [['d fijn', blaadjes], ['o fijn', 'M50 58v30M50 80c7-10 17-11 23-7-6 8-15 9-23 7']] },
+  { id: 'vis',   naam: 'vis',     paden: [['d fijn', 'M12 50C24 30 50 27 66 50 50 73 24 70 12 50z'], ['d fijn', 'M66 50 87 32v36z']], stip: [29, 46, 4] }
+];
+const KLEUREN = [
+  { id: 'rood', naam: 'rood', hex: '#e03a3a' },
+  { id: 'blauw', naam: 'blauw', hex: '#2463d6' },
+  { id: 'groen', naam: 'groen', hex: '#1c9750' },
+  { id: 'oranje', naam: 'oranje', hex: '#f07c12' },
+  { id: 'paars', naam: 'paars', hex: '#8545cc' },
+  { id: 'roze', naam: 'roze', hex: '#de4596' }
+];
+const tekenVan = id => TEKENS.find(t => t.id === id) || TEKENS[0];
+const kleurVan = id => (KLEUREN.find(k => k.id === id) || KLEUREN[0]).hex;
+function tekenSvg(id, kleur) {
+  const t = tekenVan(id);
+  return `<svg class="tk" viewBox="0 0 100 100" aria-hidden="true" style="color:${kleur}">` +
+    t.paden.map((p, i) => `<path class="${p[0]}" style="--i:${i}" pathLength="1" d="${p[1]}"/>`).join('') +
+    (t.stip ? `<circle class="stip" cx="${t.stip[0]}" cy="${t.stip[1]}" r="${t.stip[2]}"/>` : '') + '</svg>';
+}
+
+/* ======================= hulpjes ======================= */
+const SLEUTEL = 'boterkaas-v1';
+const $ = id => document.getElementById(id);
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+const veilig = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function zeg(tekst) { $('melding').textContent = tekst; }
+
+/* Na elke schermwissel doen knoppen een halve tel niets, zodat een dubbele tik niet meteen het volgende wegtikt. */
+let slot = 0;
+function wissel() { slot = performance.now() + 500; }
+const opSlot = () => performance.now() < slot;
+/* Een tik op een knop. Telt bij het loslaten ('pointerup'), zodat hij ook werkt als er nog een andere vinger op het scherm
+   ligt: van zo'n tik maakt de browser geen 'click'. 'click' is er alleen voor het toetsenbord en voor hulpmiddelen: die
+   geven geen pointerType mee en tellen geen muisklikken (detail is 0). Een oude browser die bij een echte klik geen
+   pointerType meegeeft, wordt herkend aan de tik die er vlak voor al was. Elke tik houdt rekening met het slot hierboven
+   en met uitgezette knoppen.
+   'vind' zoekt bij een gebeurtenis de knop waar het om gaat; zonder 'vind' is dat 'el' zelf. Zo werkt het ook voor een
+   groep knoppen die steeds opnieuw getekend wordt. 'doe' krijgt die knop mee. */
+function tik(el, doe, vind) {
+  if (!vind) vind = () => el;
+  const neer = new Map();
+  let laatst = -1e9;
+  const vuur = (k, e) => { if (opSlot() || k.disabled || k.getAttribute('aria-disabled') === 'true') return; doe(k, e); };
+  el.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const k = vind(e); if (k) neer.set(e.pointerId, { k, x: e.clientX, y: e.clientY });
+  });
+  el.addEventListener('pointerup', e => {
+    const n = neer.get(e.pointerId); if (!n) return;
+    neer.delete(e.pointerId);
+    if (vind(e) !== n.k || Math.hypot(e.clientX - n.x, e.clientY - n.y) > 24) return;   // weggeschoven: geen tik
+    laatst = performance.now();
+    vuur(n.k, e);
+  });
+  el.addEventListener('pointercancel', e => { neer.delete(e.pointerId); });             // de browser ging schuiven
+  /* De tik is bij het loslaten al afgehandeld. Zonder dit zou de browser er daarna nog een 'click' van maken, en die
+     komt terecht op wat er dan onder de vinger staat (bijvoorbeeld een naamvak op het volgende scherm). */
+  el.addEventListener('touchend', e => { if (e.cancelable && vind(e)) e.preventDefault(); }, { passive: false });
+  el.addEventListener('click', e => {
+    const k = vind(e); if (!k) return;
+    if (e.pointerType || (e.detail > 0 && performance.now() - laatst < 700)) return;
+    vuur(k, e);
+  });
+}
+
+/* ---------- bewaren ---------- */
+const legeStand = () => ({ w: [0, 0], g: 0, n: 0 });
+const inst = {
+  vorm: 'tablet', niveau: 'makkelijk', bord: 'klein', reeks: 0, geluid: true,
+  spelers: [{ naam: '', teken: 'kruis', kleur: 'rood' }, { naam: '', teken: 'rond', kleur: 'blauw' }],
+  stand: { samen: legeStand(), tablet: legeStand() },
+  spel: null
+};
+const telling = v => Number.isInteger(v) && v >= 0 && v < 100000;
+function leesSpel(o) {                 // een bewaard potje, streng nagekeken; null als er iets niet klopt
+  if (!o || typeof o !== 'object' || !BORDEN[o.bord]) return null;
+  if (o.vorm !== 'samen' && o.vorm !== 'tablet') return null;
+  if (!NIVEAUS.includes(o.niveau)) return null;
+  if (o.starter !== 0 && o.starter !== 1) return null;
+  if (!Array.isArray(o.zetten)) return null;
+  const { n, k } = BORDEN[o.bord], L = lijnenVan(n, k), b = new Uint8Array(n * n);
+  if (o.zetten.length >= n * n) return null;
+  for (let i = 0; i < o.zetten.length; i++) {
+    const c = o.zetten[i];
+    if (!Number.isInteger(c) || c < 0 || c >= n * n || b[c]) return null;
+    b[c] = (o.starter + i) % 2 + 1;
+    if (winLijnBij(b, L, c) >= 0) return null;
+  }
+  return { bord: o.bord, vorm: o.vorm, niveau: o.niveau, starter: o.starter, zetten: o.zetten.slice(), door: o.door === true };
+}
+function laad() {
+  try {
+    const o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if (o.vorm === 'samen' || o.vorm === 'tablet') inst.vorm = o.vorm;
+    if (NIVEAUS.includes(o.niveau)) inst.niveau = o.niveau;
+    if (typeof o.bord === 'string' && Object.prototype.hasOwnProperty.call(BORDEN, o.bord)) inst.bord = o.bord;
+    if ([0, 3, 5].includes(o.reeks)) inst.reeks = o.reeks;
+    if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+    if (Array.isArray(o.spelers)) {
+      for (let i = 0; i < 2; i++) {
+        const s = o.spelers[i];
+        if (!s || typeof s !== 'object') continue;
+        if (typeof s.naam === 'string') inst.spelers[i].naam = s.naam.slice(0, 10);
+        if (TEKENS.some(t => t.id === s.teken)) inst.spelers[i].teken = s.teken;
+        if (KLEUREN.some(k => k.id === s.kleur)) inst.spelers[i].kleur = s.kleur;
+      }
+      const [a, z] = inst.spelers;      // nooit twee keer hetzelfde teken of dezelfde kleur
+      if (a.teken === z.teken) z.teken = TEKENS.find(t => t.id !== a.teken).id;
+      if (a.kleur === z.kleur) z.kleur = KLEUREN.find(k => k.id !== a.kleur).id;
+    }
+    if (o.stand && typeof o.stand === 'object') {
+      for (const v of ['samen', 'tablet']) {
+        const s = o.stand[v];
+        if (s && typeof s === 'object' && Array.isArray(s.w) && telling(s.w[0]) && telling(s.w[1]) && telling(s.g) && telling(s.n)) {
+          inst.stand[v] = { w: [s.w[0], s.w[1]], g: s.g, n: s.n };
+        }
+      }
+    }
+    inst.spel = leesSpel(o.spel);
+  } catch (e) { /* geen of kapotte opslag: dan gewoon de standaardkeuzes */ }
+}
+function bewaar() {
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(inst)); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+
+/* ---------- geluid (alleen zelfgemaakte piepjes, pas na een echte tik) ---------- */
+let ac = null, wekt = null;
+function wekGeluid(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended' && !wekt) {
+      const p = ac.resume();
+      if (p && p.then) { wekt = p.then(() => { wekt = null; }, () => { wekt = null; }); }
+    }
+  } catch (e2) { ac = null; wekt = null; }
+}
+function toon(freq, duur, wacht = 0, soort = 'sine', sterkte = .16, naar = 0) {
+  if (!inst.geluid || !ac) return;
+  if (ac.state !== 'running') {
+    if (wekt) wekt.then(() => { if (ac && ac.state === 'running') toon(freq, duur, wacht, soort, sterkte, naar); });
+    return;
+  }
+  try {
+    const t = ac.currentTime + wacht, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soort; o.frequency.setValueAtTime(freq, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(sterkte, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur + .03);
+  } catch (e) { /* geluid is nooit belangrijker dan het spel */ }
+}
+const klank = {
+  zet(p) { p ? toon(330, .13, 0, 'triangle', .16, 470) : toon(470, .13, 0, 'triangle', .16, 660); },
+  kies() { toon(620, .06, 0, 'triangle', .1); },
+  terug() { toon(420, .12, 0, 'sine', .13, 280); },
+  gelijk() { toon(440, .16, 0, 'triangle', .14); toon(440, .24, .2, 'triangle', .14); },
+  mis() { toon(300, .18, 0, 'sine', .14, 220); toon(220, .3, .2, 'sine', .14, 170); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => toon(f, i === 3 ? .4 : .14, i * .12, 'triangle', .18)); },
+  feest() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => toon(f, i === 6 ? .6 : .15, i * .13, 'triangle', .18)); }
+};
+function toonGeluidKnop() {
+  const k = $('geluidStart');
+  k.setAttribute('aria-pressed', String(inst.geluid));
+  k.setAttribute('aria-label', inst.geluid ? 'Geluid staat aan. Tik om uit te zetten.' : 'Geluid staat uit. Tik om aan te zetten.');
+}
+function wisselGeluid() { inst.geluid = !inst.geluid; bewaar(); toonGeluidKnop(); wekGeluid(); klank.kies(); }
+tik($('geluidStart'), wisselGeluid);
+for (const soort of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(soort, wekGeluid, { capture: true, passive: true });
+
+/* ======================= namen ======================= */
+/* Speler 0 is altijd een mens. Speler 1 is een mens (Samen) of het toestel zelf. Zonder naam heet je tegen het toestel 'Jij'.
+   Het toestel heet 'tablet', en op een telefoon 'telefoon'. (In de opslag en in de code heet die spelvorm altijd 'tablet'.) */
+const TOESTEL = Math.min(screen.width, screen.height) < 600 ? 'telefoon' : 'tablet';
+const Toestel = TOESTEL[0].toUpperCase() + TOESTEL.slice(1);
+const huidigeVorm = () => S.fase === 'start' ? inst.vorm : S.vorm;
+const isToestel = (i, vorm = huidigeVorm()) => i === 1 && vorm === 'tablet';
+function naamVan(i, vorm = huidigeVorm()) {          // los, op een kaartje: 'Tablet'
+  if (isToestel(i, vorm)) return Toestel;
+  const n = inst.spelers[i].naam.trim();
+  if (n) return n;
+  return vorm === 'tablet' ? 'Jij' : 'Speler ' + (i + 1);
+}
+/* in een zin krijgt het toestel een lidwoord: 'De tablet wint!', 'Nu mag de tablet beginnen.' */
+const inZin = (i, vooraan) => isToestel(i) ? (vooraan ? 'De ' : 'de ') + TOESTEL : naamVan(i);
+const isJij = i => naamVan(i) === 'Jij';
+const zinBeurt = i => isJij(i) ? 'Jij bent aan de beurt.' : inZin(i, true) + ' is aan de beurt.';
+const zinWint = i => isJij(i) ? 'Jij wint!' : inZin(i, true) + ' wint!';
+const zinBegint = i => isJij(i) ? 'Jij mag beginnen.' : inZin(i, true) + ' mag beginnen.';
+const tekenSpeler = i => tekenSvg(inst.spelers[i].teken, kleurVan(inst.spelers[i].kleur));
+
+/* ======================= startscherm ======================= */
+const start = $('start'), spel = $('spel'), eind = $('eind'), bord = $('bord'), veld = $('veld');
+function miniBord(n) {
+  let d = '';
+  for (let i = 1; i < n; i++) { const x = (4 + i * 40 / n).toFixed(1); d += `M${x} 5v38M5 ${x}h38`; }
+  return `<svg class="mini" viewBox="0 0 48 48" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="${n === 3 ? 3.4 : n === 4 ? 2.8 : 2.4}" stroke-linecap="round"/></svg>`;
+}
+const keus = (soort, waarde, aan, kop, klein, extra = '', label = '') =>
+  `<button type="button" class="keus" data-${soort}="${waarde}" aria-pressed="${aan}"${label ? ` aria-label="${veilig(label)}"` : ''}>${extra}<span class="t"><b>${kop}</b>${klein ? `<small>${klein}</small>` : ''}</span></button>`;
+function tekenStart() {
+  $('kiesVorm').innerHTML =
+    keus('vorm', 'tablet', inst.vorm === 'tablet', 'Tegen de ' + TOESTEL, 'jij alleen') +
+    keus('vorm', 'samen', inst.vorm === 'samen', 'Samen', 'om de beurt');
+  $('kiesNiveau').innerHTML =
+    keus('niveau', 'makkelijk', inst.niveau === 'makkelijk', 'Makkelijk', '') +
+    keus('niveau', 'gewoon', inst.niveau === 'gewoon', 'Gewoon', '') +
+    keus('niveau', 'lastig', inst.niveau === 'lastig', 'Lastig', '');
+  $('niveauVak').hidden = inst.vorm !== 'tablet';
+  $('h-niveau').textContent = `Hoe slim is de ${TOESTEL}?`;
+  $('kiesBord').innerHTML = Object.keys(BORDEN).map(id => {
+    const B = BORDEN[id];
+    return keus('bord', id, inst.bord === id, B.naam, B.uitleg, miniBord(B.n), `${B.naam}: ${B.n} bij ${B.n} vakjes, ${B.uitleg}`);
+  }).join('');
+  $('kiesReeks').innerHTML =
+    keus('reeks', 0, inst.reeks === 0, 'Vrij', 'zo lang je wilt') +
+    keus('reeks', 3, inst.reeks === 3, 'Beste van&nbsp;3', 'wie wint er 2?') +
+    keus('reeks', 5, inst.reeks === 5, 'Beste van&nbsp;5', 'wie wint er 3?');
+  tekenSpelers();
+  tekenStandStart();
+  toonGeluidKnop();
+  pasKnoppen();
+}
+function tekenSpelers(focus) {
+  $('spelers').innerHTML = [0, 1].map(i => {
+    const s = inst.spelers[i], tablet = i === 1 && inst.vorm === 'tablet', wie = tablet ? 'de ' + TOESTEL : 'speler ' + (i + 1), hex = kleurVan(s.kleur);
+    return `<div class="speler" data-s="${i}">
+      <div class="sp-kop"><span class="voorbeeld">${tekenSvg(s.teken, hex)}</span>${tablet
+        ? `<b class="vast">${Toestel}</b>`
+        : `<label><span class="vh">Naam van speler ${i + 1}</span><input type="text" data-naam="${i}" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${inst.vorm === 'tablet' ? 'Jouw naam' : 'Speler ' + (i + 1)}" value="${veilig(s.naam)}"></label>`}</div>
+      <div class="tekens" role="group" aria-label="Teken van ${wie}">${TEKENS.map(t =>
+        `<button type="button" data-teken="${t.id}" aria-pressed="${s.teken === t.id}" aria-label="${t.naam}">${tekenSvg(t.id, hex)}</button>`).join('')}</div>
+      <div class="kleuren" role="group" aria-label="Kleur van ${wie}">${KLEUREN.map(k =>
+        `<button type="button" data-kleur="${k.id}" aria-pressed="${s.kleur === k.id}" aria-label="${k.naam}" style="--k:${k.hex}"><i></i></button>`).join('')}</div>
+    </div>`;
+  }).join('');
+  if (focus) { const el = $('spelers').querySelector(focus); if (el) el.focus({ preventScroll: true }); }
+}
+const nodig = () => inst.reeks ? (inst.reeks + 1) / 2 : 0;
+const reeksKlaar = st => !!inst.reeks && Math.max(st.w[0], st.w[1]) >= nodig();
+function standHtml(vorm, metNaam) {
+  const st = inst.stand[vorm];
+  return [0, 1].map(i => `<span class="standje"><span class="tkv">${tekenSpeler(i)}</span>${metNaam ? `<span class="naam">${veilig(naamVan(i, vorm))}</span>` : ''}${st.w[i]}</span>`).join('');
+}
+function hervatbaar() {
+  const s = inst.spel;
+  return !!s && s.bord === inst.bord && s.vorm === inst.vorm && (s.vorm === 'samen' || s.niveau === inst.niveau);
+}
+function tekenStandStart() {
+  const st = inst.stand[inst.vorm];
+  $('standvak').hidden = st.n === 0;
+  $('standRij').innerHTML = standHtml(inst.vorm, true) + `<span class="standje"><span class="naam">gelijk</span>${st.g}</span>` +
+    '<button type="button" class="knop" id="wisStand">Stand wissen</button>';
+  tik($('wisStand'), () => vraag({
+    kop: 'Stand wissen?', tekst: 'Dan begint iedereen weer op nul.',
+    knoppen: [{ tekst: 'Nee, bewaren', klas: 'geel' }, { tekst: 'Ja, wissen', doe() { inst.stand[inst.vorm] = legeStand(); bewaar(); tekenStandStart(); zeg('De stand is gewist.'); } }]
+  }));
+  const verder = hervatbaar(), klaar = reeksKlaar(st);
+  $('spelen').textContent = verder ? 'Verder spelen' : klaar ? 'Nieuwe reeks' : 'Spelen';
+  $('startTip').textContent = verder ? 'Er staat nog een potje klaar.' + (klaar ? ' De nieuwe reeks begint op nul.' : '') : klaar ? 'Een nieuwe reeks begint op nul.' : '';
+}
+/* Een woord op een knop wordt nooit afgebroken: past het niet, dan wordt de letter kleiner. */
+function pasKnoppen() {
+  if (start.hidden) return;
+  for (const el of start.querySelectorAll('.keus b')) {
+    el.style.fontSize = '';
+    let maat = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && maat > 13) { maat -= 1; el.style.fontSize = maat + 'px'; }
+  }
+}
+addEventListener('resize', pasKnoppen);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', pasKnoppen);
+function drukIn(groep, knop) { for (const k of groep.querySelectorAll('.keus')) k.setAttribute('aria-pressed', String(k === knop)); }
+const knopMet = kenmerk => e => e.target.closest(kenmerk);
+tik($('kiesVorm'), k => {
+  inst.vorm = k.dataset.vorm; drukIn($('kiesVorm'), k); $('niveauVak').hidden = inst.vorm !== 'tablet';
+  tekenSpelers(); tekenStandStart(); bewaar(); klank.kies();
+}, knopMet('[data-vorm]'));
+tik($('kiesNiveau'), k => {
+  inst.niveau = k.dataset.niveau; drukIn($('kiesNiveau'), k); tekenStandStart(); bewaar(); klank.kies();
+}, knopMet('[data-niveau]'));
+tik($('kiesBord'), k => {
+  inst.bord = k.dataset.bord; drukIn($('kiesBord'), k); tekenStandStart(); bewaar(); klank.kies();
+}, knopMet('[data-bord]'));
+tik($('kiesReeks'), k => {
+  inst.reeks = +k.dataset.reeks; drukIn($('kiesReeks'), k); tekenStandStart(); bewaar(); klank.kies();
+}, knopMet('[data-reeks]'));
+/* Kies je het teken of de kleur van de ander, dan ruilen jullie: zo heeft nooit iemand hetzelfde. */
+function kiesVoor(i, soort, waarde) {
+  const ik = inst.spelers[i], ander = inst.spelers[1 - i];
+  if (ik[soort] === waarde) return;
+  if (ander[soort] === waarde) ander[soort] = ik[soort];
+  ik[soort] = waarde;
+  bewaar();
+}
+tik($('spelers'), k => {
+  const i = +k.closest('.speler').dataset.s, soort = k.dataset.teken ? 'teken' : 'kleur', waarde = k.dataset[soort];
+  kiesVoor(i, soort, waarde);
+  tekenSpelers(`.speler[data-s="${i}"] [data-${soort}="${waarde}"]`); tekenStandStart(); klank.kies();
+}, knopMet('[data-teken],[data-kleur]'));
+/* vlak na een schermwissel opent een tweede tik ook geen naamvak (en dus geen toetsenbord) */
+for (const soort of ['touchstart', 'mousedown']) {
+  $('spelers').addEventListener(soort, e => { if (opSlot() && e.cancelable && e.target.matches('input')) e.preventDefault(); }, { passive: false });
+}
+$('spelers').addEventListener('input', e => {
+  const i = e.target.dataset.naam; if (i === undefined) return;
+  inst.spelers[+i].naam = e.target.value.slice(0, 10); bewaar(); tekenStandStart();
+});
+$('spelers').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+/* Staat er nog een potje klaar waarin al gespeeld is, maar passen de keuzes er niet meer bij? Dan eerst vragen. */
+function potjeBegonnen(s) { return s.vorm === 'samen' ? s.zetten.length > 0 : s.zetten.some((c, i) => (s.starter + i) % 2 === 0); }
+tik($('spelen'), () => {
+  if (hervatbaar()) { hervat(); return; }
+  const s = inst.spel;
+  if (!s || !potjeBegonnen(s)) { begin(); return; }
+  vraag({
+    kop: 'Er staat nog een potje klaar', tekst: 'Je hebt nu iets anders gekozen. Begin je een nieuw potje, dan is het oude weg.',
+    knoppen: [
+      { tekst: 'Oude potje afmaken', klas: 'geel', doe() {
+        if (inst.spel !== s) return;
+        inst.vorm = s.vorm; inst.bord = s.bord; inst.niveau = s.niveau;       // de keuzes horen weer bij het potje
+        hervat();
+      } },
+      { tekst: 'Nieuw potje', doe: begin }
+    ]
+  });
+});
+
+/* ======================= het spel ======================= */
+/* Toestand van het lopende potje. S.b is het bord (0 leeg, 1 = speler 0, 2 = speler 1), S.zetten de vakjes in volgorde.
+   Wie aan de beurt is volgt altijd uit S.starter en het aantal zetten. S.denk bestaat zolang de tablet nadenkt.
+   Elke wissel van potje of scherm verhoogt S.ronde, zodat een oude timer nooit iets doet in een nieuw potje. */
+const S = { fase: 'start', ronde: 0, bord: 'klein', n: 3, k: 3, L: null, b: new Uint8Array(9), zetten: [], starter: 0, vorm: 'tablet', niveau: 'makkelijk',
+  door: false, winRijen: [], winnaar: -1, denk: null, eindTimer: 0, focus: 0 };
+let vakken = [];
+const beurt = () => (S.starter + S.zetten.length) % 2;
+const stand = () => inst.stand[S.vorm];
+const dlg = $('vraag');
+const gepauzeerd = () => document.hidden || dlg.open;
+
+function zetOp(bordId, vorm, niveau, starter, zetten, door) {
+  S.ronde++;
+  stopDenken(); clearTimeout(S.eindTimer); stopFeest();
+  const B = BORDEN[bordId];
+  S.bord = bordId; S.n = B.n; S.k = B.k; S.L = lijnenVan(B.n, B.k);
+  S.vorm = vorm; S.niveau = niveau; S.starter = starter; S.door = door;
+  S.b = new Uint8Array(B.n * B.n); S.zetten = [];
+  S.winRijen = []; S.winnaar = -1; S.focus = 0; S.fase = 'spel';
+  for (const c of zetten) { S.b[c] = beurt() + 1; S.zetten.push(c); }
+  S.focus = eersteLeeg();               // daar komt de focus te staan, dus daar hoort ook de tabstop
+  bouwBord();
+  if (dlg.open) { vraagActie = null; vraagSluit = null; dlg.close(); }
+  eind.hidden = true; spel.inert = false;
+  start.hidden = true; spel.hidden = false; $('menuknop').hidden = false;
+  wissel();
+  legUit();
+  tekenAlles();
+  bewaarSpel();
+  try { vakken[S.focus].focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function begin() {                      // een nieuw potje met de keuzes van het startscherm
+  const st = inst.stand[inst.vorm];
+  if (reeksKlaar(st)) inst.stand[inst.vorm] = legeStand();
+  zetOp(inst.bord, inst.vorm, inst.niveau, inst.stand[inst.vorm].n % 2, [], false);
+  zeg(`Nieuw potje. ${zinBegint(beurt())}`);
+  regel();
+}
+function hervat() {                     // het bewaarde potje weer oppakken
+  const s = inst.spel;
+  if (reeksKlaar(inst.stand[s.vorm])) inst.stand[s.vorm] = legeStand();   // er is een kortere reeks gekozen die al voorbij was: die begint op nul
+  zetOp(s.bord, s.vorm, s.niveau, s.starter, s.zetten, s.door);
+  zeg(zinBeurt(beurt()));
+  verder();
+}
+/* Na een zet of na het oppakken van een potje: kan niemand meer winnen, dan eerst de vraag; anders is de volgende aan de beurt. */
+function verder() {
+  if (!S.door && !kanNogWinnen(S.b, S.L, beurt() + 1)) vraagGelijk(); else regel();
+}
+function bewaarSpel() {
+  inst.spel = S.fase === 'spel' ? { bord: S.bord, vorm: S.vorm, niveau: S.niveau, starter: S.starter, zetten: S.zetten.slice(), door: S.door } : null;
+  bewaar();
+}
+const eersteLeeg = () => { const i = S.b.indexOf(0); return i < 0 ? 0 : i; };
+
+/* ---- tekenen ---- */
+function bouwBord() {
+  const n = S.n;
+  let d = '';
+  for (let i = 1; i < n; i++) d += `<path d="M${i} .1V${n - .1}"/><path d="M.1 ${i}H${n - .1}"/>`;
+  let h = `<svg class="laag" id="raster" viewBox="0 0 ${n} ${n}" preserveAspectRatio="none" aria-hidden="true">${d}</svg>`;
+  for (let i = 0; i < n * n; i++) h += `<button type="button" class="vak" data-i="${i}" tabindex="-1"></button>`;
+  h += `<svg class="laag" id="winlaag" viewBox="0 0 ${n} ${n}" preserveAspectRatio="none" aria-hidden="true"><path id="winlijn" pathLength="1" d="M0 0"/></svg>`;
+  bord.innerHTML = h;
+  bord.style.setProperty('--n', n);
+  vakken = Array.from(bord.querySelectorAll('.vak'));
+  for (let i = 0; i < n * n; i++) tekenVak(i, false);
+}
+function tekenVak(i, nieuw) {
+  const el = vakken[i], v = S.b[i], r = Math.floor(i / S.n) + 1, k = i % S.n + 1;
+  el.classList.toggle('vol', !!v);
+  el.classList.toggle('nieuw', !!v && nieuw);
+  el.innerHTML = v ? tekenSpeler(v - 1) : '';
+  el.setAttribute('aria-label', `Rij ${r}, vak ${k}: ` + (v ? `${tekenVan(inst.spelers[v - 1].teken).naam} van ${inZin(v - 1)}` : 'leeg'));
+  if (v) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
+  el.tabIndex = i === S.focus ? 0 : -1;
+}
+function tekenAlles() {
+  const st = stand(), aan = S.fase === 'spel' ? beurt() : -1;
+  for (const i of [0, 1]) {
+    const k = $('k' + i);
+    k.querySelector('.tkv').innerHTML = tekenSpeler(i);
+    k.querySelector('.naam').textContent = naamVan(i);
+    k.querySelector('.punten').textContent = st.w[i];
+    k.classList.toggle('aan', i === aan);
+    const denkt = i === aan && i === 1 && S.vorm === 'tablet';
+    k.querySelector('.nu').innerHTML = denkt
+      ? 'denkt na <span class="puntjes" aria-hidden="true"><i></i><i></i><i></i></span>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>aan de beurt';
+    k.setAttribute('aria-label', `${naamVan(i)}: ${st.w[i]} gewonnen${i === aan ? ', aan de beurt' : ''}`);
+  }
+  $('i0').innerHTML = `Gelijk: <b>${st.g}</b>`;
+  $('i1').innerHTML = inst.reeks ? `Beste van ${inst.reeks}:<br>wie wint er <b>${nodig()}</b>?` : `${BORDEN[S.bord].uitleg}`;
+  const last = S.zetten.length ? S.zetten[S.zetten.length - 1] : -1;
+  vakken.forEach((el, i) => el.classList.toggle('laatst', i === last && !S.winRijen.length));
+  bord.classList.toggle('dicht', S.fase !== 'spel' || (S.vorm === 'tablet' && aan === 1));
+  $('b0').disabled = !kanTerug();
+  $('b1').disabled = S.fase !== 'spel';
+  tekenWinlijn();
+  pasNamen(false);
+}
+function tekenWinlijn() {
+  const pad = $('winlijn'); if (!pad) return;
+  for (const el of vakken) el.classList.remove('winvak');
+  if (!S.winRijen.length) { pad.classList.remove('aan'); pad.setAttribute('d', 'M0 0'); return; }
+  const n = S.n, uit = .3;
+  let d = '';
+  for (const l of S.winRijen) {         // een streep door elke rij, van het eerste tot het laatste vakje
+    const a = l[0], z = l[l.length - 1];
+    let x1 = a % n + .5, y1 = Math.floor(a / n) + .5, x2 = z % n + .5, y2 = Math.floor(z / n) + .5;
+    const lang = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / lang, uy = (y2 - y1) / lang;
+    x1 -= ux * uit; y1 -= uy * uit; x2 += ux * uit; y2 += uy * uit;
+    d += `M${x1.toFixed(3)} ${y1.toFixed(3)}L${x2.toFixed(3)} ${y2.toFixed(3)}`;
+    for (const c of l) vakken[c].classList.add('winvak');
+  }
+  pad.setAttribute('d', d);
+  pad.classList.add('aan');
+}
+/* Een naam wordt nooit afgekapt: past hij niet op een regel, dan wordt de letter kleiner, en pas daarna breekt hij af. */
+let naamSleutel = '';
+function pasNamen(moet) {
+  if (spel.hidden) return;
+  const sleutel = naamVan(0) + '|' + naamVan(1) + '|' + innerWidth + 'x' + innerHeight;
+  if (!moet && sleutel === naamSleutel) return;
+  naamSleutel = sleutel;
+  for (const i of [0, 1]) {
+    const el = $('k' + i).querySelector('.naam');
+    el.style.fontSize = ''; el.style.whiteSpace = 'nowrap';
+    let maat = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && maat > 17) { maat -= 1; el.style.fontSize = maat + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = '';
+  }
+  /* 'aan de beurt' blijft op een regel (anders wordt de kaart hoger en het bord kleiner); beide kaarten krijgen dezelfde maat */
+  const nu = [0, 1].map(i => $('k' + i).querySelector('.nu'));
+  for (const i of [0, 1]) { nu[i].style.fontSize = ''; $('k' + i).classList.remove('breek'); }
+  let nuMaat = parseFloat(getComputedStyle(nu[0]).fontSize);
+  while (nu[0].scrollWidth > nu[0].clientWidth + 1 && nuMaat > 13) { nuMaat -= 1; nu[0].style.fontSize = nuMaat + 'px'; }
+  nu[1].style.fontSize = nu[0].style.fontSize;
+  if (nu[0].scrollWidth > nu[0].clientWidth + 1) for (const i of [0, 1]) $('k' + i).classList.add('breek');
+  for (const el of [$('b0'), $('b1')]) {            // 'Zet terug' en 'Opnieuw' blijven op een regel, ook met een bredere reserveletter
+    el.style.fontSize = ''; el.classList.remove('breek');
+    let maat = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && maat > 16) { maat -= 1; el.style.fontSize = maat + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.classList.add('breek');
+  }
+}
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => pasNamen(true));
+/* het bord zo groot mogelijk en altijd vierkant */
+function legUit() {
+  if (spel.hidden) return;
+  const cs = getComputedStyle(veld);
+  const W = veld.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const H = veld.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (W <= 0 || H <= 0) return;
+  const m = Math.floor(Math.min(W, H - 6, 900));     // 6: ruimte voor de schaduw onder het bord
+  const rand = Math.max(5, Math.round(m * .02)), cel = (m - 2 * rand - 6) / S.n;
+  const st = document.documentElement.style;
+  st.setProperty('--bord', m + 'px'); st.setProperty('--rand', rand + 'px');
+  st.setProperty('--cel', cel.toFixed(2) + 'px'); st.setProperty('--lijn', Math.max(3, Math.round(cel * .06)) + 'px');
+}
+if ('ResizeObserver' in self) new ResizeObserver(legUit).observe(veld);
+addEventListener('resize', () => { legUit(); pasNamen(true); });
+addEventListener('orientationchange', () => setTimeout(legUit, 250));
+
+/* ---- een zet ---- */
+function zet(i) {                       // de enige ingang voor een tik van een mens
+  if (S.fase !== 'spel' || opSlot() || dlg.open) return false;
+  if (S.vorm === 'tablet' && beurt() === 1) return false;
+  if (!Number.isInteger(i) || i < 0 || i >= S.b.length || S.b[i]) return false;
+  S.focus = i;                          // het toetsenbord blijft bij het vak van de mens, ook na de zet van de computer
+  vakken.forEach((el, x) => { el.tabIndex = x === i ? 0 : -1; });
+  doeZet(i);
+  return true;
+}
+function doeZet(i) {
+  const wie = beurt();
+  S.b[i] = wie + 1; S.zetten.push(i);
+  tekenVak(i, true);
+  klank.zet(wie);
+  const rijen = winRijenBij(S.b, S.n, S.k, i);
+  if (rijen.length) { S.winRijen = rijen; eindePotje(wie); return; }
+  if (S.zetten.length === S.b.length) { eindePotje(-1); return; }
+  bewaarSpel();
+  tekenAlles();
+  zeg(`${inZin(wie, true)} zet op rij ${Math.floor(i / S.n) + 1}, vak ${i % S.n + 1}. ${zinBeurt(beurt())}`);
+  verder();
+}
+function vraagGelijk() {
+  const ronde = S.ronde;
+  vraag({
+    kop: 'Niemand kan nog winnen',
+    tekst: `Er past nergens meer een rij van ${S.k}. Stoppen met gelijkspel, of het bord toch vol spelen?`,
+    knoppen: [
+      { tekst: 'Gelijkspel', klas: 'geel', doe() { if (S.ronde === ronde && S.fase === 'spel') eindePotje(-1); } },
+      { tekst: 'Doorspelen', doe() { doorspelen(ronde); } }
+    ],
+    sluit() { doorspelen(ronde); }
+  });
+}
+function doorspelen(ronde) { if (S.ronde !== ronde || S.fase !== 'spel') return; S.door = true; bewaarSpel(); }
+
+/* ---- de tablet ---- */
+function regel() {                      // laat de tablet nadenken als hij aan de beurt is en er niets openstaat
+  if (S.fase !== 'spel' || S.vorm !== 'tablet' || beurt() !== 1 || S.denk || gepauzeerd()) return;
+  const ronde = S.ronde, nz = S.zetten.length, denk = { stop: false, timer: 0 };
+  const t0 = performance.now(), wacht = 450 + Math.random() * 350;      // altijd even zichtbaar nadenken
+  S.denk = denk;
+  kiesZet(S.b, S.L, 2, S.niveau, { stop: denk }).then(c => {
+    if (denk.stop) return;
+    denk.timer = setTimeout(() => {
+      if (denk.stop || S.ronde !== ronde || S.zetten.length !== nz || S.fase !== 'spel') return;
+      S.denk = null;
+      if (!Number.isInteger(c) || c < 0 || S.b[c]) c = eersteLeeg();
+      doeZet(c);
+    }, Math.max(0, wacht - (performance.now() - t0)));
+  }, () => { if (S.denk === denk) S.denk = null; });
+}
+function stopDenken() { if (S.denk) { S.denk.stop = true; clearTimeout(S.denk.timer); S.denk = null; } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopDenken(); else regel(); });
+
+/* ---- zet terug ---- */
+function kanTerug() {
+  if (S.fase !== 'spel') return false;
+  if (S.vorm === 'samen') return S.zetten.length > 0;
+  return S.zetten.some((c, i) => (S.starter + i) % 2 === 0);            // er is een zet van de mens om terug te nemen
+}
+function zetTerug() {
+  if (!kanTerug()) return false;
+  stopDenken();
+  const haalWeg = () => { const c = S.zetten.pop(); S.b[c] = 0; tekenVak(c, false); return c; };
+  let c;
+  if (S.vorm === 'tablet' && beurt() === 0) haalWeg();                  // eerst de zet van de tablet
+  c = haalWeg();
+  S.focus = c; vakken.forEach((el, i) => { el.tabIndex = i === c ? 0 : -1; });
+  if (S.door && kanNogWinnen(S.b, S.L, beurt() + 1)) S.door = false;
+  bewaarSpel(); tekenAlles(); klank.terug();
+  zeg(`Zet teruggenomen. ${zinBeurt(beurt())}`);
+  regel();
+  return true;
+}
+tik($('b0'), zetTerug);
+tik($('b1'), () => {
+  if (S.fase !== 'spel') return;
+  if (!S.zetten.length) { opnieuw(); return; }
+  vraag({ kop: 'Dit potje opnieuw?', tekst: 'Het bord wordt leeggemaakt. De stand blijft staan.',
+    knoppen: [{ tekst: 'Nee, verder spelen', klas: 'geel' }, { tekst: 'Ja, opnieuw', doe: opnieuw }] });
+});
+function opnieuw() {
+  if (S.fase !== 'spel') return;
+  zetOp(S.bord, S.vorm, S.niveau, S.starter, [], false);
+  zeg(`Het bord is leeg. ${zinBegint(beurt())}`);
+  regel();
+}
+
+/* ---- tikken en toetsen ---- */
+/* 'pointerdown' zodat elke vinger meteen telt, ook als er nog een andere vinger op het scherm ligt.
+   'click' is er alleen voor het toetsenbord en voor hulpmiddelen (die geven geen pointerType mee). */
+bord.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const el = e.target.closest('.vak'); if (!el) return;
+  zet(+el.dataset.i);
+});
+bord.addEventListener('click', e => {
+  if (e.pointerType) return;
+  const el = e.target.closest('.vak'); if (!el) return;
+  zet(+el.dataset.i);
+});
+bord.addEventListener('keydown', e => {
+  const el = e.target.closest('.vak'); if (!el) return;
+  const i = +el.dataset.i, n = S.n;
+  let r = Math.floor(i / n), k = i % n;
+  if (e.key === 'ArrowLeft') k = Math.max(0, k - 1);
+  else if (e.key === 'ArrowRight') k = Math.min(n - 1, k + 1);
+  else if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+  else if (e.key === 'ArrowDown') r = Math.min(n - 1, r + 1);
+  else if (e.key === 'Home') k = 0;
+  else if (e.key === 'End') k = n - 1;
+  else return;
+  e.preventDefault();
+  const j = r * n + k;
+  S.focus = j; vakken.forEach((v, x) => { v.tabIndex = x === j ? 0 : -1; });
+  vakken[j].focus();
+});
+bord.addEventListener('contextmenu', e => e.preventDefault());
+bord.addEventListener('dragstart', e => e.preventDefault());
+
+/* ---- het vraagvenster ---- */
+let vraagActie = null, vraagSluit = null;
+function vraag(o) {
+  stopDenken();
+  $('vraagKop').textContent = o.kop;
+  $('vraagTekst').textContent = o.tekst || ''; $('vraagTekst').hidden = !o.tekst;
+  const rij = $('vraagRij'); rij.innerHTML = '';
+  for (const k of o.knoppen) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'knop ' + (k.klas || ''); b.textContent = k.tekst;
+    tik(b, () => {
+      if (k.blijf) { k.doe(b); return; }
+      vraagActie = k.doe || (() => {}); dlg.close();
+    });
+    rij.appendChild(b);
+  }
+  vraagActie = null; vraagSluit = o.sluit || null;
+  if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
+  wissel();
+  if (S.fase === 'spel') tekenAlles();
+  try { rij.firstElementChild.focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+tik(dlg, () => dlg.close(), e => e.target === dlg ? dlg : null);                           // tik naast het blad = de veilige keuze
+dlg.addEventListener('close', () => {
+  const a = vraagActie || vraagSluit; vraagActie = null; vraagSluit = null;
+  wissel();
+  if (a) a();
+  regel();
+});
+const geluidTekst = () => 'Geluid: ' + (inst.geluid ? 'aan' : 'uit');
+tik($('menuknop'), () => {
+  if (S.fase !== 'spel') return;
+  vraag({ kop: 'Even pauze', tekst: 'Je potje en de stand blijven bewaard.',
+    knoppen: [
+      { tekst: 'Verder spelen', klas: 'geel' },
+      { tekst: geluidTekst(), blijf: true, doe(b) { wisselGeluid(); b.textContent = geluidTekst(); } },
+      { tekst: 'Terug naar het begin', doe: naarStart }
+    ] });
+});
+
+function naarStart() {
+  S.ronde++; stopDenken(); clearTimeout(S.eindTimer); stopFeest();
+  S.fase = 'start';
+  eind.hidden = true; spel.inert = false; spel.hidden = true; $('menuknop').hidden = true; start.hidden = false;
+  tekenStart();
+  wissel();
+  start.scrollTop = 0;
+  try { $('spelen').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+
+/* ======================= einde van een potje ======================= */
+function eindePotje(w) {                // w = 0 of 1 (winnaar) of -1 (gelijkspel)
+  stopDenken();
+  S.fase = 'klaar'; S.winnaar = w;
+  $('menuknop').hidden = true;          // het potje is klaar: geen pauzemenu meer dat zo onder je vinger verdwijnt
+  const st = stand();
+  if (w >= 0) st.w[w]++; else st.g++;
+  st.n++;
+  bewaarSpel();                         // het potje is voorbij: bij herladen telt het nooit dubbel
+  tekenAlles();
+  if (w >= 0) {
+    const k = $('k' + w); k.classList.remove('plus'); void k.offsetWidth; k.classList.add('plus');
+    if (S.vorm === 'tablet' && w === 1) klank.mis(); else klank.win();
+    zeg(zinWint(w));
+  } else { klank.gelijk(); zeg('Gelijkspel.'); }
+  const ronde = S.ronde;
+  S.eindTimer = setTimeout(() => { if (S.ronde === ronde && S.fase === 'klaar') toonEinde(); }, rustig.matches ? 700 : w >= 0 ? 1300 : 800);
+}
+function toonEinde() {
+  if (dlg.open) { vraagActie = null; vraagSluit = null; dlg.close(); }
+  const w = S.winnaar, st = stand(), klaar = w >= 0 && reeksKlaar(st), tablet = S.vorm === 'tablet';
+  let kop, tekst;
+  if (w < 0) { kop = 'Gelijkspel!'; tekst = 'Niemand heeft een rij. Dat was spannend!'; }
+  else if (klaar) {
+    kop = isJij(w) ? 'Jij wint de reeks!' : inZin(w, true) + ' wint de reeks!';
+    tekst = `Met ${st.w[w]} tegen ${st.w[1 - w]}.` + (tablet && w === 1 ? ' Durf je nog een keer?' : ' Wat knap!');
+  } else {
+    kop = zinWint(w);
+    tekst = tablet && w === 1 ? 'Goed geprobeerd. Volgende keer pak je hem!' : `${S.k} op een rij. Knap gedaan!`;
+  }
+  if (!klaar) tekst += ' ' + (isJij(st.n % 2) ? 'Nu mag jij beginnen.' : `Nu mag ${inZin(st.n % 2)} beginnen.`);
+  $('eindPlaat').innerHTML = w >= 0 ? (klaar ? BEKER(kleurVan(inst.spelers[w].kleur)) : tekenSpeler(w)) : GELIJK();
+  $('eindKop').textContent = kop;
+  $('eindTekst').textContent = tekst;
+  $('eindStand').innerHTML = `<span class="tkv">${tekenSpeler(0)}</span>${st.w[0]}<span class="s">tegen</span>${st.w[1]}<span class="tkv">${tekenSpeler(1)}</span>`;
+  $('eindStand').setAttribute('aria-label', `Stand: ${naamVan(0)} ${st.w[0]}, ${naamVan(1)} ${st.w[1]}`);
+  $('eindGelijk').textContent = st.g ? `Gelijk gespeeld: ${st.g} keer` : '';
+  $('eindGelijk').hidden = !st.g;
+  $('volgende').textContent = klaar ? 'Nieuwe reeks' : 'Volgend potje';
+  eind.hidden = false; spel.inert = true; $('menuknop').hidden = true;
+  pasEinde(); eind.scrollTop = 0;
+  wissel();
+  try { $('volgende').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+  if (klaar) { if (!(tablet && w === 1)) { klank.feest(); startFeest(); } }
+}
+/* Past het blad niet in de hoogte (lage telefoon, brede reserveletter)? Dan zonder plaatje en met minder lucht. */
+function pasEinde() {
+  if (eind.hidden) return;
+  eind.classList.remove('krap');
+  const cs = getComputedStyle(eind), blad = eind.querySelector('.blad');
+  if (blad.offsetHeight > eind.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom)) eind.classList.add('krap');
+}
+addEventListener('resize', pasEinde);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', pasEinde);
+const BEKER = kleur => `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#1f2a44" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M30 26H14c0 17 7 26 19 28M70 26h16c0 17-7 26-19 28"/><path d="M28 14h44v24c0 17-10 27-22 27S28 55 28 38z" fill="#ffe169"/>
+  <path d="M50 65v14M34 88h32M40 79h20v9H40z" fill="${kleur}"/></g></svg>`;
+const GELIJK = () => `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M22 40h56M22 62h56" stroke="#1f2a44"/></g></svg>`;
+tik($('volgende'), () => { if (S.fase === 'klaar') begin(); });
+tik($('eindTerug'), naarStart);
+eind.addEventListener('keydown', e => {            // de Tab-toets blijft binnen het eindscherm
+  if (e.key !== 'Tab') return;
+  const a = $('volgende'), z = $('eindTerug');
+  if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+
+/* ---- snippers op een canvas ---- */
+let feestId = 0;
+function stopFeest() {
+  cancelAnimationFrame(feestId); feestId = 0;
+  const c = $('feest'), x = c.getContext && c.getContext('2d');
+  if (x) x.clearRect(0, 0, c.width, c.height);
+}
+function startFeest() {
+  stopFeest();
+  if (rustig.matches) return;
+  const c = $('feest'), x = c.getContext('2d'); if (!x) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const kleuren = KLEUREN.map(k => k.hex).concat('#ffe169');
+  const snip = Array.from({ length: 100 }, () => ({
+    x: Math.random() * W, y: -20 - Math.random() * H * .6, vx: (Math.random() - .5) * 2.4, vy: 2 + Math.random() * 3.5,
+    w: 8 + Math.random() * 8, h: 5 + Math.random() * 6, r: Math.random() * 6.3, vr: (Math.random() - .5) * .3, k: kleuren[Math.floor(Math.random() * kleuren.length)]
+  }));
+  const t0 = performance.now();
+  const stap = t => {
+    x.clearRect(0, 0, W, H);
+    let zichtbaar = false;
+    for (const s of snip) {
+      s.x += s.vx; s.y += s.vy; s.r += s.vr;
+      if (s.y < H + 20) zichtbaar = true;
+      x.save(); x.translate(s.x, s.y); x.rotate(s.r); x.fillStyle = s.k; x.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); x.restore();
+    }
+    if (zichtbaar && t - t0 < 8000) feestId = requestAnimationFrame(stap); else { x.clearRect(0, 0, W, H); feestId = 0; }
+  };
+  feestId = requestAnimationFrame(stap);
+}
+
+/* ======================= opstarten ======================= */
+laad();
+tekenStart();
+if (hervatbaar()) hervat();             // een lopend potje overleeft herladen: je zit er meteen weer in
+slot = 0;
+
+/* voor testers: de toestand en de ingangen van het spel */
+self.BKE = { inst, S, BORDEN, TEKENS, KLEUREN, lijnenVan, winLijnBij, winRijenBij, uitslag, kanNogWinnen, winZetten, kiesZet, kiesMakkelijk, kiesGewoon, zoekNu,
+  beurt, zet, zetTerug, begin, hervat, opnieuw, naarStart, kiesVoor, toonEinde, legUit };
+})();
+</script>
+</body>
+</html>

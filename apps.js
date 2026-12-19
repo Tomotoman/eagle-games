@@ -1,10 +1,10 @@
 /* De lijst met alles wat op het platform staat. Het startscherm en de offline-opslag lezen allebei dit bestand.
    Nieuwe app toevoegen: zet hem in een eigen map, voeg hieronder een blok toe, en verhoog VERSIE.
-   - soort:     'leren', 'samen', 'puzzel' of 'app' (bepaalt onder welk kopje de tegel komt; de kopjes staan in index.html)
+   - soort:     'leren', 'samen', 'puzzel', 'maken' of 'app' (bepaalt onder welk kopje de tegel komt; de kopjes staan in index.html)
    - start:     de pagina die opent
    - tegel:     plaatje op de tegel (svg of png, vierkant)
    - bestanden: alles wat de app nodig heeft om zonder internet te werken */
-self.VERSIE = '4';
+self.VERSIE = '5';
 self.APPS = [
   {
     id: 'toetsenheld',
@@ -20,7 +20,7 @@ self.APPS = [
     id: 'tekenschool',
     naam: 'Tekenschool',
     tekst: 'Teken een dier na op papier.',
-    soort: 'leren',
+    soort: 'maken',
     start: 'tekenschool/index.html',
     tegel: 'tekenschool/tegel.svg',
     kleur: '#ff5d7a',
@@ -85,5 +85,45 @@ self.APPS = [
     tegel: 'speurneus/tegel.svg',
     kleur: '#2c2043',
     bestanden: ['speurneus/index.html', 'speurneus/puzzels.js', 'speurneus/tegel.svg']
+  },
+  {
+    id: 'boterkaas',
+    naam: 'Boter, kaas en eieren',
+    tekst: 'Drie op een rij, samen of tegen de tablet.',
+    soort: 'samen',
+    start: 'boterkaas/index.html',
+    tegel: 'boterkaas/tegel.svg',
+    kleur: '#f6efdc',
+    bestanden: ['boterkaas/index.html', 'boterkaas/tegel.svg']
+  },
+  {
+    id: 'zeeslag',
+    naam: 'Zeeslag',
+    tekst: 'Verstop je boten en vind die van de ander.',
+    soort: 'samen',
+    start: 'zeeslag/index.html',
+    tegel: 'zeeslag/tegel.svg',
+    kleur: '#16324f',
+    bestanden: ['zeeslag/index.html', 'zeeslag/tegel.svg']
+  },
+  {
+    id: 'verschillen',
+    naam: 'Zoek de verschillen',
+    tekst: 'Twee platen: wat is er anders?',
+    soort: 'puzzel',
+    start: 'verschillen/index.html',
+    tegel: 'verschillen/tegel.svg',
+    kleur: '#f7a81b',
+    bestanden: ['verschillen/index.html', 'verschillen/platen.js', 'verschillen/tegel.svg']
+  },
+  {
+    id: 'kleurplaat',
+    naam: 'Kleurplaat',
+    tekst: 'Tik een vlak en kleur de plaat in.',
+    soort: 'maken',
+    start: 'kleurplaat/index.html',
+    tegel: 'kleurplaat/tegel.svg',
+    kleur: '#5b6cf0',
+    bestanden: ['kleurplaat/index.html', 'kleurplaat/platen.js', 'kleurplaat/tegel.svg']
   }
 ];

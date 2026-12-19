@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zeeslag</title>
+<meta name="description" content="Zeeslag: verstop je boten in je eigen zee en raad om de beurt een vakje. Tegen de tablet of samen met z'n tweeën.">
+<meta name="theme-color" content="#16324f">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Layout-idee: een zeekaart van roomwit papier met donkerblauwe inkt. De zee is zacht blauw, alles wat je kunt
+   aantikken heeft een dikke inktrand en een "sticker"-schaduw. Raak is een koraalrood vlaggetje, mis is een witte plons. */
+:root{
+  color-scheme:light;
+  --papier:#fbf3df;
+  --papier-diep:#f1e4c3;
+  --wit:#fffdf6;
+  --inkt:#16324f;
+  --zacht:#52687f;
+  --zee:#8fd3e0;
+  --zee-diep:#63b9cf;
+  --tegel:#dcf4f6;
+  --koraal:#ee5a43;
+  --koraal-diep:#b93b27;
+  --zon:#ffc233;
+  --zon-diep:#c98a00;
+  --groen:#3fae6b;
+  --kop:"Baloo 2","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --tekst:"Nunito","Segoe UI","Trebuchet MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{
+  background:var(--papier);
+  background-image:linear-gradient(rgba(22,50,79,.05) 2px,transparent 2px),linear-gradient(90deg,rgba(22,50,79,.05) 2px,transparent 2px);
+  background-size:56px 56px;
+  color:var(--inkt);font-family:var(--tekst);font-weight:700;font-size:19px;line-height:1.3;
+  overflow:hidden;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+h1,h2,h3,p,ul{margin:0}
+:focus-visible{outline:4px solid var(--koraal);outline-offset:3px}
+[tabindex="-1"]:focus{outline:none}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- knoppen ---------- */
+.knop{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:8px 20px;border-radius:18px;
+  background:var(--wit);color:var(--inkt);font-family:var(--kop);font-weight:700;font-size:23px;line-height:1.05;text-align:center;
+  border:3px solid var(--inkt);box-shadow:0 5px 0 var(--inkt);min-width:0}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 var(--inkt)}
+.knop.zon{background:var(--zon)}
+.knop.groot{min-height:72px;font-size:32px;padding:8px 54px;border-radius:22px}
+.knop svg{width:28px;height:28px;flex:none}
+.knop[aria-disabled="true"]{background:var(--papier-diep);color:var(--zacht);border-color:var(--zacht);box-shadow:0 5px 0 var(--zacht)}
+.rondje{width:58px;height:58px;min-height:58px;padding:0;flex:none}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .kruis{display:none}
+body.tel .knop{min-height:50px;font-size:20px;padding:6px 14px;border-radius:15px;box-shadow:0 4px 0 var(--inkt)}
+body.tel .knop.groot{min-height:60px;font-size:28px;padding:6px 40px}
+body.tel .rondje{width:50px;height:50px;min-height:50px;padding:0}
+
+/* ---------- startscherm ---------- */
+#start{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;padding:48px max(16px,env(safe-area-inset-right)) 30px max(16px,env(safe-area-inset-left))}
+.start-in{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.titel{display:flex;align-items:center;gap:16px}
+.titel .merk{width:104px;height:80px;flex:none}
+.titel h1{font-family:var(--kop);font-weight:800;font-size:clamp(46px,7vw,70px);line-height:.95}
+.titel p{font-size:clamp(17px,2.2vw,21px);color:var(--zacht);margin-top:2px}
+.titel .tekst{flex:1;min-width:0}
+#geluidStart{position:absolute;top:10px;right:max(12px,env(safe-area-inset-right));z-index:5}
+.keuzes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.kolom{display:flex;flex-direction:column;gap:16px;min-width:0}
+.paneel{background:var(--wit);border:3px solid var(--inkt);border-radius:24px;padding:14px 16px 16px;box-shadow:0 6px 0 var(--inkt);display:flex;flex-direction:column;gap:12px;min-width:0}
+.paneel h2{font-family:var(--kop);font-weight:800;font-size:27px;line-height:1.1}
+.paneel h3{font-family:var(--kop);font-weight:700;font-size:21px;line-height:1.1;color:var(--zacht)}
+.kies{display:grid;gap:10px}
+.kies.twee{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kies.drie{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keus{min-height:64px;border-radius:16px;background:var(--papier);border:3px solid var(--inkt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 6px;min-width:0;text-align:center}
+.keus b{font-family:var(--kop);font-weight:700;font-size:23px;line-height:1.05}
+/* Drie keuzes naast elkaar: de letter schaalt mee met de breedte van het rijtje, zodat het langste woord ("Makkelijk") altijd heel blijft. */
+.kies.drie{container-type:inline-size}
+.kies.drie .keus{padding-left:3px;padding-right:3px}
+.kies.drie .keus b{font-size:17px;font-size:clamp(13px,calc(7.25cqw - 4px),23px)}
+.keus small{font-size:15px;line-height:1.15;color:var(--zacht)}
+.keus svg{width:74px;height:46px;display:block}
+.keus[aria-pressed="true"]{background:var(--zon);box-shadow:inset 0 0 0 3px var(--inkt)}
+.keus[aria-pressed="true"] small{color:var(--inkt)}
+.keus:active{transform:translateY(2px)}
+.naamrij{display:flex;align-items:center;gap:10px}
+.naamrij .stip{width:26px;height:26px;border-radius:50%;border:3px solid var(--inkt);flex:none}
+.naamrij label{flex:1;min-width:0;display:flex}
+.naamrij input{flex:1;min-width:0;width:100%;height:58px;border-radius:16px;border:3px solid var(--inkt);background:#fff;color:var(--inkt);
+  font:inherit;font-size:22px;font-weight:800;padding:0 14px;-webkit-user-select:text;user-select:text}
+.naamrij input::placeholder{color:#93a3b3;font-weight:700}
+#namen{display:flex;flex-direction:column;gap:10px}
+body.tel .naamrij input{font-size:19px;height:52px;padding:0 10px}
+.uitleg{font-size:18px;line-height:1.35}
+.uitleg li{margin:0 0 4px 0}
+ul.uitleg{padding-left:22px}
+.schakel{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-radius:16px;background:var(--papier);border:3px solid var(--inkt);text-align:left;width:100%}
+.schakel .dop{flex:none;width:58px;height:34px;border-radius:999px;background:#c9c0a8;border:3px solid var(--inkt);position:relative;transition:background .15s}
+.schakel .dop::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--inkt);box-sizing:border-box;transition:transform .15s}
+.schakel[aria-checked="true"] .dop{background:var(--groen)}
+.schakel[aria-checked="true"] .dop::after{transform:translateX(24px)}
+.schakel .wat{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.schakel .wat b{font-family:var(--kop);font-weight:700;font-size:21px}
+.schakel .wat small{font-size:15px;color:var(--zacht)}
+.onder{display:flex;justify-content:center;margin-top:4px}
+.onder .knop{flex:1;max-width:420px}
+@media (max-width:760px){
+  .keuzes{grid-template-columns:minmax(0,1fr)}
+  .titel .merk{width:76px;height:58px}
+}
+
+/* ---------- de zee (bord) ---------- */
+.zee{position:relative;width:var(--S);height:var(--S);--g:22px;--b:5px;--c:calc((var(--S) - var(--g) - 2*var(--b))/var(--n));flex:none;touch-action:none}
+.zee.kaal{--g:0px;--b:4px}
+body.tel .zee{--g:16px;--b:4px}
+body.tel .zee.kaal{--g:0px}
+.zee .kolommen,.zee .rijen{position:absolute;display:grid;font-family:var(--kop);font-weight:700;font-size:15px;line-height:1;color:var(--zacht);place-items:center}
+.zee .kolommen{left:calc(var(--g) + var(--b));top:0;height:var(--g);grid-template-columns:repeat(var(--n),var(--c))}
+.zee .rijen{top:calc(var(--g) + var(--b));left:0;width:var(--g);grid-template-rows:repeat(var(--n),var(--c))}
+body.tel .zee .kolommen,body.tel .zee .rijen{font-size:12px}
+.zee .water{position:absolute;left:var(--g);top:var(--g);right:0;bottom:0;border:var(--b) solid var(--inkt);border-radius:14px;overflow:hidden;
+  background:linear-gradient(160deg,var(--zee) 0%,var(--zee-diep) 100%)}
+.zee .vakken{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),var(--c));grid-template-rows:repeat(var(--n),var(--c));z-index:2}
+.zee .boten{position:absolute;inset:0;z-index:1;pointer-events:none}
+.zee.plaats .boten{z-index:3}
+.boot{position:absolute;left:calc(var(--x)*var(--c));top:calc(var(--y)*var(--c));width:calc(var(--w)*var(--c));height:calc(var(--h)*var(--c));display:block}
+.boot svg{width:100%;height:100%;display:block;pointer-events:none;overflow:visible}
+.vak{position:relative;display:grid;place-items:center;width:var(--c);height:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.vak svg{width:84%;height:84%;display:block;position:relative;pointer-events:none}
+.zee.raad .vak.s0::before{content:"";position:absolute;inset:6%;border-radius:22%;background:var(--tegel);box-shadow:0 calc(var(--c)*.07) 0 rgba(22,50,79,.28)}
+.zee.raad .vak.s0:active::before{transform:translateY(calc(var(--c)*.05));box-shadow:none}
+.zee.raad .vak.s4 svg{opacity:.8}
+.vak.s3 svg{width:62%;height:62%}
+.zee.raad .vak:focus-visible{outline:4px solid var(--koraal);outline-offset:-4px;z-index:2}
+.vak.laatste::after{content:"";position:absolute;inset:3%;border-radius:24%;border:max(3px,calc(var(--c)*.07)) solid var(--zon);box-shadow:0 0 0 2px var(--inkt),inset 0 0 0 2px var(--inkt);animation:ring 1.1s ease-in-out infinite alternate;pointer-events:none}
+.vak.nieuw svg{animation:plop .45s cubic-bezier(.3,1.5,.5,1) backwards}
+.boot.nieuw{animation:duik .6s ease-out backwards}
+@keyframes ring{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes plop{from{transform:scale(.2);opacity:0}}
+@keyframes duik{from{opacity:0;transform:scale(.85)}}
+.vak.ok{background:rgba(63,174,107,.7)}
+.vak.nee{background:rgba(238,90,67,.75)}
+.zee.plaats .boot{pointer-events:auto;touch-action:none;cursor:grab;border-radius:calc(var(--c)*.3)}
+.zee.plaats .boot:focus-visible{outline:4px solid var(--koraal);outline-offset:-2px}
+.boot.weg{opacity:.25}
+.boot.wiebel{animation:wiebel .4s}
+@keyframes wiebel{20%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+#geest{position:fixed;left:0;top:0;z-index:40;pointer-events:none;filter:drop-shadow(0 10px 5px rgba(22,50,79,.35))}
+#geest svg{width:100%;height:100%;display:block}
+#geest.nee{opacity:.7}
+
+/* ---------- speel- en plaatsscherm ---------- */
+.speel{position:fixed;inset:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bord kop" "bord zij";
+  gap:8px 14px;padding:6px max(6px,env(safe-area-inset-right)) 6px max(6px,env(safe-area-inset-left))}
+.speel .bordvak{grid-area:bord;align-self:center;position:relative}
+.speel.laag .bordvak{align-self:end}
+.speel .kop{grid-area:kop;padding-top:42px;min-width:0}
+.speel .zij{grid-area:zij;min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.speel .zij>*{flex-shrink:0}
+/* De status is altijd even hoog (ruimte voor drie regels), zodat de zee eronder nooit verspringt als de tekst wisselt.
+   Past een tekst er bij uitzondering niet in, dan maakt pasStatus de letter kleiner (--sk). */
+.status{background:var(--wit);border:3px solid var(--inkt);border-radius:20px;box-shadow:0 5px 0 var(--inkt);padding:8px 16px 10px;display:flex;flex-direction:column;justify-content:center;min-width:0;height:100px}
+.status b{font-family:var(--kop);font-weight:800;font-size:calc(28px*var(--sk,1));line-height:1.1;overflow-wrap:break-word}
+.status span{font-size:calc(18px*var(--sk,1));line-height:1.2;color:var(--zacht);overflow-wrap:break-word}
+.status.raak{background:#ffe3dc}
+.status.mis{background:#e2f5f8}
+.status.denk{background:var(--papier-diep)}
+body.tel .status{padding:5px 12px 7px;border-radius:16px;box-shadow:0 4px 0 var(--inkt);height:82px}
+body.tel .status b{font-size:calc(22px*var(--sk,1))}
+body.tel .status span{font-size:calc(16px*var(--sk,1))}
+.vlootvak{background:rgba(22,50,79,.07);border:3px dashed var(--zacht);border-radius:18px;padding:8px 12px 10px;min-width:0}
+.vlootvak h2{font-family:var(--kop);font-weight:700;font-size:20px;line-height:1.1;margin-bottom:6px}
+#vloot{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#vloot li{position:relative;display:flex;align-items:center}
+#vloot .boot{position:relative;left:auto;top:auto;width:calc(var(--w)*var(--hc));height:var(--hc)}
+#vloot li.af .boot{opacity:.35}
+#vloot li.af::after{content:"";position:absolute;right:-6px;top:-4px;width:22px;height:22px;border-radius:50%;background:var(--groen) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/80% no-repeat;border:2px solid var(--inkt)}
+.speel .zij>.eigenvak{flex:1 1 0}
+.eigenvak{min-height:0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;overflow:hidden}
+.eigenvak h2,.bordnaam{font-family:var(--kop);font-weight:700;font-size:20px;line-height:1.1;overflow-wrap:anywhere;text-align:center}
+#eigenZee{--S:var(--K)}
+#kijk{align-self:stretch}
+body:not(.tel) #kijk{display:none}
+body.tel #spel .eigenvak{display:none}
+#eigenGroot .water{border-color:var(--koraal-diep)}
+
+#plaatsKop{display:flex;flex-direction:column;gap:2px}
+#plaatsKop h2{font-family:var(--kop);font-weight:800;font-size:30px;line-height:1.05;overflow-wrap:anywhere}
+#plaatsKop p{font-size:18px;line-height:1.25;color:var(--zacht)}
+#plaatsKop p.nu{color:var(--inkt);font-weight:800}
+body.tel #plaatsKop h2{font-size:23px}
+body.tel #plaatsKop p{font-size:15.5px}
+#haven{position:relative;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:center;align-content:center;min-height:max(calc(var(--hc) + 26px),var(--hmin,0px));padding:10px;border-radius:18px;
+  background:rgba(22,50,79,.07);border:3px dashed var(--zacht);touch-action:none}
+#haven .boot{position:relative;left:auto;top:auto;width:calc(var(--w)*var(--hc));height:var(--hc);touch-action:none;cursor:grab;border-radius:calc(var(--hc)*.3)}
+#haven .boot.gekozen{background:var(--zon);box-shadow:0 0 0 4px var(--zon),0 0 0 7px var(--inkt)}
+#haven .boot::after{content:"";position:absolute;inset:-5px -7px}   /* iets groter raakvlak, tot halverwege de buurboot */
+#haven p{font-size:18px;color:var(--zacht);text-align:center}
+body.tel #haven p{font-size:16px;line-height:1.25}
+#plaats.krap #plaatsHulp{display:none}
+/* vangnet voor heel kleine schermen: past het na alle moeite van pasAan nog niet, dan kan dit stuk schuiven */
+#plaats .zij{overflow-y:auto;margin:-6px;padding:6px}
+.plaatsknoppen{display:flex;flex-wrap:wrap;gap:10px}
+.plaatsknoppen .knop{flex:1 1 auto}
+.plaatsknoppen #klaar{flex:1 1 100%}
+#plaats .zij{justify-content:flex-start}
+body.tel .plaatsknoppen{gap:8px}
+body.tel .plaatsknoppen .knop{font-size:18px;padding:6px 10px}
+body.tel .plaatsknoppen #klaar{font-size:24px}
+
+@media (orientation:portrait){
+  .speel{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"kop" "bord" "zij";padding-top:44px;gap:8px}
+  .speel .kop{padding-top:0;padding-left:4px;padding-right:4px}
+  .speel .bordvak,.speel.laag .bordvak{justify-self:center;align-self:start}
+  body:not(.tel) #spel .zij{flex-direction:row-reverse;align-items:stretch}
+  body:not(.tel) #spel .vlootvak{flex:0 1 38%;align-self:flex-start}
+}
+
+/* het menu-lipje: direct rechts naast het huisje */
+#menuknop{position:fixed;z-index:30;top:0;left:calc(50% + 40px);width:72px;height:38px;border-radius:0 0 18px 18px;background:var(--zon);
+  box-shadow:inset 0 0 0 4px var(--inkt),0 3px 0 rgba(22,50,79,.3);display:grid;place-items:center}
+#menuknop svg{width:24px;height:24px}
+#menuknop:active{background:var(--wit)}
+#menuknop:focus-visible{outline-offset:-9px;outline-width:3px;outline-color:var(--koraal)}
+
+/* ---------- doorgeefscherm ---------- */
+#geef{position:fixed;inset:0;z-index:20;background:var(--inkt);color:var(--wit);overflow-y:auto;padding:50px 18px 24px;display:grid;place-items:center;
+  background-image:radial-gradient(circle at 50% 120%,#2b5b86 0%,var(--inkt) 60%)}
+.geef-in{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:640px;width:100%}
+.geef-in svg.plaat{width:min(190px,34vh);height:auto}
+#geef .klein{font-family:var(--kop);font-weight:700;font-size:clamp(24px,5vw,34px);line-height:1.05;color:#bcd7ee}
+#geefNaam{font-family:var(--kop);font-weight:800;font-size:clamp(44px,11vw,84px);line-height:.95;color:var(--zon);overflow-wrap:anywhere;max-width:100%}
+#geefTekst{font-size:21px;line-height:1.3;overflow-wrap:anywhere}
+#geefNieuws{font-size:20px;line-height:1.3;background:rgba(255,255,255,.12);border-radius:16px;padding:8px 16px;overflow-wrap:anywhere}
+#geef .knop{border-color:#0b1d30;box-shadow:0 5px 0 #0b1d30;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.2;padding-top:12px;padding-bottom:12px}
+body.tel #geef .knop{padding-left:20px;padding-right:20px}
+#geef :focus-visible{outline-color:#fff}
+@media (orientation:landscape) and (max-height:480px){
+  #geef{padding-top:40px}
+  .geef-in{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 22px;text-align:left;justify-items:start;align-items:center}
+  .geef-in svg.plaat{grid-row:1/6;width:150px}
+  #geefNaam{font-size:48px}
+  #geefTekst,#geefNieuws{font-size:17px}
+}
+
+/* ---------- menu ---------- */
+dialog{border:0;padding:0 0 8px;background:none;color:var(--inkt);width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 12px);font-family:var(--tekst);overflow:visible}
+dialog::backdrop{background:rgba(22,50,79,.72)}
+.blad{background:var(--wit);border:3px solid var(--inkt);border-radius:26px;padding:18px 20px 20px;box-shadow:0 7px 0 #0b1d30;display:flex;flex-direction:column;gap:12px;text-align:center}
+.blad h2{font-family:var(--kop);font-weight:800;font-size:32px;line-height:1.05}
+.blad p{font-size:20px;line-height:1.3}
+@media (max-height:480px){
+  dialog{width:min(620px,calc(100vw - 28px))}
+  .blad{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 16px}
+  .blad h2,.blad p{grid-column:1/3}
+  .blad h2{font-size:26px}
+}
+
+/* ---------- eindscherm ---------- */
+#eind{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;padding:46px 12px 24px}
+.eind-in{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:1200px;margin:0 auto;text-align:center}
+#eindKop{font-family:var(--kop);font-weight:800;font-size:clamp(34px,6.4vw,58px);line-height:1;overflow-wrap:anywhere;max-width:100%}
+#eindSub{font-size:clamp(18px,2.6vw,23px);color:var(--zacht);overflow-wrap:anywhere}
+.vlaggen{width:min(360px,80vw);height:auto;display:block}
+body.tel .vlaggen{width:min(240px,60vw)}
+.tweezee{display:flex;justify-content:center;align-items:flex-end;gap:14px 26px;max-width:100%}
+.tweezee.stapel{flex-direction:column;align-items:center}
+.tweezee.stapel figcaption{max-width:100%}
+.tweezee figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;max-width:100%}
+.tweezee figcaption{display:flex;flex-direction:column;line-height:1.15;max-width:max(var(--S),min(300px,calc(50vw - 25px)))}   /* niet smaller dan nodig: een kleine zee geeft geen extra regels */
+.tweezee figcaption b{font-family:var(--kop);font-weight:700;font-size:22px;overflow-wrap:anywhere}
+.tweezee figcaption span{font-size:16px;color:var(--zacht)}
+.tweezee figure.wint figcaption b::before{content:"";display:inline-block;width:.9em;height:.9em;margin-right:6px;vertical-align:-.08em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l3 6.300 6.900.900-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800 6.900-.900z' fill='%23ffc233' stroke='%2316324f' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.eindknoppen{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:4px;padding-bottom:8px}
+@media (max-height:480px){.vlaggen{display:none}#eind{padding-top:40px}.eind-in{gap:6px}}
+/* laag en breed (telefoon liggend): uitslag en knoppen links, de twee zeeën rechts, alles in één beeld */
+#eind.breed .eind-in{display:grid;grid-template-columns:minmax(0,230px) auto;grid-template-areas:"kop zee" "sub zee" "knop zee";grid-template-rows:auto auto auto;align-content:center;justify-content:center;align-items:center;gap:8px 20px;min-height:100%}
+#eind.breed .vlaggen{display:none}
+#eind.breed figcaption{max-width:max(var(--S),min(300px,calc(50vw - 144px)))}
+#eind.breed #eindKop{grid-area:kop;font-size:30px;align-self:end}
+#eind.breed #eindSub{grid-area:sub;font-size:17px}
+#eind.breed .tweezee{grid-area:zee;gap:14px}
+#eind.breed .eindknoppen{grid-area:knop;flex-direction:column;align-items:stretch;align-self:start;margin-top:4px;padding-bottom:6px}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= startscherm ======================= -->
+<main id="start">
+  <button class="knop rondje geluid" id="geluidStart" type="button" data-doe="geluid" aria-pressed="true" aria-label="Geluid">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+  </button>
+  <div class="start-in">
+    <header class="titel">
+      <svg class="merk" viewBox="0 0 104 80" aria-hidden="true">
+        <rect x="3" y="3" width="98" height="74" rx="14" fill="#8fd3e0" stroke="#16324f" stroke-width="5"/>
+        <path d="M3 30h98M3 54h98M36 3v74M68 3v74" stroke="#fffdf6" stroke-width="2" opacity=".6"/>
+        <g transform="translate(12 30) scale(.24)"><path d="M16 22H236Q282 26 294 50Q282 74 236 78H16Q8 78 8 70V30Q8 22 16 22Z" fill="#fffdf6" stroke="#16324f" stroke-width="16" stroke-linejoin="round"/><path d="M96 50L250 50L120 10Z" fill="#ee5a43" stroke="#16324f" stroke-width="14" stroke-linejoin="round"/></g>
+        <g transform="translate(70 6) scale(.26)"><path d="M42 80V16" stroke="#16324f" stroke-width="9" stroke-linecap="round"/><path d="M42 18L84 34L42 52Z" fill="#ffc233" stroke="#16324f" stroke-width="7" stroke-linejoin="round"/></g>
+        <ellipse cx="52" cy="65" rx="9" ry="4.500" fill="none" stroke="#fffdf6" stroke-width="3"/>
+      </svg>
+      <div class="tekst">
+        <h1>Zeeslag</h1>
+        <p>Verstop je boten en zoek die van de ander.</p>
+      </div>
+    </header>
+
+    <div class="keuzes">
+      <div class="kolom">
+        <section class="paneel" aria-labelledby="h-wie">
+          <h2 id="h-wie">Hoe spelen we?</h2>
+          <div class="kies twee" id="kiesVorm" role="group" aria-labelledby="h-wie"></div>
+          <div id="niveauVak">
+            <h3 id="h-niv">Hoe slim is de tablet?</h3>
+            <div class="kies drie" id="kiesNiveau" role="group" aria-labelledby="h-niv" style="margin-top:8px"></div>
+          </div>
+          <div id="namen"></div>
+        </section>
+        <section class="paneel" aria-labelledby="h-maat">
+          <h2 id="h-maat">Hoe groot is de zee?</h2>
+          <div class="kies drie" id="kiesMaat" role="group" aria-labelledby="h-maat"></div>
+        </section>
+      </div>
+      <div class="kolom">
+        <section class="paneel" aria-labelledby="h-regels">
+          <h2 id="h-regels">Zo gaat het</h2>
+          <ul class="uitleg">
+            <li>Iedereen verstopt boten in een eigen zee.</li>
+            <li>Boten liggen <b>recht</b>: van links naar rechts of van boven naar beneden. Nooit schuin en nooit over elkaar.</li>
+            <li>Om de beurt raad je een vakje. Een plons is mis, een vlaggetje is raak.</li>
+            <li>Wie als eerste alle boten van de ander vindt, wint.</li>
+          </ul>
+          <button class="schakel" type="button" role="switch" data-doe="schakel" data-wat="nietRaken" aria-checked="true">
+            <span class="dop" aria-hidden="true"></span>
+            <span class="wat"><b>Boten mogen elkaar niet raken</b><small>Er zit altijd water tussen twee boten, ook schuin.</small></span>
+          </button>
+          <button class="schakel" type="button" role="switch" data-doe="schakel" data-wat="omcirkel" aria-checked="true">
+            <span class="dop" aria-hidden="true"></span>
+            <span class="wat"><b>Water rond een gevonden boot</b><small>De vakjes eromheen worden vanzelf afgestreept.</small></span>
+          </button>
+          <button class="schakel" type="button" role="switch" data-doe="schakel" data-wat="nogEens" aria-checked="false">
+            <span class="dop" aria-hidden="true"></span>
+            <span class="wat"><b>Na raak nog een keer</b><small>Wie raak heeft, mag meteen nog een vakje raden.</small></span>
+          </button>
+        </section>
+        <div class="onder">
+          <button class="knop zon groot" id="spelen" type="button" data-doe="spelen">Spelen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ======================= boten neerleggen ======================= -->
+<div id="plaats" class="speel" hidden>
+  <div class="kop" id="plaatsKop">
+    <h2 id="plaatsTitel" tabindex="-1"></h2>
+    <p id="plaatsHulp">Sleep elke boot naar de zee. Tik op een boot in zee om hem te draaien.</p>
+  </div>
+  <div class="bordvak"><div id="plaatsZee" class="zee plaats"></div></div>
+  <div class="zij">
+    <div id="haven" role="group" aria-label="Haven: boten die nog niet in zee liggen"></div>
+    <div class="plaatsknoppen">
+      <button class="knop" type="button" data-doe="hulp">Leg ze voor mij neer</button>
+      <button class="knop" type="button" data-doe="leeg">Leegmaken</button>
+      <button class="knop zon" id="klaar" type="button" data-doe="klaar" aria-disabled="true">Klaar!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= raden ======================= -->
+<div id="spel" class="speel" hidden>
+  <div class="kop">
+    <div class="status" id="status"><b id="statusKop" tabindex="-1"></b><span id="statusSub"></span></div>
+  </div>
+  <div class="bordvak"><div id="doelZee" class="zee raad"></div><div id="eigenGroot" class="zee kijk" hidden></div></div>
+  <div class="zij">
+    <div class="vlootvak"><h2 id="vlootKop">Nog te vinden</h2><ul id="vloot"></ul></div>
+    <div class="eigenvak" id="eigenVak"><h2 id="eigenKop"></h2><div id="eigenZee" class="zee kijk"></div></div>
+    <button class="knop" id="kijk" type="button" data-doe="kijk"></button>
+  </div>
+</div>
+
+<!-- ======================= doorgeven ======================= -->
+<div id="geef" hidden>
+  <div class="geef-in">
+    <svg class="plaat" viewBox="0 0 200 150" aria-hidden="true">
+      <rect x="40" y="14" width="120" height="122" rx="16" fill="#fffdf6" stroke="#0b1d30" stroke-width="6"/>
+      <rect x="54" y="28" width="92" height="94" rx="6" fill="#8fd3e0" stroke="#0b1d30" stroke-width="4"/>
+      <path d="M68 62q8-9 16 0t16 0 16 0 16 0M68 86q8-9 16 0t16 0 16 0 16 0" fill="none" stroke="#fffdf6" stroke-width="5" stroke-linecap="round"/>
+      <path d="M8 96q14-22 34-12v34q-22 8-34-4z" fill="#ffc233" stroke="#0b1d30" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M192 96q-14-22-34-12v34q22 8 34-4z" fill="#ee5a43" stroke="#0b1d30" stroke-width="6" stroke-linejoin="round"/>
+    </svg>
+    <p class="klein">Geef door aan</p>
+    <h2 id="geefNaam" tabindex="-1"></h2>
+    <p id="geefNieuws" hidden></p>
+    <p id="geefTekst"></p>
+    <button class="knop zon groot" id="neem" type="button" data-doe="neem"></button>
+  </div>
+</div>
+
+<!-- ======================= eindscherm ======================= -->
+<div id="eind" hidden>
+  <div class="eind-in">
+    <svg class="vlaggen" viewBox="0 0 360 60" aria-hidden="true">
+      <path d="M4 8Q180 44 356 8" fill="none" stroke="#16324f" stroke-width="4" stroke-linecap="round"/>
+      <g stroke="#16324f" stroke-width="3.500" stroke-linejoin="round">
+        <path d="M30 14l30 5-19 28z" fill="#ee5a43"/><path d="M78 21l30 4-17 29z" fill="#ffc233"/><path d="M126 26l30 2-15 30z" fill="#8fd3e0"/>
+        <path d="M174 28h30l-15 30z" fill="#3fae6b"/><path d="M222 27l30-3-13 31z" fill="#ee5a43"/><path d="M268 23l30-5-11 32z" fill="#ffc233"/><path d="M312 16l28-6-9 32z" fill="#8fd3e0"/>
+      </g>
+    </svg>
+    <h2 id="eindKop" tabindex="-1"></h2>
+    <p id="eindSub"></p>
+    <div class="tweezee" id="eindZeeen"></div>
+    <div class="eindknoppen">
+      <button class="knop zon" type="button" data-doe="nogeens">Nog een keer</button>
+      <button class="knop" type="button" data-doe="terug">Terug</button>
+    </div>
+  </div>
+</div>
+
+<button id="menuknop" type="button" data-doe="menu" hidden aria-label="Pauze en menu">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke="#16324f" stroke-width="4.400" stroke-linecap="round"/></svg>
+</button>
+
+<dialog id="menu" aria-labelledby="menuKop">
+  <div class="blad">
+    <h2 id="menuKop" tabindex="-1">Even pauze</h2>
+    <button class="knop zon menu-a" type="button" data-doe="verder">Verder spelen</button>
+    <button class="knop geluid menu-a" id="geluidMenu" type="button" data-doe="geluid" aria-pressed="true"></button>
+    <button class="knop menu-a" type="button" data-doe="opnieuw">Opnieuw beginnen</button>
+    <button class="knop menu-a" type="button" data-doe="stoppen">Stoppen</button>
+    <p id="menuUitleg" class="menu-b" hidden></p>
+    <button class="knop zon menu-b" type="button" data-doe="verder" hidden>Nee, verder spelen</button>
+    <button class="knop menu-b" id="menuJa" type="button" data-doe="ja" hidden></button>
+  </div>
+</dialog>
+
+<p class="vh" id="melding" aria-live="polite"></p>
+<p class="vh" id="bootHulp">Enter draait de boot. Met de pijltjes schuif je hem. Delete brengt hem terug naar de haven.</p>
+
+<script>
+(() => {
+'use strict';
+
+const SLEUTEL = 'zeeslag-v1';
+const $ = id => document.getElementById(id);
+const INKT = '#16324f';
+
+/* ======================================================================
+   1. Spelregels (zuivere functies, zonder scherm)
+   ====================================================================== */
+const MATEN = {
+  klein:  { n: 6,  vloot: [2, 2, 3],       soort: ['kano', 'roeiboot', 'zeilboot'], naam: 'Klein' },
+  middel: { n: 8,  vloot: [2, 3, 3, 4],    soort: ['roeiboot', 'zeilboot', 'visboot', 'veerboot'], naam: 'Middel' },
+  groot:  { n: 10, vloot: [2, 3, 3, 4, 5], soort: ['roeiboot', 'zeilboot', 'visboot', 'veerboot', 'vrachtschip'], naam: 'Groot' }
+};
+const BOOTNAAM = { kano: 'kano', roeiboot: 'roeiboot', zeilboot: 'zeilboot', visboot: 'vissersboot', veerboot: 'veerboot', vrachtschip: 'vrachtschip' };
+const LIDWOORD = { kano: 'de', roeiboot: 'de', zeilboot: 'de', visboot: 'de', veerboot: 'de', vrachtschip: 'het' };
+const LETTERS = 'ABCDEFGHIJ';
+const vakNaam = (n, i) => LETTERS[i % n] + (Math.floor(i / n) + 1);
+
+/* Een boot is {x, y, h, len}: (x,y) is het vakje linksboven, h = ligt van links naar rechts. */
+function vakkenVan(n, b) {
+  const r = [];
+  for (let k = 0; k < b.len; k++) r.push((b.x + (b.h ? k : 0)) + (b.y + (b.h ? 0 : k)) * n);
+  return r;
+}
+function binnen(n, b) {
+  if (!b || !Number.isInteger(b.x) || !Number.isInteger(b.y) || !Number.isInteger(b.len) || b.len < 1) return false;
+  if (b.x < 0 || b.y < 0) return false;
+  return b.h ? (b.x + b.len <= n && b.y < n) : (b.y + b.len <= n && b.x < n);
+}
+/* Past boot b (op plek i in de lijst) tussen de andere boten? Bij nietRaken moet er rondom een vakje water zijn, ook schuin. */
+function past(n, boten, i, b, nietRaken) {
+  if (!binnen(n, b)) return false;
+  const m = nietRaken ? 1 : 0;
+  const x2 = b.x + (b.h ? b.len - 1 : 0), y2 = b.y + (b.h ? 0 : b.len - 1);
+  for (let j = 0; j < boten.length; j++) {
+    const o = boten[j];
+    if (j === i || !o) continue;
+    const ox2 = o.x + (o.h ? o.len - 1 : 0), oy2 = o.y + (o.h ? 0 : o.len - 1);
+    if (o.x <= x2 + m && ox2 >= b.x - m && o.y <= y2 + m && oy2 >= b.y - m) return false;
+  }
+  return true;
+}
+function vlootGeldig(n, vloot, boten, nietRaken) {
+  if (!Array.isArray(boten) || boten.length !== vloot.length) return false;
+  for (let i = 0; i < vloot.length; i++) {
+    const b = boten[i];
+    if (!b || b.len !== vloot[i] || !past(n, boten, i, b, nietRaken)) return false;
+  }
+  return true;
+}
+function willekeurig(n, vloot, nietRaken, rnd) {
+  rnd = rnd || Math.random;
+  const volgorde = vloot.map((l, i) => i).sort((a, b) => vloot[b] - vloot[a]);
+  for (let poging = 0; poging < 2000; poging++) {
+    const boten = vloot.map(() => null);
+    let gelukt = true;
+    for (const i of volgorde) {
+      let gezet = false;
+      for (let t = 0; t < 200 && !gezet; t++) {
+        const h = rnd() < 0.5, len = vloot[i];
+        const b = { x: Math.floor(rnd() * (h ? n - len + 1 : n)), y: Math.floor(rnd() * (h ? n : n - len + 1)), h, len };
+        if (past(n, boten, i, b, nietRaken)) { boten[i] = b; gezet = true; }
+      }
+      if (!gezet) { gelukt = false; break; }
+    }
+    if (gelukt) return boten;
+  }
+  // Komt in de praktijk niet voor; dan maar netjes onder elkaar (altijd geldig op deze zeeën).
+  return vloot.map((len, i) => ({ x: 0, y: i * 2, h: true, len }));
+}
+function buren4(n, i) {
+  const x = i % n, y = (i - x) / n, r = [];
+  if (x > 0) r.push(i - 1); if (x < n - 1) r.push(i + 1); if (y > 0) r.push(i - n); if (y < n - 1) r.push(i + n);
+  return r;
+}
+function buren8(n, i) {
+  const x = i % n, y = (i - x) / n, r = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const a = x + dx, b = y + dy;
+    if (a >= 0 && b >= 0 && a < n && b < n) r.push(a + b * n);
+  }
+  return r;
+}
+/* Wat de tegenstander van een zee mag weten. Dit is het ENIGE dat de computer en het scherm van de rader te zien krijgen.
+   st per vakje: 0 = nog niet geraden, 1 = plons, 2 = raak (boot nog niet compleet), 3 = raak en boot gevonden, 4 = vanzelf water. */
+function zicht(n, bord, nietRaken, omcirkel) {
+  const st = new Array(n * n).fill(0), waar = new Array(n * n).fill(-1);
+  bord.boten.forEach((b, j) => { if (b) for (const v of vakkenVan(n, b)) waar[v] = j; });
+  for (let i = 0; i < n * n; i++) if (bord.schoten[i]) st[i] = waar[i] >= 0 ? 2 : 1;
+  const gevonden = [], over = [];
+  bord.boten.forEach((b, j) => {
+    if (!b) return;
+    const vs = vakkenVan(n, b);
+    if (vs.every(v => bord.schoten[v])) { gevonden.push({ j, x: b.x, y: b.y, h: b.h, len: b.len }); for (const v of vs) st[v] = 3; }
+    else over.push(b.len);
+  });
+  if (nietRaken && omcirkel) for (const g of gevonden) for (const v of vakkenVan(n, g)) for (const w of buren8(n, v)) if (st[w] === 0) st[w] = 4;
+  return { n, st, gevonden, over };
+}
+function allesGevonden(n, bord) {
+  return bord.boten.every(b => b && vakkenVan(n, b).every(v => bord.schoten[v]));
+}
+
+/* De computer kiest een vakje. Hij krijgt alleen 'zicht' (z): nooit de boten zelf.
+   niveau 0: grotendeels willekeurig, maakt een geraakte boot soms niet af.
+   niveau 1: maakt een geraakte boot af (eerst in de lijn van twee treffers), zoekt verder willekeurig.
+   niveau 2: telt op hoeveel manieren de overgebleven boten nog over elk vakje passen en kiest het vakje met de meeste. */
+function aiKies(z, niveau, nietRaken, rnd) {
+  rnd = rnd || Math.random;
+  const n = z.n, st = z.st;
+  const kies = a => a[Math.floor(rnd() * a.length)];
+  const vrij = [], open = [];
+  for (let i = 0; i < n * n; i++) { if (st[i] === 0) vrij.push(i); else if (st[i] === 2) open.push(i); }
+  if (!vrij.length) return -1;
+  const dicht = i => nietRaken && buren8(n, i).some(v => st[v] === 3);
+  const naast = () => { const s = new Set(); for (const i of open) for (const v of buren4(n, i)) if (st[v] === 0) s.add(v); return [...s]; };
+
+  if (niveau <= 0) {
+    const a = naast();
+    if (a.length && rnd() < 0.6) return kies(a);
+    return kies(vrij);
+  }
+  if (niveau === 1) {
+    if (open.length) {
+      const lijn = new Set();
+      for (const i of open) {
+        const x = i % n, y = (i - x) / n;
+        for (const [dx, dy] of [[1, 0], [0, 1]]) {
+          const px = x - dx, py = y - dy;
+          if (px >= 0 && py >= 0 && st[px + py * n] === 2) continue;      // niet het begin van de rij
+          let ex = x, ey = y;
+          while (ex + dx < n && ey + dy < n && st[(ex + dx) + (ey + dy) * n] === 2) { ex += dx; ey += dy; }
+          if (ex === x && ey === y) continue;                               // losse treffer
+          if (px >= 0 && py >= 0 && st[px + py * n] === 0) lijn.add(px + py * n);
+          const qx = ex + dx, qy = ey + dy;
+          if (qx < n && qy < n && st[qx + qy * n] === 0) lijn.add(qx + qy * n);
+        }
+      }
+      let a = [...lijn].filter(i => !dicht(i)); if (a.length) return kies(a);
+      a = naast().filter(i => !dicht(i)); if (a.length) return kies(a);
+      a = naast(); if (a.length) return kies(a);
+    }
+    const a = vrij.filter(i => !dicht(i));
+    return kies(a.length ? a : vrij);
+  }
+  const score = new Float64Array(n * n);
+  const tel = alleenRaak => {
+    score.fill(0);
+    let tot = 0;
+    for (const len of z.over) for (const h of [true, false]) {
+      const mx = h ? n - len : n - 1, my = h ? n - 1 : n - len;
+      for (let y = 0; y <= my; y++) for (let x = 0; x <= mx; x++) {
+        let k = 0, ok = true;
+        const vs = [];
+        for (let t = 0; t < len; t++) {
+          const i = (x + (h ? t : 0)) + (y + (h ? 0 : t)) * n, s = st[i];
+          if (s === 1 || s === 3 || s === 4) { ok = false; break; }
+          if (s === 2) k++;
+          vs.push(i);
+        }
+        if (!ok || k === len) continue;                       // helemaal geraakt zou al "gevonden" zijn
+        if (alleenRaak && !k) continue;
+        if (nietRaken) {
+          for (const i of vs) { for (const v of buren8(n, i)) if (st[v] === 3 || (st[v] === 2 && !vs.includes(v))) { ok = false; break; } if (!ok) break; }
+          if (!ok) continue;
+        }
+        const w = k ? Math.pow(8, k) : 1;
+        tot++;
+        for (const i of vs) if (st[i] === 0) score[i] += w;
+      }
+    }
+    return tot;
+  };
+  let tot = open.length ? tel(true) : 0;
+  if (!tot) tel(false);
+  let best = 0;
+  for (const i of vrij) if (score[i] > best) best = score[i];
+  if (best <= 0) { const a = naast(); return kies(a.length ? a : vrij); }
+  const grens = best * (open.length && tot ? 0.999 : 0.9);
+  return kies(vrij.filter(i => score[i] >= grens));
+}
+
+/* Een schot van de speler die aan de beurt is op de zee van de ander. Geeft null als dat vakje niet (meer) kan. */
+function doeSchot(s, i) {
+  if (!s || s.fase !== 'schiet' || !Number.isInteger(i)) return null;
+  const n = MATEN[s.maat].n, p = s.wie, d = 1 - p, bord = s.borden[d];
+  if (i < 0 || i >= n * n) return null;
+  if (zicht(n, bord, s.nietRaken, s.omcirkel).st[i] !== 0) return null;
+  bord.schoten[i] = 1;
+  s.beurten[p]++;
+  s.laatste[d] = i;
+  let gevonden = -1;
+  bord.boten.forEach((b, j) => { const vs = vakkenVan(n, b); if (vs.includes(i)) gevonden = vs.every(v => bord.schoten[v]) ? j : -2; });
+  const raak = gevonden !== -1;
+  if (gevonden === -2) gevonden = -1;
+  const klaar = allesGevonden(n, bord);
+  let wissel = false;
+  if (klaar) { s.fase = 'klaar'; s.winnaar = p; }
+  else if (!(raak && s.nogEens)) { s.wie = d; wissel = true; if (s.vorm === 'samen') s.geef = true; }
+  return { raak, gevonden, klaar, wissel, wie: p, vak: i };
+}
+
+function schoonNaam(v) { return typeof v === 'string' ? v.replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12) : ''; }
+/* Twee spelers heten nooit hetzelfde op het scherm. Een lege naam wordt "Speler 1"/"Speler 2" (samen) of "Jij" (tegen de tablet). */
+function eigenNamen(vorm, namen) {
+  let a = schoonNaam(namen[0]), b = vorm === 'samen' ? schoonNaam(namen[1]) : '';
+  const k = s => s.toLowerCase();
+  if (vorm !== 'samen') return [(k(a) === 'de tablet' || k(a) === 'tablet' || k(a) === 'jij') ? '' : a, ''];
+  if (a && k(a) === k(b)) b = '';
+  if (k(a || 'Speler 1') === k(b || 'Speler 2')) { a = ''; b = ''; }
+  return [a, b];
+}
+
+/* Bewaard spel inlezen: elk veld wordt nagekeken, alles wat niet klopt levert null op (dan begin je gewoon op het startscherm). */
+function leesSpel(o) {
+  try {
+    if (!o || typeof o !== 'object') return null;
+    if (o.vorm !== 'tablet' && o.vorm !== 'samen') return null;
+    if (!Object.prototype.hasOwnProperty.call(MATEN, o.maat)) return null;
+    if (o.fase !== 'plaats' && o.fase !== 'schiet') return null;
+    if (o.wie !== 0 && o.wie !== 1) return null;
+    const m = MATEN[o.maat], n = m.n;
+    const s = {
+      vorm: o.vorm, niveau: [0, 1, 2].includes(o.niveau) ? o.niveau : 1, maat: o.maat,
+      nietRaken: o.nietRaken !== false, omcirkel: o.omcirkel !== false, nogEens: o.nogEens === true,
+      namen: eigenNamen(o.vorm, Array.isArray(o.namen) ? o.namen : []),
+      fase: o.fase, wie: o.wie, start: o.start === 1 ? 1 : 0, borden: [], beurten: [0, 0], laatste: [-1, -1], geef: o.vorm === 'samen', winnaar: -1
+    };
+    if (!Array.isArray(o.borden) || o.borden.length !== 2) return null;
+    for (let p = 0; p < 2; p++) {
+      const b = o.borden[p];
+      if (!b || typeof b !== 'object' || !Array.isArray(b.boten) || b.boten.length !== m.vloot.length) return null;
+      const boten = b.boten.map((t, j) => (t && typeof t === 'object') ? { x: t.x, y: t.y, h: t.h === true, len: m.vloot[j] } : null);
+      for (let j = 0; j < boten.length; j++) if (boten[j] && !past(n, boten, j, boten[j], s.nietRaken)) return null;
+      const schoten = new Array(n * n).fill(0);
+      if (Array.isArray(b.schoten) && b.schoten.length === n * n) for (let i = 0; i < n * n; i++) schoten[i] = b.schoten[i] ? 1 : 0;
+      else if (s.fase === 'schiet' && b.schoten !== undefined) return null;
+      s.borden.push({ boten, schoten });
+    }
+    if (s.fase === 'plaats') {
+      for (const b of s.borden) b.schoten.fill(0);
+      if (s.vorm === 'tablet') { if (s.wie !== 0) return null; s.borden[1].boten = m.vloot.map(() => null); }
+      else if (s.wie === 0) s.borden[1].boten = m.vloot.map(() => null);
+      else if (!vlootGeldig(n, m.vloot, s.borden[0].boten, s.nietRaken)) return null;
+    } else {
+      for (let p = 0; p < 2; p++) {
+        if (!vlootGeldig(n, m.vloot, s.borden[p].boten, s.nietRaken)) return null;
+        if (allesGevonden(n, s.borden[p])) return null;
+        // een geraden vakje mag geen "vanzelf water" zijn: dan klopt het spel niet meer met de regels
+        s.beurten[1 - p] = s.borden[p].schoten.reduce((a, v) => a + v, 0);
+        const l = Array.isArray(o.laatste) ? o.laatste[p] : -1;
+        s.laatste[p] = (Number.isInteger(l) && l >= 0 && l < n * n && s.borden[p].schoten[l]) ? l : -1;
+      }
+      if (!s.nogEens && Math.abs(s.beurten[0] - s.beurten[1]) > 1) return null;
+    }
+    return s;
+  } catch (e) { return null; }
+}
+
+/* ======================================================================
+   2. Instellingen en opslag
+   ====================================================================== */
+const inst = { vorm: 'tablet', niveau: 1, maat: 'middel', nietRaken: true, omcirkel: true, nogEens: false, geluid: true, namen: ['', ''] };
+let spel = null;
+
+function lees() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null'); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return;
+  const i = (o.inst && typeof o.inst === 'object') ? o.inst : {};
+  if (i.vorm === 'tablet' || i.vorm === 'samen') inst.vorm = i.vorm;
+  if ([0, 1, 2].includes(i.niveau)) inst.niveau = i.niveau;
+  if (typeof i.maat === 'string' && Object.prototype.hasOwnProperty.call(MATEN, i.maat)) inst.maat = i.maat;
+  for (const k of ['nietRaken', 'omcirkel', 'nogEens', 'geluid']) if (typeof i[k] === 'boolean') inst[k] = i[k];
+  if (Array.isArray(i.namen)) inst.namen = [schoonNaam(i.namen[0]), schoonNaam(i.namen[1])];
+  spel = leesSpel(o.spel);
+}
+function bewaar() {
+  const s = (spel && spel.fase !== 'klaar') ? spel : null;
+  try { localStorage.setItem(SLEUTEL, JSON.stringify({ inst, spel: s })); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+
+/* ======================================================================
+   3. Geluid (alleen zelf gemaakt, pas na een echte tik)
+   ====================================================================== */
+let ac = null;
+function wek(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  } catch (err) { /* geen geluid: niet erg */ }
+}
+for (const soort of ['pointerup', 'click', 'keydown']) addEventListener(soort, wek, { capture: true, passive: true });
+function piep(f, start, duur, vorm, sterkte, naarF) {
+  if (!ac || !inst.geluid || ac.state !== 'running') return;
+  try {
+    const t = ac.currentTime + start, o = ac.createOscillator(), g = ac.createGain();
+    o.type = vorm || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (naarF) o.frequency.exponentialRampToValueAtTime(naarF, t + duur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(sterkte || 0.2, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + duur + 0.03);
+  } catch (e) { /* niet erg */ }
+}
+function ruis(start, duur, sterkte) {
+  if (!ac || !inst.geluid || ac.state !== 'running') return;
+  try {
+    const t = ac.currentTime + start, len = Math.floor(ac.sampleRate * duur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    b.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(1800, t); f.frequency.exponentialRampToValueAtTime(250, t + duur);
+    g.gain.setValueAtTime(sterkte, t); g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
+    b.connect(f); f.connect(g); g.connect(ac.destination); b.start(t);
+  } catch (e) { /* niet erg */ }
+}
+const klank = {
+  plons() { piep(520, 0, 0.22, 'sine', 0.22, 130); ruis(0.03, 0.4, 0.16); },
+  raak() { piep(523, 0, 0.12, 'triangle', 0.22); piep(784, 0.1, 0.2, 'triangle', 0.22); },
+  gevonden() { [523, 659, 784, 1047].forEach((f, i) => piep(f, i * 0.09, 0.2, 'triangle', 0.2)); },
+  zet() { piep(330, 0, 0.07, 'triangle', 0.16, 440); },
+  draai() { piep(440, 0, 0.07, 'triangle', 0.14, 560); },
+  fout() { piep(160, 0, 0.16, 'sawtooth', 0.07, 110); },
+  tik() { piep(600, 0, 0.05, 'sine', 0.1); },
+  win() { [523, 659, 784, 659, 784, 1047].forEach((f, i) => piep(f, i * 0.13, 0.26, 'triangle', 0.2)); },
+  verlies() { [392, 330, 262].forEach((f, i) => piep(f, i * 0.2, 0.32, 'sine', 0.18)); }
+};
+
+/* ======================================================================
+   4. Tekeningen
+   ====================================================================== */
+const romp = (W, kleur, y0, y1) => `<path d="M16 ${y0}H${W - 64}Q${W - 18} ${y0 + 4} ${W - 6} 50Q${W - 18} ${y1 - 4} ${W - 64} ${y1}H16Q8 ${y1} 8 ${y1 - 8}V${y0 + 8}Q8 ${y0} 16 ${y0}Z" fill="${kleur}" stroke="${INKT}" stroke-width="5" stroke-linejoin="round"/>`;
+const dek = (W, kleur) => `<path d="M26 35H${W - 70}Q${W - 36} 39 ${W - 26} 50Q${W - 36} 61 ${W - 70} 65H26Z" fill="${kleur}"/>`;
+const BOOT = {
+  kano: () => `<path d="M6 50Q50 22 100 22Q150 22 194 50Q150 78 100 78Q50 78 6 50Z" fill="#62b958" stroke="${INKT}" stroke-width="5" stroke-linejoin="round"/><path d="M34 50Q64 35 100 35Q136 35 166 50Q136 65 100 65Q64 65 34 50Z" fill="#cdeeb4"/><path d="M84 26L116 74" stroke="${INKT}" stroke-width="5" stroke-linecap="round"/><ellipse cx="82" cy="23" rx="10" ry="6" transform="rotate(56 82 23)" fill="#ffc233" stroke="${INKT}" stroke-width="4"/><ellipse cx="118" cy="77" rx="10" ry="6" transform="rotate(56 118 77)" fill="#ffc233" stroke="${INKT}" stroke-width="4"/><circle cx="100" cy="50" r="10" fill="#ee5a43" stroke="${INKT}" stroke-width="4"/>`,
+  roeiboot: () => romp(200, '#dd8a2e', 22, 78) + dek(200, '#f7d596') + `<rect x="50" y="33" width="15" height="34" rx="3" fill="#b0641c" stroke="${INKT}" stroke-width="3.500"/><rect x="104" y="33" width="15" height="34" rx="3" fill="#b0641c" stroke="${INKT}" stroke-width="3.500"/><path d="M86 50L70 12M86 50L70 88" stroke="${INKT}" stroke-width="5" stroke-linecap="round"/><circle cx="69" cy="11" r="7" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/><circle cx="69" cy="89" r="7" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/>`,
+  zeilboot: () => romp(300, '#fffdf6', 24, 76) + dek(300, '#f2d7a0') + `<path d="M92 50L246 50L118 12Z" fill="#ee5a43" stroke="${INKT}" stroke-width="5" stroke-linejoin="round"/><path d="M92 50L196 50L116 86Z" fill="#ffc233" stroke="${INKT}" stroke-width="5" stroke-linejoin="round"/><circle cx="92" cy="50" r="9" fill="${INKT}"/><rect x="30" y="41" width="30" height="18" rx="5" fill="#8fd3e0" stroke="${INKT}" stroke-width="3.500"/>`,
+  visboot: () => romp(300, '#2f7fd1', 22, 78) + dek(300, '#c5e3ff') + `<rect x="118" y="31" width="76" height="38" rx="9" fill="#fffdf6" stroke="${INKT}" stroke-width="4.500"/><rect x="160" y="38" width="24" height="24" rx="5" fill="#8fd3e0" stroke="${INKT}" stroke-width="3.500"/><rect x="32" y="37" width="28" height="26" rx="4" fill="#ffc233" stroke="${INKT}" stroke-width="3.500"/><rect x="68" y="37" width="28" height="26" rx="4" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/><circle cx="228" cy="50" r="10" fill="none" stroke="#ee5a43" stroke-width="7"/>`,
+  veerboot: () => romp(400, '#fffdf6', 20, 80) + dek(400, '#ffd975') + `<rect x="36" y="38" width="48" height="24" rx="8" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/><rect x="96" y="38" width="48" height="24" rx="8" fill="#2f7fd1" stroke="${INKT}" stroke-width="3.500"/><circle cx="194" cy="50" r="20" fill="#ee5a43" stroke="${INKT}" stroke-width="4.500"/><circle cx="194" cy="50" r="8" fill="${INKT}"/><rect x="232" y="38" width="48" height="24" rx="8" fill="#3fae6b" stroke="${INKT}" stroke-width="3.500"/><rect x="296" y="33" width="40" height="34" rx="11" fill="#8fd3e0" stroke="${INKT}" stroke-width="4"/>`,
+  vrachtschip: () => romp(500, '#3d5285', 20, 80) + dek(500, '#7c90ba') + `<rect x="28" y="31" width="62" height="38" rx="7" fill="#fffdf6" stroke="${INKT}" stroke-width="4.500"/><circle cx="59" cy="50" r="10" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/><rect x="108" y="31" width="58" height="38" rx="3" fill="#ee5a43" stroke="${INKT}" stroke-width="4"/><rect x="174" y="31" width="58" height="38" rx="3" fill="#ffc233" stroke="${INKT}" stroke-width="4"/><rect x="240" y="31" width="58" height="38" rx="3" fill="#3fae6b" stroke="${INKT}" stroke-width="4"/><rect x="306" y="31" width="58" height="38" rx="3" fill="#fffdf6" stroke="${INKT}" stroke-width="4"/><path d="M137 31v38M203 31v38M269 31v38M335 31v38" stroke="${INKT}" stroke-width="2.500" opacity=".55"/><circle cx="412" cy="50" r="9" fill="#ffc233" stroke="${INKT}" stroke-width="3.500"/>`
+};
+function bootSvg(soort, len, h) {
+  const W = len * 100, in_ = `<g transform="translate(0 -10) scale(1 1.2)">${BOOT[soort]()}</g>`;
+  return h ? `<svg viewBox="0 0 ${W} 100" aria-hidden="true">${in_}</svg>`
+           : `<svg viewBox="0 0 100 ${W}" aria-hidden="true"><g transform="translate(100 0) rotate(90)">${in_}</g></svg>`;
+}
+const TEKEN = {
+  1: '<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="62" rx="31" ry="16" fill="none" stroke="#fffdf6" stroke-width="7"/><ellipse cx="50" cy="62" rx="12" ry="6" fill="#fffdf6"/><path d="M50 12q10 15 0 24q-10-9 0-24ZM23 26q10 9 4 17q-9-5-4-17ZM77 26q5 12-4 17q-6-8 4-17Z" fill="#fffdf6"/></svg>',
+  2: `<svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="46" cy="82" rx="25" ry="9" fill="#fffdf6" stroke="${INKT}" stroke-width="5"/><path d="M42 82V16" stroke="${INKT}" stroke-width="7" stroke-linecap="round"/><path d="M42 16L88 33L42 52Z" fill="#ee5a43" stroke="${INKT}" stroke-width="5" stroke-linejoin="round"/></svg>`,
+  4: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M26 50q12-12 24 0t24 0" fill="none" stroke="#fffdf6" stroke-width="8" stroke-linecap="round"/></svg>'
+};
+TEKEN[3] = TEKEN[2];
+const ST_TEKST = ['nog niet geraden', 'plons', 'raak', 'raak, boot gevonden', 'water'];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* Tekent een zee in element el.
+   soort 'raad': vakjes zijn knoppen (alleen wat 'zicht' geeft); 'kijk': alleen kijken; 'plaats': boten zijn knoppen. */
+function tekenZee(el, o) {
+  const n = o.n;
+  el.style.setProperty('--n', n);
+  el.classList.toggle('kaal', !!o.kaal);
+  let h = '';
+  if (!o.kaal) {
+    h += '<div class="kolommen" aria-hidden="true">' + Array.from({ length: n }, (v, i) => `<span>${LETTERS[i]}</span>`).join('') + '</div>';
+    h += '<div class="rijen" aria-hidden="true">' + Array.from({ length: n }, (v, i) => `<span>${i + 1}</span>`).join('') + '</div>';
+  }
+  const rol = o.soort === 'kijk' ? ` role="img" aria-label="${esc(o.naam || '')}"` : ` role="group" aria-label="${esc(o.naam || '')}"`;
+  h += `<div class="water"${rol}><div class="boten">`;
+  for (const b of o.boten) {
+    const stijl = `--x:${b.x};--y:${b.y};--w:${b.h ? b.len : 1};--h:${b.h ? 1 : b.len}`;
+    if (o.soort === 'plaats') h += `<button type="button" class="boot" data-boot="${b.j}" style="${stijl}" aria-describedby="bootHulp" aria-label="${esc(b.label)}">${bootSvg(b.soort, b.len, b.h)}</button>`;
+    else h += `<div class="boot${b.nieuw ? ' nieuw' : ''}" style="${stijl}">${bootSvg(b.soort, b.len, b.h)}</div>`;
+  }
+  h += '</div><div class="vakken">';
+  for (let i = 0; i < n * n; i++) {
+    const s = o.st ? o.st[i] : 0;
+    const kl = `vak s${s}${i === o.laatste ? ' laatste' : ''}${i === o.nieuw ? ' nieuw' : ''}`;
+    const tek = TEKEN[s] || '';
+    if (o.soort === 'raad') {
+      const lab = `${vakNaam(n, i)}, ${ST_TEKST[s]}`;
+      h += `<button type="button" class="${kl}" data-doe="schiet" data-i="${i}" tabindex="${i === o.focus ? 0 : -1}"${s ? ' aria-disabled="true"' : ''} aria-label="${lab}">${tek}</button>`;
+    } else if (o.soort === 'plaats') h += `<div class="${kl}" data-doe="zet" data-i="${i}"></div>`;
+    else h += `<div class="${kl}">${tek}</div>`;
+  }
+  h += '</div></div>';
+  el.innerHTML = h;
+}
+
+/* ======================================================================
+   5. Schermen
+   ====================================================================== */
+let scherm = 'start';
+let slot = 0;                 // tot dit moment reageert niets (dubbele tik na een schermwissel)
+let bezig = false;            // even geen invoer (de computer is bezig, of we wachten op het doorgeven)
+let kijker = 0;               // wiens scherm dit nu is (wie de eigen boten mag zien)
+let kijk = 'doel';            // telefoon: 'doel' = zee van de ander, 'eigen' = mijn zee
+let gekozen = -1;             // boot in de haven die is aangetikt
+let focusVak = 0;             // vakje met de toetsenbordfocus op het raadbord
+let bericht = null;           // {kop, sub, soort}
+let tel = false;
+let tempo = 1;                // testers kunnen de wachttijden korter maken
+
+const SCHERMEN = ['start', 'plaats', 'spel', 'geef', 'eind'];
+function toon(naam) {
+  scherm = naam;
+  slot = performance.now() + 500;
+  stopSleep();
+  for (const s of SCHERMEN) $(s).hidden = s !== naam;
+  // Wat niet in beeld is, staat ook niet in de pagina: zo kan niemand de boten van een ander terugvinden.
+  if (naam !== 'plaats') { $('plaatsZee').innerHTML = ''; $('haven').innerHTML = ''; }
+  if (naam !== 'spel') { $('doelZee').innerHTML = ''; $('eigenZee').innerHTML = ''; $('eigenGroot').innerHTML = ''; $('vloot').innerHTML = ''; }
+  if (naam !== 'eind') $('eindZeeen').innerHTML = '';
+  $('menuknop').hidden = !(naam === 'plaats' || naam === 'spel' || naam === 'geef');
+}
+function focusOp(el) { try { el.focus({ preventScroll: true }); } catch (e) { /* niet erg */ } }
+function zeg(t) { const m = $('melding'); m.textContent = ''; setTimeout(() => { m.textContent = t; }, 60); }
+
+/* Een uitgestelde stap. Staat stil zolang het menu open is of het tabblad op de achtergrond staat. */
+let klus = null;
+function plan(ms, fn) { stopPlan(); klus = { fn, rest: ms * tempo, id: 0, t0: 0 }; loopPlan(); }
+function loopPlan() {
+  if (!klus || klus.id) return;
+  if (document.hidden || $('menu').open) return;
+  klus.t0 = performance.now();
+  klus.id = setTimeout(() => { const f = klus.fn; klus = null; f(); }, klus.rest);
+}
+function pauzePlan() {
+  if (!klus || !klus.id) return;
+  clearTimeout(klus.id); klus.id = 0;
+  klus.rest = Math.max(0, klus.rest - (performance.now() - klus.t0));
+}
+function stopPlan() { if (klus && klus.id) clearTimeout(klus.id); klus = null; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pauzePlan(); stopSleep(true); } else loopPlan(); });
+
+const maat = () => MATEN[spel.maat];
+function naam(p) {
+  if (spel.vorm === 'tablet') return p === 0 ? (spel.namen[0] || 'Jij') : 'De tablet';
+  return spel.namen[p] || ('Speler ' + (p + 1));
+}
+const zeeVan = p => (spel.vorm === 'tablet' && p === 1) ? 'Zee van de tablet' : (spel.vorm === 'tablet' && !spel.namen[0]) ? 'Jouw zee' : 'Zee van ' + naam(p);
+const bootTekst = (j, metLid) => { const s = maat().soort[j]; return (metLid ? LIDWOORD[s] + ' ' : '') + BOOTNAAM[s]; };
+
+/* ---------- startscherm ---------- */
+const ICOON = {
+  tablet: `<svg viewBox="0 0 74 46" aria-hidden="true"><rect x="14" y="5" width="46" height="36" rx="7" fill="#fffdf6" stroke="${INKT}" stroke-width="3.500"/><rect x="20" y="11" width="34" height="24" rx="3" fill="#8fd3e0" stroke="${INKT}" stroke-width="2.500"/><circle cx="31" cy="21" r="2.600" fill="${INKT}"/><circle cx="43" cy="21" r="2.600" fill="${INKT}"/><path d="M31 28q6 4 12 0" fill="none" stroke="${INKT}" stroke-width="2.600" stroke-linecap="round"/></svg>`,
+  samen: `<svg viewBox="0 0 74 46" aria-hidden="true"><circle cx="24" cy="15" r="9" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500"/><path d="M8 43q0-17 16-17t16 17z" fill="#ee5a43" stroke="${INKT}" stroke-width="3.500" stroke-linejoin="round"/><circle cx="50" cy="15" r="9" fill="#ffc233" stroke="${INKT}" stroke-width="3.500"/><path d="M34 43q0-17 16-17t16 17z" fill="#ffc233" stroke="${INKT}" stroke-width="3.500" stroke-linejoin="round"/></svg>`
+};
+function rooster(n) {
+  let s = `<svg viewBox="0 0 74 46" aria-hidden="true"><rect x="16" y="2" width="42" height="42" rx="6" fill="#8fd3e0" stroke="${INKT}" stroke-width="3"/>`;
+  for (let i = 1; i < n; i++) { const p = 16 + 42 * i / n; s += `<path d="M${p} 3.500v39M17.500 ${p - 14}h39" stroke="#fffdf6" stroke-width="${n > 8 ? 1 : 1.4}" opacity=".85"/>`; }
+  return s + '</svg>';
+}
+function bouwStart() {
+  $('kiesVorm').innerHTML =
+    `<button type="button" class="keus" data-doe="vorm" data-w="tablet">${ICOON.tablet}<b>Tegen de tablet</b></button>` +
+    `<button type="button" class="keus" data-doe="vorm" data-w="samen">${ICOON.samen}<b>Samen</b><small>geef de tablet door</small></button>`;
+  $('kiesNiveau').innerHTML = ['Makkelijk', 'Gewoon', 'Lastig'].map((t, i) => `<button type="button" class="keus" data-doe="niveau" data-w="${i}"><b>${t}</b></button>`).join('');
+  $('kiesMaat').innerHTML = Object.keys(MATEN).map(k => { const m = MATEN[k]; return `<button type="button" class="keus" data-doe="maat" data-w="${k}">${rooster(m.n)}<b>${m.naam}</b><small>${m.n} × ${m.n}, ${m.vloot.length} boten</small></button>`; }).join('');
+  $('namen').innerHTML = [0, 1].map(p =>
+    `<div class="naamrij" data-p="${p}"><span class="stip" style="background:${p ? 'var(--zon)' : 'var(--koraal)'}" aria-hidden="true"></span>` +
+    `<label><span class="vh"></span><input type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" data-naam="${p}"></label></div>`).join('');
+  for (const inp of document.querySelectorAll('[data-naam]')) {
+    inp.value = inst.namen[+inp.dataset.naam];
+    inp.addEventListener('input', () => { inst.namen[+inp.dataset.naam] = schoonNaam(inp.value); bewaar(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+  }
+  werkStartBij();
+}
+function werkStartBij() {
+  for (const b of document.querySelectorAll('[data-doe="vorm"]')) b.setAttribute('aria-pressed', String(b.dataset.w === inst.vorm));
+  for (const b of document.querySelectorAll('[data-doe="niveau"]')) b.setAttribute('aria-pressed', String(+b.dataset.w === inst.niveau));
+  for (const b of document.querySelectorAll('[data-doe="maat"]')) b.setAttribute('aria-pressed', String(b.dataset.w === inst.maat));
+  for (const b of document.querySelectorAll('[data-doe="schakel"]')) b.setAttribute('aria-checked', String(!!inst[b.dataset.wat]));
+  document.querySelector('[data-wat="omcirkel"]').hidden = !inst.nietRaken;
+  $('niveauVak').hidden = inst.vorm !== 'tablet';
+  const rijen = document.querySelectorAll('.naamrij');
+  rijen[1].hidden = inst.vorm !== 'samen';
+  const t0 = inst.vorm === 'samen' ? 'Naam van speler 1' : 'Jouw naam (hoeft niet)';
+  rijen[0].querySelector('.vh').textContent = t0; rijen[0].querySelector('input').placeholder = t0;
+  rijen[1].querySelector('.vh').textContent = 'Naam van speler 2'; rijen[1].querySelector('input').placeholder = 'Naam van speler 2';
+  werkGeluidBij();
+}
+function werkGeluidBij() {
+  for (const b of document.querySelectorAll('.geluid')) b.setAttribute('aria-pressed', String(inst.geluid));
+  $('geluidMenu').textContent = inst.geluid ? 'Geluid: aan' : 'Geluid: uit';
+}
+
+/* ---------- spelverloop ---------- */
+function nieuwSpel(start) {
+  const m = MATEN[inst.maat];
+  const leeg = () => ({ boten: m.vloot.map(() => null), schoten: new Array(m.n * m.n).fill(0) });
+  spel = {
+    vorm: inst.vorm, niveau: inst.niveau, maat: inst.maat, nietRaken: inst.nietRaken, omcirkel: inst.omcirkel, nogEens: inst.nogEens,
+    namen: eigenNamen(inst.vorm, inst.namen),
+    fase: 'plaats', wie: 0, start: (inst.vorm === 'samen' && start === 1) ? 1 : 0,
+    borden: [leeg(), leeg()], beurten: [0, 0], laatste: [-1, -1], geef: inst.vorm === 'samen', winnaar: -1
+  };
+  bewaar();
+  verder();
+}
+/* Toont het scherm dat bij de toestand hoort. */
+function verder() {
+  stopPlan(); bezig = false; bericht = null; gekozen = -1;
+  if ($('menu').open) $('menu').close();
+  if (!spel) { toon('start'); werkStartBij(); return; }
+  if (spel.fase === 'klaar') return toonEind();
+  if (spel.vorm === 'samen' && spel.geef) return toonGeef();
+  if (spel.fase === 'plaats') return toonPlaats();
+  toonSpel();
+}
+
+/* ---------- doorgeven ---------- */
+function toonGeef() {
+  const p = spel.wie, q = 1 - p, n = maat().n;
+  toon('geef');
+  $('geefNaam').textContent = naam(p);
+  let nieuws = '';
+  if (spel.fase === 'plaats') $('geefTekst').textContent = `${naam(p)} mag nu de boten in zee leggen. De ander kijkt even weg!`;
+  else {
+    const l = spel.laatste[p];
+    if (l >= 0) {
+      const z = zicht(n, spel.borden[p], spel.nietRaken, spel.omcirkel);
+      const g = z.st[l] === 3 ? z.gevonden.find(b => vakkenVan(n, b).includes(l)) : null;
+      nieuws = g ? `${naam(q)} raadde ${vakNaam(n, l)} en vond je ${bootTekst(g.j)}!`
+                 : `${naam(q)} raadde ${vakNaam(n, l)}: ${z.st[l] === 1 ? 'plons, mis!' : 'raak!'}`;
+    }
+    $('geefTekst').textContent = `${naam(p)} is aan de beurt. De ander kijkt even weg!`;
+  }
+  $('geefNieuws').hidden = !nieuws; $('geefNieuws').textContent = nieuws;
+  $('neem').textContent = 'Ik ben ' + naam(p);
+  focusOp($('geefNaam'));
+  zeg(`Geef door aan ${naam(p)}. ${nieuws}`);
+}
+
+/* ---------- boten neerleggen ---------- */
+const plaatsBord = () => spel.borden[spel.wie];
+function bootLabel(j, b) {
+  const n = maat().n, basis = `${bootTekst(j)}, ${maat().vloot[j]} vakjes`;
+  if (!b) return basis + ', nog in de haven';
+  const vs = vakkenVan(n, b);
+  return `${basis}, ${vakNaam(n, vs[0])} tot ${vakNaam(n, vs[vs.length - 1])}`;
+}
+const HAVEN_TIK = 'Tik nu op een vakje in de zee.';
+let hulpTekst = '';           // de gewone uitleg boven het plaatsscherm
+const HAVEN_LEEG = '<p>Alle boten liggen in zee. Tik op een boot om hem te draaien, of sleep hem ergens anders heen.</p>';
+function toonPlaats() {
+  kijker = spel.wie;
+  toon('plaats');
+  const jij = spel.vorm === 'tablet' && !spel.namen[0];
+  $('plaatsTitel').textContent = jij ? 'Leg je boten in zee' : `${naam(spel.wie)}, leg je boten in zee`;
+  hulpTekst = 'Sleep elke boot naar de zee. Tik op een boot in zee om hem te draaien.' + (spel.nietRaken ? ' Boten mogen elkaar niet raken.' : '');
+  tekenPlaats();
+  pasAan();
+  focusOp($('plaatsTitel'));
+}
+function tekenPlaats(focusBoot, wiebel) {
+  if (scherm !== 'plaats') return;
+  const m = maat(), bord = plaatsBord();
+  tekenZee($('plaatsZee'), {
+    n: m.n, soort: 'plaats', naam: 'Jouw zee',
+    boten: bord.boten.map((b, j) => b ? { ...b, j, soort: m.soort[j], label: bootLabel(j, b) } : null).filter(Boolean)
+  });
+  let h = '';
+  bord.boten.forEach((b, j) => {
+    if (b) return;
+    h += `<button type="button" class="boot${j === gekozen ? ' gekozen' : ''}" data-boot="${j}" style="--w:${m.vloot[j]}" aria-pressed="${j === gekozen}" aria-label="${esc(bootLabel(j, null))}">${bootSvg(m.soort[j], m.vloot[j], true)}</button>`;
+  });
+  if (!h) h = HAVEN_LEEG;
+  // Een boot aangetikt: de aanwijzing komt op de plek van de uitleg (die is even hoog gemaakt, dus niets verspringt).
+  // Is de uitleg weggelaten (krap scherm), dan staat ze in de haven; daar is dan een regel voor vrijgehouden.
+  const krap = $('plaats').classList.contains('krap'), tik = gekozen >= 0 && !!h;
+  if (tik && krap) h += `<p style="flex:1 1 100%">${HAVEN_TIK}</p>`;
+  $('haven').innerHTML = h;
+  $('plaatsHulp').textContent = tik ? HAVEN_TIK : hulpTekst;
+  $('plaatsHulp').classList.toggle('nu', tik);
+  const vol = vlootGeldig(m.n, m.vloot, bord.boten, spel.nietRaken);
+  $('klaar').setAttribute('aria-disabled', String(!vol));
+  const over = bord.boten.filter(b => !b).length;
+  $('klaar').textContent = vol ? 'Klaar!' : (over === 1 ? 'Nog 1 boot' : `Nog ${over} boten`);
+  if (focusBoot !== undefined && focusBoot >= 0) { const el = document.querySelector(`#plaats [data-boot="${focusBoot}"]`); if (el) focusOp(el); }
+  if (wiebel !== undefined && wiebel >= 0) { const el = document.querySelector(`#plaats [data-boot="${wiebel}"]`); if (el) el.classList.add('wiebel'); }
+}
+function zetBoot(j, b, focus) {
+  plaatsBord().boten[j] = b; gekozen = -1; bewaar(); tekenPlaats(focus ? j : undefined);
+}
+function draai(j, focus) {
+  const m = maat(), bord = plaatsBord(), b = bord.boten[j];
+  if (!b) return;
+  const proef = [];
+  for (let p = 0; p < b.len; p++) proef.push([p, p]);
+  for (let p = 0; p < b.len; p++) for (let q = 0; q < b.len; q++) if (p !== q) proef.push([p, q]);
+  for (const [p, q] of proef) {
+    const k = b.h ? { x: b.x + p, y: b.y - q, h: false, len: b.len } : { x: b.x - q, y: b.y + p, h: true, len: b.len };
+    if (past(m.n, bord.boten, j, k, spel.nietRaken)) { klank.draai(); zetBoot(j, k, focus); zeg(bootLabel(j, k)); return; }
+  }
+  klank.fout(); tekenPlaats(focus ? j : undefined, j); zeg('Draaien past hier niet.');
+}
+/* Zet boot j met de neus op vakje i als dat past (eerst liggend, dan staand; schuift zo nodig binnen de rand). */
+function zetOpVak(j, i) {
+  const m = maat(), n = m.n, bord = plaatsBord(), len = m.vloot[j], x = i % n, y = (i - x) / n;
+  for (const k of [{ x: Math.min(x, n - len), y, h: true, len }, { x, y: Math.min(y, n - len), h: false, len }]) {
+    if (past(n, bord.boten, j, k, spel.nietRaken)) { klank.zet(); zetBoot(j, k); return true; }
+  }
+  klank.fout(); tekenPlaats(undefined, j); zeg('Daar past de boot niet.');
+  return false;
+}
+function eersteVrijePlek(j) {
+  const m = maat(), n = m.n, bord = plaatsBord(), len = m.vloot[j];
+  for (const h of [true, false]) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const k = { x, y, h, len };
+    if (past(n, bord.boten, j, k, spel.nietRaken)) return k;
+  }
+  return null;
+}
+function schuif(j, dx, dy) {
+  const m = maat(), bord = plaatsBord(), b = bord.boten[j];
+  if (!b) return;
+  for (let s = 1; s < m.n; s++) {
+    const k = { x: b.x + dx * s, y: b.y + dy * s, h: b.h, len: b.len };
+    if (!binnen(m.n, k)) break;
+    if (past(m.n, bord.boten, j, k, spel.nietRaken)) { klank.tik(); zetBoot(j, k, true); zeg(bootLabel(j, k)); return; }
+  }
+  klank.fout(); tekenPlaats(j, j);
+}
+function plaatsKlaar() {
+  const m = maat();
+  if (!vlootGeldig(m.n, m.vloot, plaatsBord().boten, spel.nietRaken)) {
+    klank.fout(); zeg('Leg eerst alle boten in zee.');
+    const el = document.querySelector('#haven .boot'); if (el) { el.classList.remove('wiebel'); void el.offsetWidth; el.classList.add('wiebel'); }
+    return;
+  }
+  if (spel.vorm === 'tablet') { spel.borden[1].boten = willekeurig(m.n, m.vloot, spel.nietRaken); spel.fase = 'schiet'; spel.wie = 0; }
+  else if (spel.wie === 0) { spel.wie = 1; spel.geef = true; }
+  else { spel.fase = 'schiet'; spel.wie = spel.start; spel.geef = spel.start !== 1; }
+  klank.gevonden();
+  bewaar(); verder();
+}
+
+/* slepen */
+let sleep = null;
+function stopSleep(stil) {
+  if (!sleep) return;
+  sleep = null;
+  const g = $('geest'); if (g) g.remove();
+  if (!stil || scherm === 'plaats') tekenPlaats();
+}
+function celMaat() { const v = document.querySelector('#plaatsZee .vakken'); const r = v.getBoundingClientRect(); return { r, c: r.width / maat().n }; }
+function beginSleep(s) {
+  s.bezig = true;
+  s.el.classList.add('weg');
+  const g = document.createElement('div');
+  g.id = 'geest';
+  g.innerHTML = bootSvg(maat().soort[s.j], s.len, s.h);
+  document.body.appendChild(g);
+  gekozen = -1;
+}
+function beweegSleep(s, e) {
+  const { r, c } = celMaat(), n = maat().n;
+  const w = s.h ? s.len * c : c, hh = s.h ? c : s.len * c;
+  let gx, gy;
+  if (s.vinger) {             // de boot hangt boven de vinger; vlak bij de onderrand zakt hij mee zodat de onderste rij bereikbaar blijft
+    const lucht = 30 * Math.max(0, Math.min(1, (innerHeight - e.clientY) / 60));
+    gx = e.clientX - w / 2; gy = e.clientY - lucht - hh;
+  } else { gx = e.clientX - s.fx * w; gy = e.clientY - s.fy * hh; }
+  const g = $('geest');
+  g.style.width = w + 'px'; g.style.height = hh + 'px';
+  g.style.transform = `translate(${gx}px,${gy}px)`;
+  for (const v of document.querySelectorAll('#plaatsZee .vak.ok,#plaatsZee .vak.nee')) v.classList.remove('ok', 'nee');
+  const mx = gx + w / 2, my = gy + hh / 2, rand = c * 0.6;
+  s.doel = null; s.geldig = false;
+  // ligt de vinger zelf in de haven, dan gaat de boot terug naar de haven (ook een lange boot die nog boven de zee hangt)
+  const hv = $('haven').getBoundingClientRect();
+  const inHaven = s.vinger && e.clientX >= hv.left && e.clientX <= hv.right && e.clientY >= hv.top && e.clientY <= hv.bottom;
+  if (!inHaven && mx >= r.left - rand && mx <= r.right + rand && my >= r.top - rand && my <= r.bottom + rand) {
+    const k = {
+      x: Math.max(0, Math.min(n - (s.h ? s.len : 1), Math.round((gx - r.left) / c))),
+      y: Math.max(0, Math.min(n - (s.h ? 1 : s.len), Math.round((gy - r.top) / c))), h: s.h, len: s.len
+    };
+    s.doel = k; s.geldig = past(n, plaatsBord().boten, s.j, k, spel.nietRaken);
+    const vakken = document.querySelectorAll('#plaatsZee .vak');
+    for (const v of vakkenVan(n, k)) vakken[v].classList.add(s.geldig ? 'ok' : 'nee');
+  }
+  g.classList.toggle('nee', !!s.doel && !s.geldig);
+}
+function eindSleep(s) {
+  const g = $('geest'); if (g) g.remove();
+  const bord = plaatsBord();
+  if (s.doel && s.geldig) { klank.zet(); bord.boten[s.j] = s.doel; bewaar(); tekenPlaats(); zeg(bootLabel(s.j, s.doel)); }
+  else if (s.doel) { klank.fout(); tekenPlaats(undefined, s.j); zeg('Daar past de boot niet.'); }
+  else { if (bord.boten[s.j]) { bord.boten[s.j] = null; klank.tik(); bewaar(); } tekenPlaats(); }
+}
+function tikBoot(j, toets) {
+  const bord = plaatsBord();
+  if (bord.boten[j]) return draai(j, toets);
+  if (toets) { const k = eersteVrijePlek(j); if (k) { klank.zet(); zetBoot(j, k, true); zeg(bootLabel(j, k)); } else { klank.fout(); zeg('Er is geen plek meer. Verschuif eerst een andere boot.'); } return; }
+  gekozen = gekozen === j ? -1 : j; klank.tik(); tekenPlaats();
+  if (gekozen >= 0) zeg(HAVEN_TIK);
+}
+addEventListener('pointerdown', e => {
+  if (scherm !== 'plaats' || e.button || sleep || !spel || $('menu').open) return;
+  const el = e.target.closest ? e.target.closest('[data-boot]') : null;
+  if (!el || performance.now() < slot) return;
+  const j = +el.dataset.boot, b = plaatsBord().boten[j], r = el.getBoundingClientRect();
+  const vinger = e.pointerType === 'touch' || e.pointerType === 'pen';
+  // Slepen begint pas als de vinger ongeveer een half vakje is verschoven: een tik van een kind schuift al gauw 10 px.
+  // (Zodra het slepen begint hangt de boot boven de vinger; bij een lagere drempel verhuisde een slordige tik de boot een rij.)
+  sleep = { id: e.pointerId, j, el, x0: e.clientX, y0: e.clientY, h: b ? b.h : true, len: maat().vloot[j], bezig: false,
+    drempel: vinger ? Math.max(16, Math.min(24, celMaat().c * 0.5)) : 8, vinger, fx: (e.clientX - r.left) / r.width, fy: (e.clientY - r.top) / r.height, doel: null, geldig: false };
+  e.preventDefault();
+});
+addEventListener('pointermove', e => {
+  const s = sleep;
+  if (!s || e.pointerId !== s.id) return;
+  if (!s.bezig) { if (Math.hypot(e.clientX - s.x0, e.clientY - s.y0) < s.drempel) return; beginSleep(s); }
+  beweegSleep(s, e);
+});
+addEventListener('pointerup', e => {
+  const s = sleep;
+  if (!s || e.pointerId !== s.id) return;
+  sleep = null;
+  if (s.bezig) { beweegSleep(s, e); eindSleep(s); } else tikBoot(s.j, false);
+});
+addEventListener('pointercancel', e => { if (sleep && e.pointerId === sleep.id) stopSleep(); });
+
+/* ---------- raden ---------- */
+function toonSpel() {
+  kijker = spel.vorm === 'tablet' ? 0 : spel.wie;
+  kijk = 'doel';
+  focusVak = 0;
+  toon('spel');
+  if (spel.vorm === 'tablet' && spel.wie === 1) { bezig = true; plan(800, tabletDenkt); }
+  tekenSpel();
+  pasAan();
+  focusOp($('statusKop'));
+}
+function standaardBericht() {
+  const p = spel.wie;
+  if (spel.vorm === 'tablet') return p === 0 ? { kop: 'Jij bent aan de beurt', sub: 'Tik een vakje in de zee van de tablet.', soort: '' } : { kop: 'De tablet denkt na…', sub: 'Kijk goed naar je eigen zee.', soort: 'denk' };
+  return { kop: `${naam(p)} is aan de beurt`, sub: `Tik een vakje in de zee van ${naam(1 - p)}.`, soort: '' };
+}
+function tekenSpel(o) {
+  if (scherm !== 'spel') return;
+  o = o || {};
+  const m = maat(), n = m.n, p = kijker, d = 1 - p;
+  const had = document.activeElement && document.activeElement.closest && document.activeElement.closest('#doelZee');
+  const z = zicht(n, spel.borden[d], spel.nietRaken, spel.omcirkel);
+  tekenZee($('doelZee'), {
+    n, soort: 'raad', st: z.st, naam: zeeVan(d) + ': hier raad je', focus: focusVak, nieuw: o.nieuwDoel === undefined ? -1 : o.nieuwDoel,
+    boten: z.gevonden.map(b => ({ ...b, soort: m.soort[b.j], nieuw: b.j === o.nieuwBoot }))
+  });
+  if (had) { const el = document.querySelector(`#doelZee [data-i="${focusVak}"]`); if (el) focusOp(el); }
+  const e = zicht(n, spel.borden[p], false, false);
+  const geraakt = e.st.filter(v => v >= 2).length, mis = e.st.filter(v => v === 1).length;
+  $('eigenZee').innerHTML = ''; $('eigenGroot').innerHTML = '';
+  $('eigenGroot').hidden = !(tel && kijk === 'eigen');
+  $('doelZee').hidden = tel && kijk === 'eigen';
+  tekenZee(tel ? $('eigenGroot') : $('eigenZee'), {
+    n, soort: 'kijk', st: e.st, kaal: !tel, laatste: spel.laatste[p], nieuw: o.nieuwEigen === undefined ? -1 : o.nieuwEigen,
+    naam: `${zeeVan(p)}: ${geraakt} keer geraakt, ${mis} keer mis`,
+    boten: spel.borden[p].boten.map((b, j) => ({ ...b, j, soort: m.soort[j] }))
+  });
+  $('eigenKop').textContent = zeeVan(p);
+  // lijstje: welke boten van de ander zijn nog niet gevonden
+  const af = new Set(z.gevonden.map(b => b.j));
+  $('vloot').innerHTML = m.vloot.map((len, j) =>
+    `<li class="${af.has(j) ? 'af' : ''}" aria-label="${esc(bootTekst(j))}, ${len} vakjes, ${af.has(j) ? 'gevonden' : 'nog niet gevonden'}"><span class="boot" style="--w:${len}">${bootSvg(m.soort[j], len, true)}</span></li>`).join('');
+  const nog = m.vloot.length - af.size;
+  $('vlootKop').textContent = nog === 1 ? 'Nog 1 boot te vinden' : `Nog ${nog} boten te vinden`;
+  $('spel').classList.toggle('eigen', kijk === 'eigen');
+  $('kijk').textContent = kijk === 'eigen' ? 'Terug naar raden' : 'Bekijk mijn zee';
+  const b = bericht || standaardBericht();
+  $('statusKop').textContent = b.kop;
+  $('statusSub').textContent = (tel && kijk === 'eigen' && !bezig) ? 'Dit is je eigen zee. Hier raadt de ander.' : b.sub;
+  $('status').className = 'status ' + (b.soort || '');
+  pasStatus();
+}
+/* De status heeft een vaste hoogte. Is een tekst te lang (lange namen op een smal scherm), dan wordt de letter kleiner. */
+function pasStatus() {
+  const st = $('status'), k = $('statusKop'), sub = $('statusSub');
+  st.style.removeProperty('--sk');
+  const cs = getComputedStyle(st), ruimte = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (!(ruimte > 0)) return;
+  for (const sk of [0.9, 0.8, 0.7, 0.6]) { if (k.offsetHeight + sub.offsetHeight <= ruimte + 0.5) break; st.style.setProperty('--sk', sk); }
+}
+function meld(kop, sub, soort) { bericht = { kop, sub: sub || '', soort: soort || '' }; zeg(kop + ' ' + (sub || '')); }
+function schiet(i) {
+  if (bezig || !spel || spel.fase !== 'schiet' || scherm !== 'spel') return;
+  if (spel.vorm === 'tablet' && spel.wie !== 0) return;
+  const p = spel.wie, n = maat().n;
+  focusVak = i;
+  const r = doeSchot(spel, i);
+  if (!r) { klank.tik(); return; }
+  bewaar();
+  const jij = spel.vorm === 'tablet';
+  if (r.gevonden >= 0) { klank.gevonden(); meld(`Raak! ${bootTekst(r.gevonden, true).replace(/^./, c => c.toUpperCase())} is gevonden!`, r.klaar ? 'Dat was de laatste boot!' : (r.wissel ? '' : (jij ? 'Je mag nog een keer.' : `${naam(p)} mag nog een keer.`)), 'raak'); }
+  else if (r.raak) { klank.raak(); meld('Raak!', r.wissel ? `Op ${vakNaam(n, i)} ligt een boot.` : (jij ? 'Je mag nog een keer.' : `${naam(p)} mag nog een keer.`), 'raak'); }
+  else { klank.plons(); meld('Plons! Mis.', `Op ${vakNaam(n, i)} is alleen water.`, 'mis'); }
+  kijk = 'doel';
+  if (r.klaar || r.wissel) bezig = true;
+  tekenSpel({ nieuwDoel: i, nieuwBoot: r.gevonden });
+  if (r.klaar) plan(1700, toonEind);
+  else if (r.wissel) plan(spel.vorm === 'samen' ? 1700 : 1200, spel.vorm === 'samen' ? verder : tabletDenkt);
+}
+function tabletDenkt() {
+  if (!spel || spel.fase !== 'schiet') return;
+  bezig = true; bericht = null;
+  if (tel) kijk = 'eigen';
+  tekenSpel();
+  zeg('De tablet denkt na.');
+  plan(900, tabletSchiet);
+}
+function tabletSchiet() {
+  if (!spel || spel.fase !== 'schiet' || spel.wie !== 1) return;
+  const n = maat().n;
+  const z = zicht(n, spel.borden[0], spel.nietRaken, spel.omcirkel);      // alleen wat de tablet zelf heeft geraden
+  let i = aiKies(z, spel.niveau, spel.nietRaken);
+  let r = doeSchot(spel, i);
+  if (!r) { i = z.st.indexOf(0); r = doeSchot(spel, i); if (!r) { bezig = false; return; } }
+  bewaar();
+  const plek = vakNaam(n, i);
+  if (r.gevonden >= 0) { klank.gevonden(); meld(`De tablet vond je ${bootTekst(r.gevonden)}!`, `Raak op ${plek}.`, 'raak'); }
+  else if (r.raak) { klank.raak(); meld(`De tablet raadde ${plek}: raak!`, r.wissel ? '' : 'De tablet mag nog een keer.', 'raak'); }
+  else { klank.plons(); meld(`De tablet raadde ${plek}: plons!`, 'Mis.', 'mis'); }
+  if (tel) kijk = 'eigen';
+  tekenSpel({ nieuwEigen: i });
+  if (r.klaar) plan(2000, toonEind);
+  else if (!r.wissel) plan(1500, tabletSchiet);
+  else plan(1600, () => { bezig = false; bericht = null; kijk = 'doel'; tekenSpel(); zeg('Jij bent aan de beurt.'); });
+}
+
+/* ---------- eindscherm ---------- */
+function toonEind() {
+  stopPlan(); bezig = false;
+  const m = maat(), n = m.n, w = spel.winnaar;
+  toon('eind');
+  const jij = spel.vorm === 'tablet' && !spel.namen[0];
+  $('eindKop').textContent = (w === 0 && jij) ? 'Jij hebt gewonnen!' : `${naam(w)} heeft gewonnen!`;
+  $('eindSub').textContent = `Alle ${m.vloot.length} boten gevonden in ${spel.beurten[w]} beurten.`;
+  $('eindZeeen').innerHTML = [0, 1].map(p =>
+    `<figure class="${p === w ? 'wint' : ''}"><figcaption><b>${esc(zeeVan(p))}</b><span>${esc(naam(1 - p))} raadde hier ${spel.beurten[1 - p]} keer</span></figcaption><div class="zee kijk" id="eindZee${p}"></div></figure>`).join('');
+  for (const p of [0, 1]) {
+    const z = zicht(n, spel.borden[p], false, false);
+    tekenZee($('eindZee' + p), { n, soort: 'kijk', st: z.st, kaal: true, naam: zeeVan(p), boten: spel.borden[p].boten.map((b, j) => ({ ...b, j, soort: m.soort[j] })) });
+  }
+  if (spel.vorm === 'tablet' && w === 1) klank.verlies(); else klank.win();
+  bewaar();
+  pasAan();
+  $('eind').scrollTop = 0;
+  focusOp($('eindKop'));
+  zeg($('eindKop').textContent + ' ' + $('eindSub').textContent);
+}
+
+/* ---------- maten uitrekenen ---------- */
+/* Waar het kan wordt gemeten in plaats van geschat: eerst de grootste maat neerzetten, dan kijken wat er niet past. */
+function pasAan() {
+  const W = innerWidth, H = innerHeight, ligt = W > H;
+  tel = Math.min(W, H) < 560;
+  document.body.classList.toggle('tel', tel);
+  for (const id of ['plaats', 'spel']) {
+    const el = $(id);
+    if (el.hidden) continue;
+    const zij = el.querySelector('.zij');
+    const over = () => Math.max(0, zij.scrollHeight - zij.clientHeight);
+    let S = 0, laag = false;
+    const zetS = v => { S = Math.max(180, Math.floor(v)); el.style.setProperty('--S', S + 'px'); };
+    if (ligt) {
+      // naast het huisje en het menu-lipje (midden bovenaan) of eronder: kies wat de grootste zee geeft
+      S = Math.max(Math.min(H - 12, W / 2 - 52), H - 58);
+      S = Math.min(S, W - 26 - Math.max(250, W * 0.36));
+      laag = 6 + S > W / 2 - 46;
+      if (laag) S = Math.min(S, H - 58);
+    } else if (id === 'spel' && !tel) {
+      // tablet staand: onder de zee staan het lijstje en de eigen zee, die mogen de rest vullen
+      S = Math.min(W - 12, H - 44 - el.querySelector('.kop').getBoundingClientRect().height - Math.max(300, H * 0.3) - 22);
+    } else S = W - 12;
+    el.classList.toggle('laag', laag);
+    zetS(S);
+    if (id === 'spel') {
+      el.style.setProperty('--hc', (tel ? 20 : 26) + 'px');
+      if (!ligt && tel) { const o = over(); if (o) zetS(S - o); }      // telefoon staand: de zee wijkt voor het lijstje en de knop
+      continue;
+    }
+    /* Plaatsscherm. De haven krijgt een vaste hoogte (de grootste van "alle boten erin" en "leeg met tekst"), zodat de knoppen
+       eronder niet verspringen. Past het niet: eerst kleinere havenboten, dan de uitleg weg, dan nog kleinere boten.
+       Staand mag de zee ook krimpen, zolang de vakjes groot genoeg blijven om een boot op te mikken. */
+    const haven = $('haven'), vloot = maat().vloot;
+    const had = document.activeElement && document.activeElement.closest ? document.activeElement.closest('#plaats [data-boot]') : null;
+    const vol = vloot.map(len => `<span class="boot" style="--w:${len}"></span>`).join('');
+    const hulp = $('plaatsHulp');
+    hulp.textContent = hulpTekst; hulp.classList.remove('nu'); hulp.style.minHeight = '';
+    const meet = hc => {
+      el.style.setProperty('--hc', hc + 'px'); haven.style.setProperty('--hmin', '0px');
+      haven.innerHTML = vol + (el.classList.contains('krap') ? `<p style="flex:1 1 100%">${HAVEN_TIK}</p>` : ''); const h1 = haven.offsetHeight;
+      haven.innerHTML = HAVEN_LEEG; const h2 = haven.offsetHeight;
+      haven.style.setProperty('--hmin', Math.max(h1, h2) + 'px');
+      return over();
+    };
+    const Smax = S, Sgoed = ligt ? Smax : Math.min(Smax, (tel ? 30 : 44) * vloot.length * 2 + 32);   // de zee is 2 x zoveel vakjes breed als er boten zijn
+    const probeer = (krap, van, tot) => {
+      el.classList.toggle('krap', krap);
+      for (let hc = van; hc >= tot; hc -= 2) { zetS(Smax); const o = meet(hc); if (Smax - o >= Sgoed) { if (o) zetS(Smax - o); return true; } }
+      return false;
+    };
+    const hcMax = tel ? 44 : 46, hcMin = tel ? 28 : 34;
+    if (!(probeer(false, hcMax, 36) || probeer(true, hcMax, hcMin))) {
+      if (!ligt) zetS(Smax - over());
+      else for (let k = 0; k < 8 && over() && S > 180; k++) { zetS(S - 10); meet(hcMin); }   // een smallere zee geeft een bredere kolom
+    }
+    hulp.style.minHeight = hulp.offsetHeight ? hulp.offsetHeight + 'px' : '';
+    tekenPlaats(had ? +had.dataset.boot : undefined);
+  }
+  if (!$('spel').hidden) {
+    const sp = $('spel');
+    if (!tel) {
+      sp.style.setProperty('--K', '40px');
+      const r = $('eigenVak').getBoundingClientRect(), kopH = $('eigenKop').getBoundingClientRect().height;
+      sp.style.setProperty('--K', Math.max(120, Math.floor(Math.min(r.width, r.height - kopH - 6, 460))) + 'px');
+    }
+    tekenSpel();
+  }
+  if (!$('eind').hidden) {
+    // Twee zeeën naast elkaar of (staand) onder elkaar: kies wat de grootste zee geeft terwijl de knoppen in beeld blijven.
+    const e = $('eind'), tz = $('eindZeeen'), breed = ligt && H <= 640;
+    e.classList.toggle('breed', breed);
+    const zet = (E, stapel) => { tz.classList.toggle('stapel', stapel); e.style.setProperty('--S', Math.max(120, Math.floor(E)) + 'px'); return Math.max(0, e.scrollHeight - e.clientHeight); };
+    const naast = Math.min(520, breed ? (W - 24 - 230 - 20 - 14) / 2 : (W - 24 - 26) / 2);
+    let o = zet(naast, false), E = naast - o, stapel = false;
+    if (!ligt) { const vol = Math.min(520, W - 24); o = zet(vol, true); if (vol - o / 2 > E) { E = vol - Math.ceil(o / 2); stapel = true; } }
+    for (let k = 0; k < 4 && (o = zet(E, stapel)) && E > 120; k++) E -= stapel ? Math.ceil(o / 2) : o;   // bijschriften kunnen een regel meer nemen
+  }
+}
+/* Komt het lettertype later binnen, dan veranderen de teksthoogtes: opnieuw meten. */
+try { if (document.fonts) { document.fonts.ready.then(() => pasAan()).catch(() => {}); document.fonts.addEventListener('loadingdone', () => { if (!sleep) pasAan(); }); } } catch (e) { /* niet erg */ }
+let pasKlok = 0;
+addEventListener('resize', () => { clearTimeout(pasKlok); pasKlok = setTimeout(() => { stopSleep(); pasAan(); }, 60); });
+
+/* ======================================================================
+   6. Invoer
+   ====================================================================== */
+function doe(wat, el) {
+  switch (wat) {
+    case 'vorm': inst.vorm = el.dataset.w === 'samen' ? 'samen' : 'tablet'; klank.tik(); bewaar(); werkStartBij(); break;
+    case 'niveau': inst.niveau = Math.max(0, Math.min(2, +el.dataset.w || 0)); klank.tik(); bewaar(); werkStartBij(); break;
+    case 'maat': if (MATEN[el.dataset.w]) inst.maat = el.dataset.w; klank.tik(); bewaar(); werkStartBij(); break;
+    case 'schakel': inst[el.dataset.wat] = !inst[el.dataset.wat]; klank.tik(); bewaar(); werkStartBij(); break;
+    case 'geluid': inst.geluid = !inst.geluid; bewaar(); werkGeluidBij(); if (inst.geluid) { wek(); setTimeout(() => klank.raak(), 80); } break;
+    case 'spelen': klank.zet(); nieuwSpel(0); break;
+    case 'hulp': { const m = maat(); plaatsBord().boten = willekeurig(m.n, m.vloot, spel.nietRaken); gekozen = -1; klank.zet(); bewaar(); tekenPlaats(); zeg('Alle boten liggen in zee.'); break; }
+    case 'leeg': plaatsBord().boten = maat().vloot.map(() => null); gekozen = -1; klank.tik(); bewaar(); tekenPlaats(); zeg('De zee is leeg.'); break;
+    case 'klaar': plaatsKlaar(); break;
+    case 'zet': if (gekozen >= 0) zetOpVak(gekozen, +el.dataset.i); break;
+    case 'neem': if (spel) { spel.geef = false; klank.tik(); verder(); } break;
+    case 'schiet': if (el.getAttribute('aria-disabled') === 'true') { focusVak = +el.dataset.i; break; } schiet(+el.dataset.i); break;
+    case 'kijk': kijk = kijk === 'eigen' ? 'doel' : 'eigen'; klank.tik(); tekenSpel(); break;
+    case 'menu': openMenu(); break;
+    case 'verder': sluitMenu(); break;
+    case 'opnieuw': case 'stoppen': if (ietsKwijt()) menuVraag(wat); else menuDoe(wat); break;
+    case 'ja': if (vraag) menuDoe(vraag); break;
+    case 'nogeens': nieuwSpel(spel ? 1 - spel.start : 0); break;
+    case 'terug': spel = null; bewaar(); verder(); break;
+  }
+}
+/* Stoppen en opnieuw beginnen gooien het spel weg. Ligt er al iets in zee, dan vraagt het menu het eerst na. */
+let vraag = '';
+function ietsKwijt() { return !!spel && (spel.fase !== 'plaats' || spel.borden.some(b => b.boten.some(Boolean))); }
+function menuStand(wat) {
+  vraag = wat;
+  for (const el of document.querySelectorAll('#menu .menu-a')) el.hidden = !!wat;
+  for (const el of document.querySelectorAll('#menu .menu-b')) el.hidden = !wat;
+  $('menuKop').textContent = wat === 'stoppen' ? 'Stoppen met dit spel?' : wat === 'opnieuw' ? 'Opnieuw beginnen?' : 'Even pauze';
+  $('menuUitleg').textContent = wat ? 'Dit spel gaat dan weg.' : '';
+  $('menuJa').textContent = wat === 'stoppen' ? 'Ja, stoppen' : 'Ja, opnieuw';
+}
+function menuVraag(wat) {
+  menuStand(wat); klank.tik();
+  slot = performance.now() + 500;            // de nieuwe knoppen staan op de plek van de oude: een dubbele tik doet niets
+  focusOp($('menuKop'));
+  zeg($('menuKop').textContent + ' ' + $('menuUitleg').textContent);
+}
+function menuDoe(wat) {
+  const st = spel ? spel.start : 0;
+  sluitMenu();
+  if (wat === 'opnieuw') nieuwSpel(st); else { spel = null; bewaar(); verder(); }
+}
+function openMenu() {
+  const m = $('menu');
+  if (m.open) return;
+  stopSleep(); pauzePlan();
+  menuStand('');
+  werkGeluidBij();
+  try { m.showModal(); } catch (e) { m.setAttribute('open', ''); }
+  slot = performance.now() + 400;
+}
+function sluitMenu() { const m = $('menu'); if (m.open) m.close(); }
+$('menu').addEventListener('close', () => { slot = performance.now() + 400; loopPlan(); });
+
+/* Een knop reageert op het loslaten van dezelfde vinger die hem indrukte. Dat werkt ook als er nog een andere vinger op
+   het scherm ligt (een gewone 'click' komt dan niet). Het toetsenbord gaat via click. */
+const vingers = new Map();
+const knopVan = t => (t && t.closest) ? t.closest('[data-doe]') : null;
+addEventListener('pointerdown', e => {
+  if (e.button) return;
+  if (e.target.closest && e.target.closest('[data-boot]')) return;
+  const k = knopVan(e.target);
+  if (k) vingers.set(e.pointerId, { k, x: e.clientX, y: e.clientY });
+}, true);
+addEventListener('pointerup', e => {
+  const v = vingers.get(e.pointerId);
+  vingers.delete(e.pointerId);
+  if (!v || !v.k.isConnected) return;
+  const r = v.k.getBoundingClientRect();
+  const erop = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  if (!erop && Math.hypot(e.clientX - v.x, e.clientY - v.y) > 20) return;
+  if (performance.now() < slot) return;
+  doe(v.k.dataset.doe, v.k);
+}, true);
+addEventListener('pointercancel', e => { vingers.delete(e.pointerId); }, true);
+addEventListener('click', e => {
+  // alleen het toetsenbord (en hulpmiddelen die geen pointer-events sturen) komt hier nog langs
+  if (e.detail !== 0 || performance.now() < slot) return;   // een klik na een tik heeft detail 1 en is al afgehandeld
+  const boot = e.target.closest ? e.target.closest('[data-boot]') : null;
+  if (boot && scherm === 'plaats') { tikBoot(+boot.dataset.boot, true); return; }
+  const k = knopVan(e.target);
+  if (k) doe(k.dataset.doe, k);
+});
+addEventListener('keydown', e => {
+  if ($('menu').open || !spel) return;
+  const pijl = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const t = e.target;
+  if (scherm === 'plaats' && t.closest && t.closest('#plaatsZee [data-boot]')) {
+    const j = +t.dataset.boot;
+    if (pijl) { e.preventDefault(); schuif(j, pijl[0], pijl[1]); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); plaatsBord().boten[j] = null; klank.tik(); bewaar(); tekenPlaats(j); zeg(bootLabel(j, null)); }
+    return;
+  }
+  if (scherm === 'spel' && pijl && t.closest && t.closest('#doelZee .vak')) {
+    e.preventDefault();
+    const n = maat().n, i = +t.dataset.i, x = Math.max(0, Math.min(n - 1, i % n + pijl[0])), y = Math.max(0, Math.min(n - 1, Math.floor(i / n) + pijl[1]));
+    const naar = document.querySelector(`#doelZee [data-i="${x + y * n}"]`);
+    if (naar) { t.tabIndex = -1; naar.tabIndex = 0; focusVak = x + y * n; focusOp(naar); }
+  }
+});
+addEventListener('focusin', e => { if (e.target.closest && e.target.closest('#doelZee .vak')) focusVak = +e.target.dataset.i; });
+addEventListener('contextmenu', e => { if (!(e.target.closest && e.target.closest('input'))) e.preventDefault(); });
+addEventListener('dragstart', e => e.preventDefault());
+
+/* ======================================================================
+   7. Start
+   ====================================================================== */
+lees();
+bouwStart();
+pasAan();
+verder();
+
+/* Voor testers: de zuivere spelregels en de toestand. */
+window.Zeeslag = {
+  MATEN, vakkenVan, past, vlootGeldig, willekeurig, zicht, allesGevonden, aiKies, doeSchot, leesSpel, vakNaam,
+  toestand: () => ({ scherm, bezig, kijker, kijk, tel, inst: JSON.parse(JSON.stringify(inst)), spel: spel ? JSON.parse(JSON.stringify(spel)) : null }),
+  set tempo(v) { tempo = Math.max(0, +v || 0); }, get tempo() { return tempo; }
+};
+})();
+</script>
+<script src="../platform.js" defer></script>
+</body>
+</html>

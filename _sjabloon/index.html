@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1d3557">
+<title>Sjabloon</title>
+<!--
+  STARTPUNT VOOR EEN NIEUW SPEL
+  1. Kopieer deze map naar een nieuwe map met een korte naam zonder hoofdletters of spaties (bijv. "klok").
+  2. Pas hieronder aan: de titel, de kleuren in :root, SLEUTEL, en alles tussen "VOORBEELDSPEL begin" en "einde".
+  3. Teken een eigen tegel.svg (400x400, helemaal gevuld, geen tekst).
+  4. Zet het spel in ../apps.js en verhoog daar VERSIE.
+  De regels waar elk spel aan moet voldoen staan in ../CLAUDE.md.
+-->
+<script src="../platform.js" defer></script>
+<script src="../spel.js"></script>
+<style>
+:root{
+  --grond:#1d3557; --vlak:#f1faee; --inkt:#14213d; --accent:#ffb703; --tweede:#8ecae6; --goed:#2a9d8f;
+  --letter:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--grond);color:var(--vlak);font-family:var(--letter);overflow:hidden;overscroll-behavior:none}
+
+/* Elk scherm vult het hele beeld. Bovenaan blijft 46px vrij voor het huisje en het pauzelipje. */
+[data-scherm]{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  padding:calc(46px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  text-align:center;overflow-y:auto}
+h1{font-size:clamp(30px,7vw,56px);margin:0;line-height:1.05;outline:none}
+h2{font-size:clamp(24px,5vw,40px);margin:0;outline:none}
+p{font-size:clamp(17px,2.6vw,22px);margin:0;max-width:32ch;line-height:1.35}
+
+.knop{min-height:56px;min-width:160px;padding:10px 26px;border:0;border-radius:18px;cursor:pointer;
+  font:700 clamp(18px,3vw,24px)/1.15 var(--letter);color:var(--inkt);background:var(--accent);
+  box-shadow:0 5px 0 rgba(0,0,0,.28);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.knop:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.knop.stil{background:var(--tweede)}
+.knop:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.rij{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+
+/* Speelscherm: balk met de stand, daaronder het speelvlak dat de rest vult. */
+[data-scherm="spelen"]{justify-content:flex-start;gap:10px}
+.balk{display:flex;gap:22px;font-size:clamp(18px,3vw,24px);font-weight:700}
+#veld{position:relative;flex:1;align-self:stretch;min-height:0;border-radius:22px;background:var(--vlak);overflow:hidden}
+
+/* Venster over het spel heen (pauze, bevestigen). Nooit alert() of confirm(). */
+.venster{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(10,20,40,.72)}
+.venster > div{display:flex;flex-direction:column;align-items:center;gap:16px;padding:26px 22px;border-radius:24px;
+  background:var(--vlak);color:var(--inkt);max-width:min(440px,100%)}
+
+@media (max-width:560px){ .knop{min-height:48px;min-width:140px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+
+/* ===== VOORBEELDSPEL begin (vervang door je eigen spel) ===== */
+.stip{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:0;padding:0;cursor:pointer;
+  background:var(--goed);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18);transition:left .25s,top .25s}
+/* ===== VOORBEELDSPEL einde ===== */
+</style>
+</head>
+<body>
+
+<section data-scherm="start">
+  <h1>Sjabloon</h1>
+  <p>Tik tien keer op de stip. Dit is alleen een voorbeeld.</p>
+  <p id="beste" aria-live="polite"></p>
+  <div class="rij">
+    <button class="knop" id="begin" type="button">Spelen</button>
+    <button class="knop stil" id="geluidknop" type="button" aria-pressed="true">Geluid aan</button>
+  </div>
+</section>
+
+<section data-scherm="spelen" hidden>
+  <div class="balk"><span id="stand" aria-live="polite">0 van 10</span><span id="klok">0 s</span></div>
+  <div id="veld" class="spel-vlak"></div>
+</section>
+
+<section data-scherm="klaar" hidden>
+  <h2>Klaar!</h2>
+  <p id="uitslag"></p>
+  <div class="rij">
+    <button class="knop" id="nogeens" type="button">Nog een keer</button>
+    <button class="knop stil" id="terug" type="button">Terug</button>
+  </div>
+</section>
+
+<div class="venster" id="pauze" hidden role="dialog" aria-modal="true" aria-labelledby="pauzekop">
+  <div>
+    <h2 id="pauzekop">Pauze</h2>
+    <button class="knop" id="verder" type="button">Verder spelen</button>
+    <button class="knop stil" id="stoppen" type="button">Stoppen</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const SLEUTEL = 'sjabloon-v1';                       // <map>-v1
+const opslag = Spel.opslag(SLEUTEL, { geluid: true, beste: 0 });
+const inst = opslag.waarde;
+const $ = id => document.getElementById(id);
+
+/* ---------- Vaste onderdelen: geluid, pauze, achtergrond ---------- */
+function zetGeluid(aan) {
+  inst.geluid = Spel.geluid.aan = aan; opslag.bewaar();
+  $('geluidknop').textContent = aan ? 'Geluid aan' : 'Geluid uit';
+  $('geluidknop').setAttribute('aria-pressed', String(aan));
+}
+zetGeluid(inst.geluid);
+Spel.tik('#geluidknop', () => { zetGeluid(!inst.geluid); Spel.geluid.toon(660); });
+
+let gepauzeerd = false;
+function pauzeer() {
+  if (Spel.scherm !== 'spelen' || gepauzeerd) return;
+  gepauzeerd = true; $('pauze').hidden = false; $('verder').focus();
+}
+function hervat() { gepauzeerd = false; $('pauze').hidden = true; vorige = performance.now(); }
+const lipje = Spel.pauzelipje(pauzeer, { kleur: 'var(--accent)', inkt: 'var(--inkt)' });
+Spel.bijSchermwissel(naam => { lipje.hidden = naam !== 'spelen'; });
+Spel.opAchtergrond(pauzeer);
+Spel.tik('#verder', hervat);
+Spel.tik('#stoppen', () => { hervat(); naarStart(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') gepauzeerd ? hervat() : pauzeer(); });
+
+/* ---------- De klok: loopt op echte tijd, staat stil bij pauze ---------- */
+let vorige = 0, tijd = 0;
+function lus(nu) {
+  const dt = Math.min(0.1, (nu - vorige) / 1000); vorige = nu;      // begrensd: geen sprong na een hapering
+  if (Spel.scherm === 'spelen' && !gepauzeerd) { tijd += dt; stap(dt); }
+  requestAnimationFrame(lus);
+}
+
+/* ===== VOORBEELDSPEL begin (vervang door je eigen spel) ===== */
+const DOEL = 10;
+let geraakt = 0, stip = null;
+
+function naarStart() {
+  $('beste').textContent = inst.beste ? 'Snelste keer: ' + inst.beste.toFixed(1).replace('.', ',') + ' seconden' : '';
+  Spel.toon('start');
+}
+function begin() {
+  geraakt = 0; tijd = 0;
+  $('veld').textContent = '';
+  stip = document.createElement('button');
+  stip.type = 'button'; stip.className = 'stip'; stip.setAttribute('aria-label', 'Stip');
+  $('veld').appendChild(stip);
+  Spel.tik(stip, raak);
+  Spel.toon('spelen');
+  verplaats(); toonStand();
+}
+function verplaats() {
+  const v = $('veld').getBoundingClientRect(), r = 50;
+  stip.style.left = (r + Math.random() * Math.max(1, v.width - 2 * r)) + 'px';
+  stip.style.top = (r + Math.random() * Math.max(1, v.height - 2 * r)) + 'px';
+}
+function raak() {
+  if (gepauzeerd) return;
+  geraakt++; Spel.geluid.toon(440 + geraakt * 40);
+  toonStand();
+  if (geraakt >= DOEL) return klaar();
+  verplaats();
+}
+function toonStand() { $('stand').textContent = geraakt + ' van ' + DOEL; }
+function stap(dt) { $('klok').textContent = Math.floor(tijd) + ' s'; }   // wordt elk beeldje aangeroepen tijdens het spelen
+function klaar() {
+  const record = !inst.beste || tijd < inst.beste;
+  if (record) { inst.beste = Math.round(tijd * 10) / 10; opslag.bewaar(); }
+  $('uitslag').textContent = 'Je deed er ' + tijd.toFixed(1).replace('.', ',') + ' seconden over.' + (record ? ' Dat is je snelste keer!' : '');
+  Spel.geluid.reeks([523, 659, 784, 1047]);
+  Spel.toon('klaar');
+}
+addEventListener('resize', () => { if (Spel.scherm === 'spelen' && stip) verplaats(); });   // ook bij draaien van de tablet
+/* ===== VOORBEELDSPEL einde ===== */
+
+Spel.tik('#begin', begin);
+Spel.tik('#nogeens', begin);
+Spel.tik('#terug', naarStart);
+naarStart();
+requestAnimationFrame(t => { vorige = t; requestAnimationFrame(lus); });
+</script>
+</body>
+</html>

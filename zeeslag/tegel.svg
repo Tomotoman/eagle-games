@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="zee" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9bdbe6"/><stop offset="1" stop-color="#58b3cb"/></linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#zee)"/>
+  <path d="M0 133h400M0 267h400M133 0v400M267 0v400" stroke="#fffdf6" stroke-width="5" opacity=".55"/>
+  <!-- zeilboot, schuin van boven gezien -->
+  <g transform="translate(40 150) rotate(-8 160 50) scale(1.07)">
+    <path d="M16 14H236Q286 20 298 50Q286 80 236 86H16Q6 86 6 76V24Q6 14 16 14Z" fill="#16324f" opacity=".22" transform="translate(4 12)"/>
+    <path d="M16 14H236Q286 20 298 50Q286 80 236 86H16Q6 86 6 76V24Q6 14 16 14Z" fill="#fffdf6" stroke="#16324f" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M28 30H232Q262 36 272 50Q262 64 232 70H28Z" fill="#f2d7a0"/>
+    <path d="M88 50L250 50L116 -6Z" fill="#ee5a43" stroke="#16324f" stroke-width="9" stroke-linejoin="round"/>
+    <path d="M88 50L200 50L114 100Z" fill="#ffc233" stroke="#16324f" stroke-width="9" stroke-linejoin="round"/>
+    <circle cx="88" cy="50" r="12" fill="#16324f"/>
+  </g>
+  <!-- plons -->
+  <g fill="none" stroke="#fffdf6" stroke-linecap="round">
+    <ellipse cx="322" cy="336" rx="44" ry="22" stroke-width="11"/>
+  </g>
+  <ellipse cx="322" cy="336" rx="16" ry="8" fill="#fffdf6"/>
+  <path d="M322 262q15 22 0 36q-15-14 0-36ZM282 284q15 13 6 26q-13-8-6-26ZM362 284q7 18-6 26q-9-13 6-26Z" fill="#fffdf6"/>
+  <!-- vlaggetje -->
+  <ellipse cx="66" cy="112" rx="34" ry="12" fill="#fffdf6" stroke="#16324f" stroke-width="8"/>
+  <path d="M60 112V22" stroke="#16324f" stroke-width="11" stroke-linecap="round"/>
+  <path d="M60 22L126 46L60 72Z" fill="#ee5a43" stroke="#16324f" stroke-width="8" stroke-linejoin="round"/>
+</svg>

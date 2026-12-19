@@ -5,19 +5,17 @@ Omvang: **klein** = één bouwronde zoals Paren zoeken, **middel** = meer inhoud
 
 ## Staat er al
 
-Toetsenheld, Tekenschool, Letterrad, Paren zoeken, Rekenraket, Kaatsen, Blokkenregen, Speurneus.
+Toetsenheld, Tekenschool, Letterrad, Paren zoeken, Rekenraket, Kaatsen, Blokkenregen, Speurneus, Boter kaas en eieren, Zoek de verschillen, Zeeslag, Kleurplaat.
 
 ## Eerst doen
 
-De vijf die het meeste toevoegen aan wat er nu staat.
+De drie die het meeste toevoegen aan wat er nu staat.
 
 | # | Idee | Wat het is | Voor wie | Omvang |
 |---|------|-----------|----------|--------|
 | 1 | **Woordjes lezen** | Plaatje zien, het goede woord kiezen of met losse letters leggen. Niveaus volgens de leeslijn van groep 3 (maan-roos-vis-woorden, daarna langere woorden). | 5–7 | middel |
 | 2 | **Vier op een rij** | Het bekende schijvenspel, met twee spelers op één tablet of tegen de tablet op drie niveaus. | 6+ en ouders | klein |
 | 3 | **Klokkijken** | Hele en halve uren, kwartieren, daarna minuten en digitaal. De wijzers kun je zelf verslepen. | 6–9 | klein |
-| 4 | **Kleurplaat** | Tik een vlak en het kleurt in. Eigen kleurplaten, en de lijntekeningen uit Tekenschool kunnen hergebruikt worden. | 4–8 | klein |
-| 5 | **Zeeslag** | Schepen plaatsen en om de beurt raden. Tablet doorgeven tussen de beurten, of tegen de tablet. | 7+ en ouders | middel |
 
 ## Leren
 
@@ -34,7 +32,6 @@ De vijf die het meeste toevoegen aan wat er nu staat.
 
 | Idee | Wat het is | Voor wie | Omvang |
 |------|-----------|----------|--------|
-| **Boter, kaas en eieren** | Met twee op één tablet of tegen de tablet. Naast het gewone bord van 3×3 ook een groter bord (4 op een rij op 5×5), zodat het niet altijd gelijkspel wordt. | 5+ | klein |
 | **Dammen** | Op een klein bord (8×8) met vereenvoudigde regels voor beginners en een uitleg van verplicht slaan. | 8+ en ouders | middel |
 | **Ganzenbord** | Eigen bord met eigen vakjes en opdrachten, 2 tot 6 spelers, met een dobbelsteen op het scherm. | 5+ | middel |
 | **Galgje** | Woord raden, met een vriendelijke tekening in plaats van een galg (bijvoorbeeld een ballon die leegloopt). Eigen woord invoeren of woorden per leeftijd. | 7+ | klein |
@@ -50,7 +47,6 @@ De vijf die het meeste toevoegen aan wat er nu staat.
 | **Schuifpuzzel** | Eigen plaatjes in 3×3 of 4×4 stukjes op de goede plek schuiven. | 6+ | klein |
 | **Legpuzzel** | Plaatjes in 6 tot 48 stukjes, stukjes slepen. Plaatjes uit Paren zoeken en Tekenschool zijn te hergebruiken. | 4–9 | middel |
 | **Doolhof** | Een poppetje zit vast in een doolhof en jij brengt het naar de uitgang, door te vegen of met pijltjesknoppen. Elke keer een nieuw doolhof, groter en lastiger per level; later met sleutels en deuren. | 5–9 | klein |
-| **Zoek de verschillen** | Twee bijna gelijke tekeningen naast elkaar; tik de verschillen aan. Eigen tekeningen waarin de verschillen elke keer op andere plekken zitten, zodat een plaat vaker te spelen is. | 5+ | middel |
 | **Woordzoeker** | Woorden zoeken in een letterveld, per thema, elke keer nieuw gemaakt. | 7+ | klein |
 | **Slang** | De slang eet en groeit; besturen door te vegen. Rustige stand zonder muren voor de jongsten. | 6+ | klein |
 | **Bellen knallen** | Rustig tikspel zonder verliezen: tel de bellen, knal alleen de rode, knal ze op volgorde van 1 tot 10. | 4–6 | klein |

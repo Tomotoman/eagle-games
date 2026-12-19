@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kleurplaat</title>
+<meta name="description" content="Kleurplaat: kies een plaat, kies een kleur en tik een vlak. Zeventien kleurplaten, van een vis tot een heel kasteel.">
+<meta name="theme-color" content="#5b6cf0">
+<link rel="icon" href="tegel.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Idee: een lichte tekentafel met een wit vel papier erop. De tafel en de knoppen blijven rustig (zachtblauw, wit, donkere inkt),
+   zodat de kleuren van het kind zelf het enige felle op het scherm zijn. */
+:root{
+  color-scheme:light;
+  --tafel:#e4e8fb;
+  --tafel-diep:#cfd6f6;
+  --wit:#ffffff;
+  --inkt:#23254a;
+  --zacht:#666a94;
+  --rand:#bcc4ee;
+  --blauw:#5b6cf0;
+  --blauw-diep:#3d4cc4;
+  --zon:#ffc531;
+  --zon-diep:#d99a00;
+  --letter:"Grandstander","Comic Sans MS","Chalkboard SE","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  --knop:60px;      /* gereedschapsknop */
+  --stip:56px;      /* kleurknop */
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+/* pan-x pan-y: schuiven mag waar een vak dat zelf toestaat, maar knijpen of dubbel tikken zoomt nergens de pagina
+   (ook niet op een venster, het briefje of het huisje). Inzoomen doet alleen de plaat zelf. */
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
+body{
+  background:var(--tafel) radial-gradient(circle at 12px 12px,var(--tafel-diep) 2px,transparent 2.5px) 0 0/24px 24px;
+  color:var(--inkt);font-family:var(--letter);font-weight:700;font-size:20px;line-height:1.2;overflow:hidden;
+  -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;margin:0;touch-action:manipulation}
+h1,h2,p{margin:0}
+svg{display:block}
+:focus-visible{outline:4px solid var(--blauw);outline-offset:3px}
+.vh{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.plaat{width:100%;height:100%;background:#fff;isolation:isolate}
+.plaat .ln{mix-blend-mode:multiply;pointer-events:none}
+
+/* ---------- ronde knop met een pictogram ---------- */
+.rond{width:var(--knop);height:var(--knop);border-radius:50%;background:var(--wit);box-shadow:0 4px 0 var(--rand);display:grid;place-items:center;flex:none;position:relative}
+.rond svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.rond:active{transform:translateY(3px);box-shadow:0 1px 0 var(--rand)}
+.rond[aria-pressed="true"]{background:var(--blauw);color:#fff;box-shadow:0 4px 0 var(--blauw-diep),inset 0 0 0 3px #fff}
+.rond[aria-disabled="true"]{opacity:.38;box-shadow:none;transform:none}
+.geluid[aria-pressed="false"] .golf{display:none}
+.geluid[aria-pressed="true"] .kruis{display:none}
+.geluid[aria-pressed="true"]{background:var(--wit);color:var(--inkt);box-shadow:0 4px 0 var(--rand)}
+
+/* ---------- overzicht ---------- */
+/* De lijst schuift in een eigen vak dat onder het huisje begint: er komt dus nooit een kaart onder het huisje te liggen. */
+#kies{height:100%;padding-top:40px;display:flex;flex-direction:column}
+#rol{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;padding:6px max(14px,env(safe-area-inset-right)) 28px max(14px,env(safe-area-inset-left))}
+.kies-in{max-width:1180px;margin:0 auto}
+.kop{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.kop .merk{width:58px;height:58px;flex:none}
+.kop h1{font-size:clamp(34px,6vw,52px);font-weight:800;line-height:1;letter-spacing:-.01em;flex:1;min-width:0}
+.kop h1 span:nth-child(1){color:#e8262d}.kop h1 span:nth-child(2){color:#ff8a00}.kop h1 span:nth-child(3){color:#1e9e4a}
+.kop h1 span:nth-child(4){color:#1e88e5}.kop h1 span:nth-child(5){color:#7a4be0}
+.groep{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;margin:18px 2px 10px}
+.groep .bolletjes{display:flex;gap:5px}
+.groep .bolletjes i{width:14px;height:14px;border-radius:50%;background:var(--rand)}
+.groep .bolletjes i.aan{background:var(--blauw)}
+.rooster{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:16px}
+.kaart{position:relative;display:flex;flex-direction:column;gap:8px;background:var(--wit);border-radius:20px;padding:10px 10px 12px;box-shadow:0 6px 0 var(--rand);text-align:left;min-width:0}
+.kaart:active{transform:translateY(4px);box-shadow:0 2px 0 var(--rand)}
+.kaart .mini{display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 2px var(--rand);position:relative}
+.kaart .mini svg{pointer-events:none}
+.kaart .mini::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 2px var(--rand)}
+.kaart .onder{display:flex;flex-direction:column;gap:6px;min-width:0}
+.kaart .naam{font-size:21px;font-weight:800;line-height:1.1;min-width:0;overflow-wrap:break-word}
+.kaart .balk{display:block;height:11px;border-radius:6px;background:var(--tafel);overflow:hidden;box-shadow:inset 0 0 0 2px var(--rand)}
+.kaart .balk i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#e8262d,#ff8a00,#ffe600,#1e9e4a,#1e88e5,#7a4be0)}
+.kaart .lint{position:absolute;top:-8px;right:-8px;width:50px;height:50px;filter:drop-shadow(0 3px 0 rgba(35,37,74,.25))}
+#geluidKies{--knop:56px}
+
+/* ---------- kleurscherm ---------- */
+#kleur{height:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);touch-action:none}
+/* Het lipje naast het huisje: terug naar alle platen. */
+#terug{position:fixed;z-index:6;top:0;left:calc(50% + 40px);width:72px;height:38px;border-radius:0 0 18px 18px;background:var(--zon);
+  box-shadow:inset 0 0 0 3px var(--inkt),0 3px 0 rgba(35,37,74,.25);display:grid;place-items:center}
+#terug svg{width:24px;height:24px;fill:var(--inkt)}
+#terug:active{background:var(--wit)}
+#terug:focus-visible{outline-offset:-8px;outline-width:3px;outline-color:var(--inkt)}
+#veld{position:relative;min-width:0;min-height:0;margin-top:40px;overflow:hidden;touch-action:none;outline-offset:-4px;cursor:crosshair}
+#blad{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 0 0 2px var(--rand),0 6px 18px rgba(35,37,74,.22)}
+#blad .wijzer{display:none;pointer-events:none}
+#veld:focus-visible #blad .wijzer{display:block}
+#gereedschap{display:grid;grid-template-columns:repeat(2,var(--knop));grid-auto-rows:var(--knop);gap:8px;align-content:center;
+  padding:8px 8px 8px max(10px,env(safe-area-inset-left));--knop:clamp(48px,calc((100vh - 76px) / 6),66px)}
+#vullen .druppel{fill:var(--nu,#e8262d);stroke:var(--inkt)}
+#palet{display:grid;grid-template-columns:repeat(3,var(--stip));grid-auto-rows:var(--stip);gap:7px;align-content:start;overflow-y:auto;overflow-x:hidden;
+  touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;padding:8px max(10px,env(safe-area-inset-right)) 12px 8px;
+  --stip:clamp(48px,calc((100vh - 104px) / 12),58px)}
+/* alles wat hoger is dan een liggende telefoon telt als tablet: daar zijn de kleurknoppen minstens 56px en schuift het palet als het niet past */
+@media (orientation:landscape) and (min-height:500px){#palet{--stip:clamp(56px,calc((100vh - 104px) / 12),58px)}}
+#palet::-webkit-scrollbar{display:none}
+.stip{width:var(--stip);height:var(--stip);border-radius:50%;position:relative;display:grid;place-items:center;flex:none}
+.stip::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--k,#fff);box-shadow:inset 0 0 0 2.5px rgba(35,37,74,.55);transition:inset .12s}
+.stip svg{position:relative;width:60%;height:60%}
+.stip .vink{display:none;fill:none;stroke:var(--vink,#fff);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.stip[aria-pressed="true"]::before{inset:0;box-shadow:inset 0 0 0 4px var(--inkt),inset 0 0 0 7.5px #fff}
+.stip[aria-pressed="true"] .vink{display:block}
+.stip.soort::before{background:var(--wit);box-shadow:inset 0 0 0 2.5px var(--rand)}
+.stip.soort svg{width:70%;height:70%}
+.stip.soort[aria-pressed="true"]::before{box-shadow:inset 0 0 0 4px var(--inkt)}
+.stip:focus-visible{outline-offset:1px}
+#verras::before{background:var(--zon);box-shadow:inset 0 0 0 2.5px var(--inkt)}
+#verras svg{fill:#fff;stroke:var(--inkt);stroke-width:2;stroke-linejoin:round}
+#verras:active{transform:rotate(20deg) scale(.94)}
+
+/* staand: plaat boven, gereedschap eronder, kleuren helemaal onderaan (schuift opzij) */
+@media (orientation:portrait){
+  #kleur{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+  #veld{order:1}
+  #gereedschap{order:2;display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:8px 8px 4px;--knop:clamp(48px,7.4vw,62px)}
+  #palet{order:3;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--stip);grid-template-rows:repeat(3,var(--stip));
+    overflow-x:auto;overflow-y:hidden;touch-action:pan-x;justify-content:start;padding:6px max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+    gap:8px;--stip:48px}                               /* telefoon staand: de laatste kolom half in beeld, dan zie je dat er meer kleuren zijn */
+}
+/* breder dan een telefoon: knoppen van minstens 56px; past dat niet op een rij, dan breekt het gereedschap af en schuift het palet */
+@media (orientation:portrait) and (min-width:500px){
+  #gereedschap{--knop:clamp(56px,7.4vw,62px)}
+  #palet{gap:7px;--stip:clamp(56px,calc((100vw - 16px) / 12 - 7px),60px)}
+}
+@media (orientation:portrait) and (min-width:766px){#palet{justify-content:center}}
+@media (max-width:560px){
+  .rooster{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .kaart{padding:8px 8px 10px;border-radius:16px}
+  .kaart .naam{font-size:17px}
+  .kop .merk{width:46px;height:46px}
+}
+@media (orientation:landscape) and (max-height:480px){
+  #gereedschap{gap:6px;padding-top:4px;padding-bottom:4px;--knop:clamp(48px,calc((100vh - 40px) / 6),66px)}
+  #veld{margin-top:38px}
+}
+/* heel laag (telefoon liggend in de browser): zes rijen van 48px passen niet meer, dan drie kolommen van vier */
+@media (orientation:landscape) and (max-height:319px){
+  #gereedschap{grid-template-columns:repeat(3,var(--knop));--knop:48px}
+}
+
+/* ---------- vensters ---------- */
+.venster{position:fixed;inset:0;z-index:40;background:rgba(35,37,74,.62);display:grid;place-items:center;overflow-y:auto;touch-action:pan-y;padding:44px 14px 16px}
+.blok{position:relative;background:var(--wit);border-radius:28px;padding:20px 22px 22px;box-shadow:0 8px 0 rgba(35,37,74,.35);display:flex;flex-direction:column;align-items:center;gap:14px;
+  text-align:center;width:min(430px,100%);animation:op .35s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes op{from{opacity:0;transform:translateY(24px) scale(.92)}}
+.blok h2{font-size:34px;font-weight:800;line-height:1}
+.blok .beeld{width:96px;height:96px}
+.knop{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 22px;border-radius:999px;background:var(--tafel);color:var(--inkt);
+  font-weight:800;font-size:22px;line-height:1.1;box-shadow:0 5px 0 var(--rand);width:100%}
+.knop svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.knop:active{transform:translateY(4px);box-shadow:0 1px 0 var(--rand)}
+.knop.zon{background:var(--zon);box-shadow:0 5px 0 var(--zon-diep)}
+.knop.zon:active{box-shadow:0 1px 0 var(--zon-diep)}
+.knop.rood{background:#ffd9d6;box-shadow:0 5px 0 #f0a8a2}
+.rij{display:flex;flex-direction:column;gap:12px;width:100%}
+#klaar canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#klaar .blok{width:min(560px,100%)}
+#klaar h2{font-size:clamp(40px,8vw,58px);color:var(--blauw)}
+/* het lijstje krimpt mee met de hoogte van het scherm, zodat de drie knoppen eronder altijd in beeld zijn */
+.lijst{width:min(100%,430px,max(150px,calc((100vh - 420px) * 1.3333)));padding:14px;border-radius:14px;background:repeating-linear-gradient(45deg,#ffc531 0 14px,#ffb21e 14px 28px);
+  box-shadow:inset 0 0 0 4px var(--inkt),0 6px 0 rgba(35,37,74,.2);transform:rotate(-1.5deg)}
+.lijst .in{aspect-ratio:4/3;background:#fff;box-shadow:0 0 0 4px var(--inkt);overflow:hidden}
+/* liggend en niet hoog genoeg voor alles onder elkaar (ook een tablet in de browser): lijstje links, knoppen rechts */
+@media (orientation:landscape) and (max-height:760px){
+  #klaar .blok{width:min(820px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"lijst kop" "lijst rij";align-items:center;gap:8px 20px;padding:14px 18px 16px}
+  #klaar .lijst{grid-area:lijst;width:min(100%,max(150px,calc((100vh - 120px) * 1.3333)));justify-self:center}
+  #klaar h2{grid-area:kop;align-self:end}
+  #klaar .rij{grid-area:rij;align-self:start;gap:9px}
+}
+@media (orientation:landscape) and (max-height:480px){
+  .knop{min-height:50px;font-size:20px}
+  .blok .beeld{width:64px;height:64px}
+  .blok{gap:10px;padding:14px 20px 16px}
+}
+/* heel laag: de vensters compacter, zodat alle knoppen zonder schuiven in beeld zijn */
+@media (orientation:landscape) and (max-height:335px){
+  .venster{padding:40px 12px 8px}
+  .blok{gap:8px;padding:10px 18px 12px}
+  .blok .beeld{width:48px;height:48px}
+  #leegVraag .blok{width:min(560px,100%)}
+  #leegVraag .rij{flex-direction:row}
+  #klaar .blok{padding:10px 16px 12px}
+  #klaar h2{font-size:38px}
+  #klaar .rij{gap:7px}
+}
+#briefje{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--inkt);color:#fff;border-radius:999px;
+  padding:12px 22px;font-size:20px;display:flex;align-items:center;gap:10px;box-shadow:0 5px 14px rgba(35,37,74,.35);max-width:calc(100vw - 24px);touch-action:none;animation:op .3s backwards}
+#briefje svg{width:26px;height:26px;flex:none;fill:none;stroke:#7dffb0;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- alle verf (patronen en regenboog) op een plek; elke plaat op de pagina verwijst ernaar -->
+<svg id="verfpot" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs>
+  <linearGradient id="kp-r" x1="0" y1="0" x2="1" y2="1">
+    <stop offset=".04" stop-color="#e8262d"/><stop offset=".22" stop-color="#ff8a00"/><stop offset=".4" stop-color="#ffe600"/>
+    <stop offset=".58" stop-color="#3ac23a"/><stop offset=".78" stop-color="#1e88e5"/><stop offset=".96" stop-color="#7a4be0"/>
+  </linearGradient>
+</defs></svg>
+
+<!-- ======================= overzicht ======================= -->
+<main id="kies">
+  <div id="rol"><div class="kies-in">
+    <header class="kop">
+      <svg class="merk" viewBox="0 0 60 60" aria-hidden="true">
+        <rect x="6" y="8" width="42" height="46" rx="6" fill="#fff" stroke="#23254a" stroke-width="3.500" transform="rotate(-8 27 31)"/>
+        <path d="M17 36c2-12 14-14 18-4" fill="none" stroke="#1e88e5" stroke-width="4" stroke-linecap="round" transform="rotate(-8 27 31)"/>
+        <g transform="rotate(38 42 30)" stroke="#23254a" stroke-width="3" stroke-linejoin="round"><path d="M36 10h12v30l-6 12-6-12z" fill="#e8262d"/><path d="M36 18h12" fill="none"/><path d="M39 46l3 6 3-6z" fill="#23254a"/></g>
+      </svg>
+      <h1><span>Kl</span><span>eu</span><span>rp</span><span>la</span><span>at</span></h1>
+      <button class="rond geluid" id="geluidKies" type="button" aria-pressed="true" aria-label="Geluid">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+      </button>
+    </header>
+    <div id="lijst"></div>
+  </div></div>
+</main>
+
+<!-- ======================= kleurscherm ======================= -->
+<div id="kleur" hidden>
+  <button id="terug" type="button" aria-label="Terug naar alle platen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+  </button>
+
+  <div id="gereedschap" role="toolbar" aria-label="Gereedschap">
+    <button class="rond" id="vullen" type="button" aria-pressed="true" aria-label="Vullen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="druppel" d="M12 3C8 8 6 11.500 6 14.500a6 6 0 0 0 12 0C18 11.500 16 8 12 3z"/></svg>
+    </button>
+    <button class="rond" id="gum" type="button" aria-pressed="false" aria-label="Gum">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 14.500l8-8a2 2 0 0 1 2.800 0l3.200 3.200a2 2 0 0 1 0 2.800L12 19H8.500l-4-4a.4.4 0 0 1 0-.5zM9.500 9.500l5.500 5.500M12 19h8"/></svg>
+    </button>
+    <button class="rond" id="terugStap" type="button" aria-label="Ongedaan maken" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 5.500L3.500 10.500l5 5M3.500 10.500H14a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>
+    </button>
+    <button class="rond" id="verderStap" type="button" aria-label="Opnieuw doen" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.500 5.500l5 5-5 5M20.500 10.500H10a6 6 0 0 0 0 12h3" transform="translate(0 -2)"/></svg>
+    </button>
+    <button class="rond" id="zoomIn" type="button" aria-label="Groter">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M10.500 7.500v6M7.500 10.500h6"/></svg>
+    </button>
+    <button class="rond" id="zoomUit" type="button" aria-label="Kleiner" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21M7.500 10.500h6"/></svg>
+    </button>
+    <button class="rond" id="passend" type="button" aria-label="Hele plaat laten zien" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><rect x="8.500" y="9" width="7" height="6" rx="1"/></svg>
+    </button>
+    <button class="rond" id="veeg" type="button" aria-pressed="false" aria-label="Vegen kleurt">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2.500-7 5 5 7.500-1s4-3 5.500-5"/><path d="M17.500 4.500a2.200 2.200 0 0 1 3.200 3l-1.500 1.700-3.200-3z" fill="currentColor"/></svg>
+    </button>
+    <button class="rond" id="leeg" type="button" aria-label="Alles leeg">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>
+    </button>
+    <button class="rond" id="bewaar" type="button" aria-label="Bewaar als plaatje">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M4.500 20h15"/></svg>
+    </button>
+    <button class="rond geluid" id="geluidKleur" type="button" aria-pressed="true" aria-label="Geluid">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" fill="currentColor"/><path class="golf" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="kruis" d="M16 9.500l5 5M21 9.500l-5 5"/></svg>
+    </button>
+  </div>
+
+  <div id="veld" tabindex="0" role="application" aria-label="Kleurplaat">
+    <div id="blad"></div>
+  </div>
+
+  <div id="palet" role="group" aria-label="Kleuren"></div>
+</div>
+
+<p class="vh" id="melding" aria-live="polite"></p>
+
+<!-- alles leeg? -->
+<div class="venster" id="leegVraag" role="dialog" aria-modal="true" aria-labelledby="leegKop" hidden>
+  <div class="blok">
+    <svg class="beeld" viewBox="0 0 96 96" aria-hidden="true">
+      <g stroke="#23254a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M24 30l6 54h36l6-54z" fill="#ffd9d6"/><path d="M16 30h64" fill="none"/><path d="M38 30V18h20v12" fill="none"/><path d="M40 44l2 28M56 44l-2 28" fill="none"/>
+      </g>
+    </svg>
+    <h2 id="leegKop">Alles weg?</h2>
+    <div class="rij">
+      <button class="knop zon" id="leegNee" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Nee</button>
+      <button class="knop rood" id="leegJa" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13"/></svg>Ja, alles leeg</button>
+    </div>
+  </div>
+</div>
+
+<!-- klaar! -->
+<div class="venster" id="klaar" role="dialog" aria-modal="true" aria-labelledby="klaarKop" hidden>
+  <canvas id="feest" aria-hidden="true"></canvas>
+  <div class="blok">
+    <h2 id="klaarKop" tabindex="-1">Klaar!</h2>
+    <div class="lijst"><div class="in" id="klaarPlaat"></div></div>
+    <div class="rij">
+      <button class="knop zon" id="klaarBewaar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.500l5 5 5-5M4.500 20h15"/></svg>Bewaar als plaatje</button>
+      <button class="knop" id="klaarVerder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4.500L16.500 4l3.500 3.500L9.500 18z"/></svg>Verder kleuren</button>
+      <button class="knop" id="klaarAnder" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/></svg>Andere plaat</button>
+    </div>
+  </div>
+</div>
+
+<div id="briefje" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg><span id="briefjeTekst"></span></div>
+
+<script src="platen.js"></script>
+<script src="../platform.js" defer></script>
+<script>
+(() => {
+'use strict';
+const SLEUTEL = 'kleurplaat-v1';
+const PLATEN = self.KLEURPLATEN || [];
+const B = 800, H = 600;                              // het blad
+const INKT = '#15141a';
+const $ = id => document.getElementById(id);
+const rustig = matchMedia('(prefers-reduced-motion: reduce)');
+const klem = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* De kleuren staan per drie bij elkaar: liggend is dat een rij, staand een kolom. */
+const KLEUREN = [
+  ['#e8262d', 'rood'], ['#a3142e', 'donkerrood'], ['#ff7eb6', 'roze'],
+  ['#ff8a00', 'oranje'], ['#ff6f61', 'zalm'], ['#ffc1d9', 'lichtroze'],
+  ['#ffe600', 'geel'], ['#ffb300', 'goudgeel'], ['#ffe3a3', 'zand'],
+  ['#b6e016', 'limoen'], ['#5fca3a', 'lichtgroen'], ['#1e9e4a', 'groen'],
+  ['#0d6b4f', 'donkergroen'], ['#18c9b8', 'zeegroen'], ['#a8f0d4', 'mint'],
+  ['#38c6f4', 'lichtblauw'], ['#1e88e5', 'blauw'], ['#2743b8', 'donkerblauw'],
+  ['#c4a2ff', 'lila'], ['#7a4be0', 'paars'], ['#e94fc4', 'felroze'],
+  ['#c98a4b', 'lichtbruin'], ['#8d5a2b', 'bruin'], ['#5a3620', 'donkerbruin'],
+  ['#ffdfc8', 'lichte huid'], ['#f0bd94', 'huid'], ['#c08a5c', 'getinte huid'],
+  ['#ffffff', 'wit'], ['#a9aebb', 'grijs'], ['#26262e', 'zwart']
+];
+const SOORTEN = [['e', 'Effen'], ['s', 'Stippen'], ['t', 'Strepen'], ['g', 'Glitter']];
+const GELDIG = /^(?:[stg]?#[0-9a-f]{6}|r)$/;
+const vlakkenVan = p => p.items.filter(o => o.k === 'v').length;
+const AANTAL = new Map(PLATEN.map(p => [p.id, vlakkenVan(p)]));
+
+/* ======================= bewaren ======================= */
+/* platen: per plaat een rij met per vlak de verf (null = nog wit). gevierd: bij welke platen het Klaar-moment al geweest is. */
+const inst = { geluid: true, veeg: false, kleur: KLEUREN[0][0], soort: 'e', platen: {}, gevierd: {} };
+function laad() {
+  for (const p of PLATEN) inst.platen[p.id] = new Array(AANTAL.get(p.id)).fill(null);
+  try {
+    const o = JSON.parse(localStorage.getItem(SLEUTEL) || 'null');
+    if (!o || typeof o !== 'object') return;
+    if (typeof o.geluid === 'boolean') inst.geluid = o.geluid;
+    if (typeof o.veeg === 'boolean') inst.veeg = o.veeg;
+    if (typeof o.kleur === 'string' && (o.kleur === 'r' || KLEUREN.some(k => k[0] === o.kleur))) inst.kleur = o.kleur;
+    if (typeof o.soort === 'string' && SOORTEN.some(s => s[0] === o.soort)) inst.soort = o.soort;
+    if (o.platen && typeof o.platen === 'object') {
+      for (const p of PLATEN) {
+        const rij = o.platen[p.id];
+        if (!Array.isArray(rij)) continue;
+        inst.platen[p.id] = inst.platen[p.id].map((_, i) => (typeof rij[i] === 'string' && GELDIG.test(rij[i])) ? rij[i] : null);
+      }
+    }
+    if (o.gevierd && typeof o.gevierd === 'object') {
+      for (const p of PLATEN) if (o.gevierd[p.id] === true && isVol(p.id)) inst.gevierd[p.id] = true;
+    }
+  } catch (e) { /* geen of kapotte opslag: dan gewoon met lege platen beginnen */ }
+}
+let bewaarWacht = 0;
+function bewaarNu() {
+  clearTimeout(bewaarWacht); bewaarWacht = 0;
+  try { localStorage.setItem(SLEUTEL, JSON.stringify(inst)); } catch (e) { /* vol of uitgezet: niet erg */ }
+}
+function bewaar() { if (!bewaarWacht) bewaarWacht = setTimeout(bewaarNu, 200); }
+const isVol = id => inst.platen[id].every(v => v !== null);
+const aantalKlaar = id => inst.platen[id].reduce((n, v) => n + (v !== null ? 1 : 0), 0);
+
+/* ======================= geluid (zelf gemaakt, pas na een tik) ======================= */
+let ac = null, wekt = null;
+function wekGeluid(e) {
+  if (!inst.geluid) return;
+  const ua = navigator.userActivation;
+  if (ua ? !ua.isActive : (e && e.type === 'pointerdown')) return;
+  try {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (ac && ac.state === 'suspended' && !wekt) {
+      const p = ac.resume();
+      if (p && p.then) wekt = p.then(() => { wekt = null; }, () => { wekt = null; });
+    }
+  } catch (e2) { ac = null; wekt = null; }
+}
+function toon(freq, duur, wacht = 0, soort = 'sine', sterkte = .14, naar = 0) {
+  if (!inst.geluid || !ac) return;
+  if (ac.state !== 'running') {
+    if (wekt) wekt.then(() => { if (ac && ac.state === 'running') toon(freq, duur, wacht, soort, sterkte, naar); });
+    return;
+  }
+  try {
+    const t = ac.currentTime + wacht, o = ac.createOscillator(), g = ac.createGain();
+    o.type = soort; o.frequency.setValueAtTime(freq, t);
+    if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + duur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(sterkte, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + duur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + duur + .03);
+  } catch (e) { /* geluid is nooit belangrijker dan het kleuren */ }
+}
+const LADDER = [392, 440, 494, 523, 587, 659, 740, 784];
+const klank = {
+  vul(i) { const f = LADDER[i % LADDER.length]; toon(f * .75, .16, 0, 'sine', .15, f); },
+  gum() { toon(520, .16, 0, 'triangle', .09, 260); },
+  kies() { toon(660, .06, 0, 'triangle', .08); },
+  tik() { toon(440, .05, 0, 'triangle', .07); },
+  niets() { toon(300, .05, 0, 'sine', .05); },
+  verras() { [523, 659, 784, 1047].forEach((f, i) => toon(f, .09, i * .055, 'triangle', .1)); },
+  feest() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => toon(f, i === 5 ? .5 : .16, i * .13, 'triangle', .16)); }
+};
+function toonGeluidKnop() {
+  for (const k of document.querySelectorAll('.geluid')) {
+    k.setAttribute('aria-pressed', String(inst.geluid));
+    k.setAttribute('aria-label', inst.geluid ? 'Geluid staat aan. Tik om uit te zetten.' : 'Geluid staat uit. Tik om aan te zetten.');
+  }
+}
+for (const soort of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(soort, wekGeluid, { capture: true, passive: true });
+
+/* ======================= tikken ======================= */
+/* Na een schermwissel reageert een halve seconde niets: een dubbele tik raakt dan niet per ongeluk de knop die er net kwam te staan. */
+let slot = 0;
+const wissel = () => { slot = performance.now() + 500; };
+/* Een eigen tik op pointer events: telt ook als er nog ergens een andere vinger op het scherm ligt.
+   Toetsenbord (Enter, spatie) komt als gewone klik binnen. */
+function tik(el, kies, doe) {
+  if (!doe) { doe = kies; kies = null; }
+  const doel = e => kies ? (e.target.closest ? e.target.closest(kies) : null) : el;
+  let p = null, laatst = -1e9;
+  const mag = k => k && k.getAttribute('aria-disabled') !== 'true' && performance.now() >= slot;
+  el.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; const k = doel(e); p = k ? { id: e.pointerId, x: e.clientX, y: e.clientY, k } : null; });
+  el.addEventListener('pointerup', e => {
+    if (!p || p.id !== e.pointerId) return;
+    const q = p; p = null;
+    if (Math.hypot(e.clientX - q.x, e.clientY - q.y) > 16) return;
+    laatst = performance.now();
+    if (mag(q.k)) doe(q.k, e);
+  });
+  el.addEventListener('pointercancel', e => { if (p && p.id === e.pointerId) p = null; });
+  el.addEventListener('click', e => {
+    if (performance.now() - laatst < 700) return;       // deze tik is hierboven al afgehandeld
+    const k = doel(e);
+    if (mag(k)) doe(k, e);
+  });
+}
+let briefjeWacht = 0;
+function briefje(tekst) {
+  $('briefjeTekst').textContent = tekst; $('briefje').hidden = false;
+  clearTimeout(briefjeWacht); briefjeWacht = setTimeout(() => { $('briefje').hidden = true; }, 2600);
+}
+const meld = t => { $('melding').textContent = ''; setTimeout(() => { $('melding').textContent = t; }, 30); };
+
+/* ======================= verf ======================= */
+const pot = $('verfpot').querySelector('defs');
+const gemaakt = new Set();
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const helder = hex => { const [r, g, b] = rgb(hex); return (.299 * r + .587 * g + .114 * b) / 255; };
+const donkerder = (hex, deel) => '#' + rgb(hex).map(v => Math.round(v * (1 - deel)).toString(16).padStart(2, '0')).join('');
+const glim = (x, y, s) => `M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z`;
+function patroon(soort, hex) {
+  const id = `kp-${soort}-${hex.slice(1)}`;
+  if (gemaakt.has(id)) return id;
+  gemaakt.add(id);
+  const d = helder(hex) > .8 ? donkerder(hex, .2) : '#ffffff';
+  let w, in_, extra = '';
+  if (soort === 's') { w = 40; in_ = `<circle cx="10" cy="10" r="6.500" fill="${d}"/><circle cx="30" cy="30" r="6.500" fill="${d}"/>`; }
+  else if (soort === 't') { w = 30; extra = ' patternTransform="rotate(40)"'; in_ = `<rect width="13" height="30" fill="${d}" opacity=".62"/>`; }
+  else {
+    w = 84;
+    in_ = `<path d="${glim(16, 18, 11)}${glim(58, 50, 13)}${glim(64, 12, 6)}${glim(24, 62, 7)}${glim(40, 32, 5)}" fill="${d}"/>` +
+      `<g fill="${d}" opacity=".75"><circle cx="40" cy="8" r="2.500"/><circle cx="76" cy="34" r="2.500"/><circle cx="8" cy="42" r="2.500"/><circle cx="44" cy="72" r="2.500"/><circle cx="74" cy="72" r="2"/></g>`;
+  }
+  pot.insertAdjacentHTML('beforeend', `<pattern id="${id}" width="${w}" height="${w}" patternUnits="userSpaceOnUse"${extra}><rect width="${w}" height="${w}" fill="${hex}"/>${in_}</pattern>`);
+  return id;
+}
+/* van bewaarde waarde naar wat er in fill="" moet */
+function verf(w) {
+  if (!w) return '#ffffff';
+  if (w === 'r') return 'url(#kp-r)';
+  if (w[0] === '#') return w;
+  return `url(#${patroon(w[0], w.slice(1))})`;
+}
+const nuVerf = () => inst.kleur === 'r' ? 'r' : (inst.soort === 'e' ? inst.kleur : inst.soort + inst.kleur);
+const naamVan = w => {
+  if (!w) return 'leeg';
+  if (w === 'r') return 'regenboog';
+  const hex = w[0] === '#' ? w : w.slice(1), k = KLEUREN.find(q => q[0] === hex);
+  const s = w[0] === '#' ? '' : ' met ' + SOORTEN.find(q => q[0] === w[0])[1].toLowerCase();
+  return (k ? k[1] : 'kleur') + s;
+};
+
+/* ======================= een plaat tekenen ======================= */
+const lijnCache = new Map();
+function lijnLaag(p) {
+  if (!lijnCache.has(p.id)) {
+    lijnCache.set(p.id, p.items.map(o => {
+      const t = o.t ? ` transform="${o.t}"` : '';
+      if (o.k === 'v') return `<path d="${o.d}"${t} stroke-width="${o.w}"/>`;
+      if (o.k === 'l') return `<path d="${o.d}"${t} fill="none" stroke-width="${o.w}"/>`;
+      return `<path d="${o.d}"${t} fill="${INKT}" stroke-width="${o.w / 2}"/>`;
+    }).join(''));
+  }
+  return lijnCache.get(p.id);
+}
+function kleurLaag(p, rij) {
+  let i = 0;
+  return p.items.map(o => o.k === 'v' ? `<path d="${o.d}"${o.t ? ` transform="${o.t}"` : ''} fill="${verf(rij[i])}" data-i="${i++}"/>` : '').join('');
+}
+/* Onderaan de kleur (elk vlak een eigen pad), daar bovenop de inkt. De inktlaag is wit met zwarte lijnen en wordt
+   'vermenigvuldigd' met de kleur eronder: wit laat de kleur door, zwart blijft zwart. Kleur komt dus nooit over een lijn. */
+function maakSvg(p, rij, extra = '') {
+  return `<svg class="plaat" viewBox="0 0 ${B} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">` +
+    `<g class="kl">${kleurLaag(p, rij)}</g>` +
+    `<g class="ln" fill="#fff" stroke="${INKT}" stroke-linejoin="round" stroke-linecap="round">${lijnLaag(p)}</g>${extra}</svg>`;
+}
+
+/* ======================= overzicht ======================= */
+const kies = $('kies'), kleur = $('kleur'), veld = $('veld'), blad = $('blad');
+const LINT = '<svg class="lint" viewBox="0 0 50 50" aria-hidden="true"><path d="M17 30l-5 17 13-7 13 7-5-17z" fill="#e8262d" stroke="#23254a" stroke-width="2.500" stroke-linejoin="round"/><circle cx="25" cy="21" r="16" fill="#ffc531" stroke="#23254a" stroke-width="2.500"/><path d="M25 11l3 6.300 6.900.900-5 4.800 1.200 6.800-6.100-3.300-6.100 3.300 1.200-6.800-5-4.800 6.900-.900z" fill="#fff" stroke="#23254a" stroke-width="2" stroke-linejoin="round"/></svg>';
+const GROEPEN = [[1, 'Makkelijk'], [2, 'Iets meer'], [3, 'Heel veel']];
+function kaartInhoud(p) {
+  const n = aantalKlaar(p.id), t = AANTAL.get(p.id), vol = n === t;
+  return `<span class="mini">${maakSvg(p, inst.platen[p.id])}</span>` +
+    `<span class="onder"><span class="naam">${p.naam}</span>${vol ? '' : `<span class="balk"><i style="width:${Math.round(n / t * 100)}%"></i></span>`}</span>` + (vol ? LINT : '');
+}
+const kaartLabel = p => {
+  const n = aantalKlaar(p.id), t = AANTAL.get(p.id);
+  return `${p.naam}. ${n === t ? 'Helemaal gekleurd.' : n === 0 ? 'Nog niet gekleurd.' : `${n} van de ${t} vlakken gekleurd.`}`;
+};
+function tekenOverzicht() {
+  $('lijst').innerHTML = GROEPEN.map(([niveau, naam]) => {
+    const rij = PLATEN.filter(p => p.niveau === niveau);
+    if (!rij.length) return '';
+    return `<section aria-labelledby="g${niveau}"><h2 class="groep" id="g${niveau}"><span class="bolletjes" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= niveau ? ' class="aan"' : ''}></i>`).join('')}</span>${naam}</h2>` +
+      `<div class="rooster">${rij.map(p => `<button type="button" class="kaart" data-id="${p.id}" aria-label="${kaartLabel(p)}">${kaartInhoud(p)}</button>`).join('')}</div></section>`;
+  }).join('');
+}
+function ververKaart(id) {
+  const p = PLATEN.find(q => q.id === id), k = $('lijst').querySelector(`.kaart[data-id="${id}"]`);
+  if (!p || !k) return;
+  k.innerHTML = kaartInhoud(p); k.setAttribute('aria-label', kaartLabel(p));
+}
+tik($('lijst'), '.kaart', k => { klank.kies(); open(k.dataset.id); });
+
+/* ======================= kleurscherm: toestand ======================= */
+let plaat = null;          // de open plaat
+let rij = null;            // inst.platen[plaat.id]
+let svg = null, vlakEls = [];
+let gereedschap = 'vul';   // 'vul' of 'gum'
+const stapels = new Map(); // per plaat: { terug: [], verder: [] }
+const MAX_STAPPEN = 100;
+const stapel = () => { if (!stapels.has(plaat.id)) stapels.set(plaat.id, { terug: [], verder: [] }); return stapels.get(plaat.id); };
+const zoom = { s: 1, x: 0, y: 0, bw: 0, bh: 0, vw: 0, vh: 0 };
+const MAX_ZOOM = 6;
+
+function open(id) {
+  const p = PLATEN.find(q => q.id === id);
+  if (!p) return false;
+  plaat = p; rij = inst.platen[id]; gereedschap = 'vul'; kaart = null; buren = null; wijzerOp = -1;
+  blad.innerHTML = maakSvg(p, rij, '<g class="wijzer"><circle r="15" fill="none" stroke="#fff" stroke-width="9"/><circle r="15" fill="none" stroke="#e8128c" stroke-width="5" stroke-dasharray="9 6"/></g>');
+  svg = blad.firstElementChild;
+  vlakEls = [...svg.querySelectorAll('.kl path')];
+  kies.hidden = true; kleur.hidden = false;
+  veld.setAttribute('aria-label', `Kleurplaat ${p.naam}. Pijltjes: kies een vlak. Enter: kleur het vlak.`);
+  zoom.s = 1; pas();
+  toonGereedschap(); toonPalet(); toonStappen();
+  wissel();
+  try { $('terug').focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+  meld(`${p.naam}. ${AANTAL.get(id)} vlakken om te kleuren.`);
+  planKlaar();                                         // een volle plaat waarvan het Klaar-moment nog niet geweest is
+  return true;
+}
+function sluit() {
+  if (!plaat) return;
+  for (const a of bezig.values()) a.af();
+  clearTimeout(klaarWacht); klaarWacht = 0;
+  bewaarNu();
+  const id = plaat.id;
+  kleur.hidden = true; kies.hidden = false;
+  blad.innerHTML = ''; svg = null; vlakEls = []; plaat = null; rij = null; wijzers.clear(); knijp = null;
+  ververKaart(id);
+  wissel();
+  const k = $('lijst').querySelector(`.kaart[data-id="${id}"]`);
+  if (k) { try { k.focus({ preventScroll: true }); } catch (e) { /* niet erg */ } k.scrollIntoView({ block: 'nearest' }); }
+}
+tik($('terug'), () => { klank.tik(); sluit(); });
+
+/* ---------- vullen met een korte, vloeiende beweging vanaf de plek van de tik ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const bezig = new Map();   // vlak -> lopende beweging
+let teller = 0;
+function hoekpunten(el) {
+  const b = el.getBBox(), m = el.transform.baseVal.numberOfItems ? el.transform.baseVal.consolidate().matrix : null;
+  const pt = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]];
+  return m ? pt.map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]) : pt;
+}
+function schilder(i, x, y) {
+  const el = vlakEls[i];
+  if (!el) return;
+  if (bezig.has(i)) bezig.get(i).af();
+  const kleurNu = verf(rij[i]);
+  if (rustig.matches || x === undefined) { el.setAttribute('fill', kleurNu); return; }
+  let straal = 0;
+  try { for (const [hx, hy] of hoekpunten(el)) straal = Math.max(straal, Math.hypot(hx - x, hy - y)); } catch (e) { straal = 1000; }
+  straal = Math.min(straal, 1000) + 4;
+  const id = 'kpc' + (++teller);
+  const g = document.createElementNS(SVGNS, 'g'), knip = document.createElementNS(SVGNS, 'clipPath'), c = document.createElementNS(SVGNS, 'circle');
+  knip.id = id; c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 0); knip.appendChild(c);
+  const kopie = el.cloneNode(false); kopie.removeAttribute('data-i'); kopie.setAttribute('fill', kleurNu);
+  g.setAttribute('clip-path', `url(#${id})`); g.style.pointerEvents = 'none';
+  g.append(knip, kopie); el.after(g);
+  const duur = klem(180 + straal * .9, 260, 620), t0 = performance.now();
+  let raf = 0;
+  const af = () => { cancelAnimationFrame(raf); bezig.delete(i); el.setAttribute('fill', verf(rij ? rij[i] : null)); g.remove(); };
+  const stap = nu => {
+    const t = klem((nu - t0) / duur, 0, 1), zacht = 1 - Math.pow(1 - t, 2.2);
+    c.setAttribute('r', (straal * zacht).toFixed(1));
+    if (t < 1) raf = requestAnimationFrame(stap); else af();
+  };
+  bezig.set(i, { af });
+  raf = requestAnimationFrame(stap);
+}
+
+/* ---------- een vlak een verf geven ---------- */
+function zet(i, w, x, y) {
+  if (!plaat || i < 0 || i >= rij.length) return false;
+  if (rij[i] === w) { klank.niets(); return false; }
+  const st = stapel();
+  st.terug.push({ i, van: rij[i], naar: w, gv: !!inst.gevierd[plaat.id] });
+  if (st.terug.length > MAX_STAPPEN) st.terug.shift();
+  st.verder.length = 0;
+  rij[i] = w;
+  schilder(i, x, y);
+  if (w) klank.vul(i); else klank.gum();
+  bewaar(); toonStappen();
+  if (!isVol(plaat.id)) delete inst.gevierd[plaat.id];
+  else planKlaar();
+  return true;
+}
+/* Het Klaar-moment. 'gevierd' wordt pas gezet als het venster echt verschijnt (in toonKlaar). Komt er iets tussen
+   (weg naar het overzicht, de vraag 'Alles weg?'), dan komt Klaar alsnog: zodra de vraag dicht is of de volle plaat weer open gaat. */
+let klaarWacht = 0;
+function planKlaar() {
+  clearTimeout(klaarWacht); klaarWacht = 0;
+  if (!plaat || !isVol(plaat.id) || inst.gevierd[plaat.id]) return;
+  klaarWacht = setTimeout(() => {
+    klaarWacht = 0;
+    if (plaat && !venster && isVol(plaat.id) && !inst.gevierd[plaat.id]) toonKlaar();
+  }, 750);
+}
+const gebruik = (i, x, y) => zet(i, gereedschap === 'gum' ? null : nuVerf(), x, y);
+
+function ongedaan() {
+  if (!plaat) return false;
+  const st = stapel(), s = st.terug.pop();
+  if (!s) return false;
+  st.verder.push(s);
+  s.gn = !!inst.gevierd[plaat.id];
+  if (s.alles) { for (let i = 0; i < rij.length; i++) { rij[i] = s.alles[i]; schilder(i); } }
+  else { rij[s.i] = s.van; schilder(s.i); }
+  naStap(s.gv); return true;
+}
+function opnieuw() {
+  if (!plaat) return false;
+  const st = stapel(), s = st.verder.pop();
+  if (!s) return false;
+  st.terug.push(s);
+  if (s.alles) { for (let i = 0; i < rij.length; i++) { rij[i] = null; schilder(i); } }
+  else { rij[s.i] = s.naar; schilder(s.i); }
+  naStap(s.gn); return true;
+}
+/* Elke stap onthoudt of de plaat ervoor (gv) en erna (gn) al gevierd was. Terug- en verderstappen naar een volle plaat
+   viert dus niet opnieuw, maar een Klaar-moment dat nog niet geweest is, gaat er ook niet door verloren. */
+function naStap(wasGevierd) {
+  if (!isVol(plaat.id)) delete inst.gevierd[plaat.id];
+  else if (wasGevierd) inst.gevierd[plaat.id] = true;
+  else planKlaar();
+  klank.tik(); bewaar(); toonStappen();
+}
+function maakLeeg() {
+  if (!plaat || rij.every(v => v === null)) return false;
+  const st = stapel();
+  st.terug.push({ alles: rij.slice(), gv: !!inst.gevierd[plaat.id] });
+  if (st.terug.length > MAX_STAPPEN) st.terug.shift();
+  st.verder.length = 0;
+  for (let i = 0; i < rij.length; i++) { rij[i] = null; schilder(i); }
+  delete inst.gevierd[plaat.id];
+  klank.gum(); bewaar(); toonStappen();
+  return true;
+}
+function toonStappen() {
+  const st = stapel();
+  $('terugStap').setAttribute('aria-disabled', String(!st.terug.length));
+  $('verderStap').setAttribute('aria-disabled', String(!st.verder.length));
+  $('leeg').setAttribute('aria-disabled', String(rij.every(v => v === null)));
+}
+
+/* ---------- gereedschap ---------- */
+function toonGereedschap() {
+  $('vullen').setAttribute('aria-pressed', String(gereedschap === 'vul'));
+  $('gum').setAttribute('aria-pressed', String(gereedschap === 'gum'));
+  $('veeg').setAttribute('aria-pressed', String(inst.veeg));
+  $('veeg').setAttribute('aria-label', inst.veeg ? 'Vegen kleurt: aan. Tik om uit te zetten.' : 'Vegen kleurt: uit. Tik om aan te zetten.');
+  $('vullen').style.setProperty('--nu', inst.kleur === 'r' ? 'url(#kp-r)' : inst.kleur);
+  toonGeluidKnop();
+}
+tik($('vullen'), () => { gereedschap = 'vul'; klank.kies(); toonGereedschap(); meld('Vullen'); });
+tik($('gum'), () => { gereedschap = 'gum'; klank.kies(); toonGereedschap(); meld('Gum'); });
+tik($('veeg'), () => { inst.veeg = !inst.veeg; klank.kies(); toonGereedschap(); bewaar(); });
+tik($('terugStap'), () => { ongedaan(); });
+tik($('verderStap'), () => { opnieuw(); });
+tik($('zoomIn'), () => { klank.tik(); zoomKnop(1.6); });
+tik($('zoomUit'), () => { klank.tik(); zoomKnop(1 / 1.6); });
+tik($('passend'), () => { klank.tik(); zoom.s = 1; zetZoom(); });
+for (const k of document.querySelectorAll('.geluid')) tik(k, () => { inst.geluid = !inst.geluid; bewaarNu(); toonGeluidKnop(); wekGeluid(); klank.kies(); });
+
+/* ---------- palet ---------- */
+const VINK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="vink" d="M5.500 12.500l4.500 4.500 8.500-10"/></svg>';
+function bouwPalet() {
+  const soort = SOORTEN.map(([s, naam]) => `<button type="button" class="stip soort" data-soort="${s}" aria-pressed="false" aria-label="${naam}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" stroke="#23254a" stroke-width="2.500"/></svg></button>`);
+  const regenboog = `<button type="button" class="stip" data-kleur="r" aria-pressed="false" aria-label="Regenboog" style="--k:linear-gradient(135deg,#e8262d,#ff8a00,#ffe600,#3ac23a,#1e88e5,#7a4be0);--vink:#fff">${VINK}</button>`;
+  const verras = '<button type="button" class="stip" id="verras" aria-label="Verras me"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="4"/><g fill="#23254a" stroke="none"><circle cx="8.500" cy="8.500" r="1.700"/><circle cx="15.500" cy="8.500" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="8.500" cy="15.500" r="1.700"/><circle cx="15.500" cy="15.500" r="1.700"/></g></svg></button>';
+  const kleuren = KLEUREN.map(([hex, naam]) => `<button type="button" class="stip" data-kleur="${hex}" aria-pressed="false" aria-label="${naam}" style="--k:${hex};--vink:${helder(hex) > .62 ? '#23254a' : '#fff'}">${VINK}</button>`);
+  $('palet').innerHTML = [soort[0], soort[1], soort[2], soort[3], regenboog, verras].join('') + kleuren.join('');
+}
+function toonPalet() {
+  for (const k of $('palet').querySelectorAll('[data-kleur]')) k.setAttribute('aria-pressed', String(k.dataset.kleur === inst.kleur));
+  const basis = inst.kleur === 'r' ? null : inst.kleur;
+  for (const k of $('palet').querySelectorAll('[data-soort]')) {
+    const s = k.dataset.soort;
+    k.setAttribute('aria-pressed', String(basis ? s === inst.soort : s === 'e'));
+    k.setAttribute('aria-disabled', String(!basis && s !== 'e'));
+    k.querySelector('circle').setAttribute('fill', !basis ? (s === 'e' ? 'url(#kp-r)' : '#e9ebf5') : verf(s === 'e' ? basis : s + basis));
+  }
+  toonGereedschap();
+}
+function kiesKleur(k) { inst.kleur = k; gereedschap = 'vul'; toonPalet(); bewaar(); }
+function kiesSoort(s) { inst.soort = s; gereedschap = 'vul'; toonPalet(); bewaar(); }
+tik($('palet'), '.stip', k => {
+  if (k.id === 'verras') {
+    let n; do n = KLEUREN[Math.floor(Math.random() * 21)][0]; while (n === inst.kleur);   // een van de eenentwintig felle kleuren
+    kiesKleur(n); klank.verras();
+    const knop = $('palet').querySelector(`[data-kleur="${n}"]`);
+    if (knop) knop.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: rustig.matches ? 'auto' : 'smooth' });
+    meld('Verrassing: ' + naamVan(n));
+  } else if (k.dataset.kleur) { kiesKleur(k.dataset.kleur); klank.kies(); }
+  else if (k.dataset.soort) { kiesSoort(k.dataset.soort); klank.kies(); }
+});
+
+/* ======================= inzoomen en schuiven ======================= */
+function pas() {
+  if (kleur.hidden) return;
+  const r = veld.getBoundingClientRect(), m = 8;
+  const bw = Math.max(60, Math.min(r.width - 2 * m, (r.height - 2 * m) * B / H));
+  zoom.bw = bw; zoom.bh = bw * H / B; zoom.vw = r.width; zoom.vh = r.height;
+  blad.style.width = bw + 'px'; blad.style.height = zoom.bh + 'px';
+  zetZoom();
+}
+function zetZoom() {
+  zoom.s = klem(zoom.s, 1, MAX_ZOOM);
+  const w = zoom.bw * zoom.s, h = zoom.bh * zoom.s;
+  zoom.x = w <= zoom.vw ? (zoom.vw - w) / 2 : klem(zoom.x, zoom.vw - w, 0);
+  zoom.y = h <= zoom.vh ? (zoom.vh - h) / 2 : klem(zoom.y, zoom.vh - h, 0);
+  blad.style.transform = `translate(${zoom.x.toFixed(2)}px,${zoom.y.toFixed(2)}px) scale(${zoom.s.toFixed(4)})`;
+  const klein = zoom.s <= 1.001;
+  $('zoomUit').setAttribute('aria-disabled', String(klein));
+  $('passend').setAttribute('aria-disabled', String(klein));
+  $('zoomIn').setAttribute('aria-disabled', String(zoom.s >= MAX_ZOOM - .001));
+}
+/* zoomen rond een punt van het veld (cx, cy): wat daar onder je vinger ligt blijft er liggen */
+function zoomRond(s, cx, cy) {
+  s = klem(s, 1, MAX_ZOOM);
+  const u = (cx - zoom.x) / zoom.s, v = (cy - zoom.y) / zoom.s;
+  zoom.s = s; zoom.x = cx - u * s; zoom.y = cy - v * s;
+  zetZoom();
+}
+const zoomKnop = f => zoomRond(zoom.s * f, zoom.vw / 2, zoom.vh / 2);
+addEventListener('resize', pas);
+veld.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = veld.getBoundingClientRect();
+  zoomRond(zoom.s * Math.exp(-klem(e.deltaY, -120, 120) * .0035), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+for (const soort of ['gesturestart', 'gesturechange']) document.addEventListener(soort, e => e.preventDefault());
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+
+/* ---------- vingers op de plaat ----------
+   Een tik met een vinger kleurt. Bewegen twee vingers, dan is het inzoomen of schuiven en kleurt er niets, ook niet bij het loslaten.
+   Een sleep met een vinger schuift de plaat (als je bent ingezoomd) en kleurt niet, behalve als 'vegen kleurt' aan staat.
+   Ligt er al een tijdje een vinger stil op de plaat (een hand die leunt), dan telt een tik met een andere vinger gewoon. */
+const wijzers = new Map();
+let knijp = null;
+const SPELING = { mouse: 5, pen: 8, touch: 12 };
+const veldPunt = e => { const r = veld.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+function vlakOp(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || !svg || el.parentNode !== svg.firstElementChild) return -1;
+  const i = +el.dataset.i;
+  return Number.isInteger(i) ? i : -1;
+}
+function svgPunt(x, y) {
+  const m = svg.getScreenCTM();
+  if (!m) return [undefined, undefined];
+  const p = new DOMPoint(x, y).matrixTransform(m.inverse());
+  return [p.x, p.y];
+}
+function tikOp(x, y) {
+  const i = vlakOp(x, y);
+  if (i < 0) return false;
+  const [sx, sy] = svgPunt(x, y);
+  return gebruik(i, sx, sy);
+}
+function beginKnijp() {
+  const [a, b] = [...wijzers.values()];
+  knijp = { actief: false, a, b, ax: a.x, ay: a.y, bx: b.x, by: b.y };
+}
+function startKnijp() {
+  const { a, b } = knijp;
+  knijp.actief = true;
+  knijp.d0 = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y));
+  knijp.s0 = zoom.s;
+  knijp.u = ((a.x + b.x) / 2 - zoom.x) / zoom.s; knijp.v = ((a.y + b.y) / 2 - zoom.y) / zoom.s;
+  for (const w of wijzers.values()) w.dood = true;
+}
+veld.addEventListener('pointerdown', e => {
+  if (!plaat || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  try { veld.setPointerCapture(e.pointerId); } catch (e2) { /* niet erg */ }
+  const nu = performance.now(), [x, y] = veldPunt(e);
+  const w = { x, y, x0: x, y0: y, cx: e.clientX, cy: e.clientY, t0: nu, dood: nu < slot, bewoog: false, speling: SPELING[e.pointerType] || 12, laatst: -1 };
+  for (const o of wijzers.values()) {
+    if (nu - o.t0 < 350) w.dood = true;              // twee vingers tegelijk neergezet: geen van beide is een tik
+    o.dood = true;
+  }
+  wijzers.set(e.pointerId, w);
+  if (wijzers.size === 2) beginKnijp(); else if (wijzers.size > 2) { for (const o of wijzers.values()) o.dood = true; }
+});
+veld.addEventListener('pointermove', e => {
+  const w = wijzers.get(e.pointerId);
+  if (!w) return;
+  [w.x, w.y] = veldPunt(e); w.cx = e.clientX; w.cy = e.clientY;
+  if (wijzers.size >= 2) {
+    if (!knijp) return;
+    const { a, b } = knijp;
+    if (!knijp.actief && (Math.hypot(a.x - knijp.ax, a.y - knijp.ay) > a.speling || Math.hypot(b.x - knijp.bx, b.y - knijp.by) > b.speling)) startKnijp();
+    if (knijp.actief) {
+      const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      zoom.s = klem(knijp.s0 * d / knijp.d0, 1, MAX_ZOOM);
+      zoom.x = mx - knijp.u * zoom.s; zoom.y = my - knijp.v * zoom.s;
+      zetZoom();
+    }
+    return;
+  }
+  if (!w.bewoog && Math.hypot(w.x - w.x0, w.y - w.y0) > w.speling) {
+    w.bewoog = true; w.px = w.x; w.py = w.y; w.zx = zoom.x; w.zy = zoom.y;
+    if (inst.veeg && !w.dood) { w.veegt = true; veegOp(w, w.cx - (w.x - w.x0), w.cy - (w.y - w.y0)); }
+  }
+  if (!w.bewoog) return;
+  if (w.veegt) veegOp(w, w.cx, w.cy);
+  else if (zoom.s > 1.001) { zoom.x = w.zx + (w.x - w.px); zoom.y = w.zy + (w.y - w.py); zetZoom(); }
+});
+function veegOp(w, x, y) {
+  const i = vlakOp(x, y);
+  if (i < 0 || i === w.laatst) return;
+  w.laatst = i;
+  const nieuw = gereedschap === 'gum' ? null : nuVerf();
+  if (rij[i] === nieuw) return;
+  const [sx, sy] = svgPunt(x, y);
+  zet(i, nieuw, sx, sy);
+}
+function losVinger(e, tikMag) {
+  const w = wijzers.get(e.pointerId);
+  if (!w) return;
+  wijzers.delete(e.pointerId);
+  try { veld.releasePointerCapture(e.pointerId); } catch (e2) { /* niet erg */ }
+  if (wijzers.size < 2) knijp = null;
+  if (wijzers.size === 1) {                          // de vinger die overblijft schuift verder, zonder sprong
+    const o = wijzers.values().next().value;
+    if (o.dood) { o.bewoog = true; o.veegt = false; o.px = o.x; o.py = o.y; o.zx = zoom.x; o.zy = zoom.y; }
+  }
+  if (tikMag && plaat && !w.dood && !w.bewoog && performance.now() >= slot) tikOp(e.clientX, e.clientY);
+}
+veld.addEventListener('pointerup', e => losVinger(e, true));
+veld.addEventListener('pointercancel', e => losVinger(e, false));
+addEventListener('contextmenu', e => { if (!e.target.closest || !e.target.closest('a')) e.preventDefault(); });   // geen lang-indrukken-menu op het speelvlak
+
+/* ======================= toetsenbord op de plaat ======================= */
+/* Een kaart van de plaat: voor elk puntje welk vlak daar bovenop ligt. Daaruit volgt per vlak het zichtbare deel en
+   het punt dat het verst van alle randen ligt (daar komt de toetsenbordwijzer, en daar begint het vullen). */
+function matrixVan(t) {
+  const m = new DOMMatrix();
+  if (t) for (const [, soort, getallen] of t.matchAll(/(translate|rotate|scale)\(([^)]*)\)/g)) {
+    const g = getallen.trim().split(/[\s,]+/).map(Number);
+    if (soort === 'translate') m.translateSelf(g[0], g[1] || 0);
+    else if (soort === 'rotate') m.rotateSelf(g[0]);
+    else m.scaleSelf(g[0], g.length > 1 ? g[1] : g[0]);
+  }
+  return m;
+}
+function maakKaart(p, breed = 200) {
+  const k = breed / B, w = breed, h = Math.round(H * k);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  const ids = new Int16Array(w * h).fill(-1);
+  let i = 0;
+  for (const o of p.items) {
+    if (o.k !== 'v') continue;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+    const m = matrixVan(o.t);
+    ctx.setTransform(k * m.a, k * m.b, k * m.c, k * m.d, k * m.e, k * m.f);
+    ctx.fill(new Path2D(o.d));
+    const a = ctx.getImageData(0, 0, w, h).data;
+    for (let q = 0, n = w * h; q < n; q++) if (a[q * 4 + 3] >= 128) ids[q] = i;
+    i++;
+  }
+  return { w, h, k, ids, n: i };
+}
+function meetKaart(kaartje) {
+  const { w, h, k, ids, n } = kaartje;
+  const ver = new Float32Array(w * h), GROOT = 1e6;
+  const anders = (q, r) => r < 0 || ids[r] !== ids[q];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = y * w + x;
+    ver[q] = (x === 0 || y === 0 || x === w - 1 || y === h - 1) ? 1 : GROOT;
+    if (x > 0 && anders(q, q - 1)) ver[q] = 1;
+    if (y > 0 && anders(q, q - w)) ver[q] = 1;
+    if (x < w - 1 && anders(q, q + 1)) ver[q] = 1;
+    if (y < h - 1 && anders(q, q + w)) ver[q] = 1;
+  }
+  const S = 1.4142;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = y * w + x; let v = ver[q];
+    if (x > 0 && ids[q - 1] === ids[q]) v = Math.min(v, ver[q - 1] + 1);
+    if (y > 0 && ids[q - w] === ids[q]) v = Math.min(v, ver[q - w] + 1);
+    if (x > 0 && y > 0 && ids[q - w - 1] === ids[q]) v = Math.min(v, ver[q - w - 1] + S);
+    if (x < w - 1 && y > 0 && ids[q - w + 1] === ids[q]) v = Math.min(v, ver[q - w + 1] + S);
+    ver[q] = v;
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+    const q = y * w + x; let v = ver[q];
+    if (x < w - 1 && ids[q + 1] === ids[q]) v = Math.min(v, ver[q + 1] + 1);
+    if (y < h - 1 && ids[q + w] === ids[q]) v = Math.min(v, ver[q + w] + 1);
+    if (x < w - 1 && y < h - 1 && ids[q + w + 1] === ids[q]) v = Math.min(v, ver[q + w + 1] + S);
+    if (x > 0 && y < h - 1 && ids[q + w - 1] === ids[q]) v = Math.min(v, ver[q + w - 1] + S);
+    ver[q] = v;
+  }
+  const uit = Array.from({ length: n }, () => ({ n: 0, x: 0, y: 0, r: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }));
+  let leeg = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const q = y * w + x, id = ids[q];
+    if (id < 0) { leeg++; continue; }
+    const u = uit[id];
+    u.n++; if (ver[q] > u.r) { u.r = ver[q]; u.x = x; u.y = y; }
+    if (x < u.x0) u.x0 = x; if (x > u.x1) u.x1 = x; if (y < u.y0) u.y0 = y; if (y > u.y1) u.y1 = y;
+  }
+  /* alles terug naar de maat van het blad */
+  return { leeg, vlakken: uit.map(u => ({ opp: u.n / (k * k), x: (u.x + .5) / k, y: (u.y + .5) / k, r: u.r / k, breed: u.n ? (u.x1 - u.x0 + 1) / k : 0, hoog: u.n ? (u.y1 - u.y0 + 1) / k : 0 })) };
+}
+let kaart = null, buren = null, wijzerOp = -1;
+function polen() { if (!kaart) { kaart = meetKaart(maakKaart(plaat, 400)).vlakken; buren = null; } return kaart; }
+/* Waar brengt elke pijl je vanaf elk vlak? Eerst de gewone regel: het vlak dat in die richting het dichtst bij ligt
+   (opzij tellen weegt zwaarder). Die regel alleen kan een vlak overslaan dat nergens 'het dichtst bij' is, of je in een
+   hoekje laten rondlopen. Daarom daarna: zolang er een vlak is waar je vanaf het eerste vlak niet komt (of vanwaar je niet
+   terug komt), wordt de pijl verlegd die er het best naar wijst, mits er daardoor meer bereikbaar wordt en niets
+   onbereikbaar. Zo kom je met de pijltjes van elk vlak op elk vlak. */
+const PIJLEN = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+function maakBuren(pl) {
+  const n = pl.length;
+  const score = (a, b, [dx, dy]) => {
+    if (a === b || !pl[b].opp) return Infinity;
+    const langs = (pl[b].x - pl[a].x) * dx + (pl[b].y - pl[a].y) * dy, dwars = Math.abs((pl[b].x - pl[a].x) * dy) + Math.abs((pl[b].y - pl[a].y) * dx);
+    return langs <= 4 ? Infinity : langs + dwars * 2.2;
+  };
+  const tabel = pl.map((_, a) => PIJLEN.map(pijl => {
+    let beste = -1, laagst = Infinity;
+    for (let b = 0; b < n; b++) { const s = score(a, b, pijl); if (s < laagst) { laagst = s; beste = b; } }
+    return beste;
+  }));
+  const begin = pl.findIndex(p => p.opp);
+  if (begin < 0) return tabel;
+  /* heen: waar kom je vanaf het begin; terug: vanwaar kom je bij het begin */
+  const loop = (buren) => {
+    const gezien = new Uint8Array(n), rij = [begin]; let aantal = 0;
+    gezien[begin] = 1;
+    while (rij.length) { const a = rij.pop(); aantal++; for (const b of buren[a]) if (b >= 0 && !gezien[b]) { gezien[b] = 1; rij.push(b); } }
+    return { gezien, aantal };
+  };
+  const tel = () => {
+    const om = pl.map(() => []);
+    tabel.forEach((r, a) => { for (const b of r) if (b >= 0) om[b].push(a); });
+    return { heen: loop(tabel), terug: loop(om) };
+  };
+  const alle = pl.filter(p => p.opp).length;
+  for (let ronde = 0; ronde < 2 * n; ronde++) {
+    const nu = tel();
+    if (nu.heen.aantal === alle && nu.terug.aantal === alle) break;
+    const kandidaten = [];
+    for (let a = 0; a < n; a++) for (let x = 0; x < n; x++) {
+      if (!pl[a].opp || !pl[x].opp) continue;
+      if (!((nu.heen.gezien[a] && !nu.heen.gezien[x]) || (!nu.terug.gezien[a] && nu.terug.gezien[x]))) continue;
+      PIJLEN.forEach((pijl, r) => { const s = score(a, x, pijl); if (s < Infinity) kandidaten.push({ a, x, r, s }); });
+    }
+    kandidaten.sort((p, q) => p.s - q.s);
+    let beter = false;
+    for (const { a, x, r } of kandidaten) {
+      const oud = tabel[a][r];
+      tabel[a][r] = x;
+      const dan = tel();
+      if (dan.heen.aantal >= nu.heen.aantal && dan.terug.aantal >= nu.terug.aantal && dan.heen.aantal + dan.terug.aantal > nu.heen.aantal + nu.terug.aantal) { beter = true; break; }
+      tabel[a][r] = oud;
+    }
+    if (!beter) break;
+  }
+  return tabel;
+}
+function zetWijzer(i) {
+  const p = polen()[i];
+  if (!p) return;
+  wijzerOp = i;
+  svg.querySelector('.wijzer').setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+  /* ingezoomd: zorg dat de wijzer in beeld is */
+  const sx = zoom.x + p.x / B * zoom.bw * zoom.s, sy = zoom.y + p.y / H * zoom.bh * zoom.s;
+  if (sx < 30 || sy < 30 || sx > zoom.vw - 30 || sy > zoom.vh - 30) { zoom.x += zoom.vw / 2 - sx; zoom.y += zoom.vh / 2 - sy; zetZoom(); }
+  meld(`Vlak ${i + 1} van ${rij.length}: ${naamVan(rij[i])}`);
+}
+function stapWijzer(dx, dy) {
+  const pl = polen();
+  if (wijzerOp < 0) { zetWijzer(0); return; }
+  if (!buren) buren = maakBuren(pl);
+  const r = PIJLEN.findIndex(p => p[0] === dx && p[1] === dy);
+  const naar = r < 0 ? -1 : buren[wijzerOp][r];
+  if (naar >= 0) zetWijzer(naar);
+}
+veld.addEventListener('focus', () => { if (plaat && wijzerOp < 0 && veld.matches(':focus-visible')) zetWijzer(0); });
+veld.addEventListener('keydown', e => {
+  if (!plaat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const pijl = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (pijl) { e.preventDefault(); stapWijzer(pijl[0], pijl[1]); return; }
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Delete' || e.key === 'Backspace') {
+    e.preventDefault();
+    if (performance.now() < slot) return;
+    if (wijzerOp < 0) { zetWijzer(0); return; }
+    const p = polen()[wijzerOp], w = (e.key === 'Delete' || e.key === 'Backspace') ? null : (gereedschap === 'gum' ? null : nuVerf());
+    zet(wijzerOp, w, p.x, p.y);
+    meld(`Vlak ${wijzerOp + 1}: ${naamVan(rij[wijzerOp])}`);
+  }
+});
+addEventListener('keydown', e => {
+  if (!plaat || !$('klaar').hidden || !$('leegVraag').hidden) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) opnieuw(); else ongedaan(); }
+  else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); opnieuw(); }
+  else if (e.ctrlKey || e.metaKey || e.altKey) return;
+  else if (e.key === '+' || e.key === '=') zoomKnop(1.6);
+  else if (e.key === '-') zoomKnop(1 / 1.6);
+  else if (e.key === '0') { zoom.s = 1; zetZoom(); }
+});
+
+/* ======================= vensters ======================= */
+let venster = null, vorigeFocus = null;
+function openVenster(el, focusOp) {
+  venster = el; vorigeFocus = document.activeElement;
+  el.hidden = false; kleur.inert = true;
+  wijzers.clear(); knijp = null;
+  wissel();
+  try { focusOp.focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+function sluitVenster() {
+  if (!venster) return;
+  venster.hidden = true; venster = null; kleur.inert = false;
+  stopFeest();
+  wissel();
+  planKlaar();                                         // stond Klaar te wachten achter de vraag 'Alles weg?', dan komt het nu
+  try { (vorigeFocus && vorigeFocus.isConnected ? vorigeFocus : $('terug')).focus({ preventScroll: true }); } catch (e) { /* niet erg */ }
+}
+addEventListener('keydown', e => {
+  if (!venster) return;
+  if (e.key === 'Escape') { e.preventDefault(); sluitVenster(); return; }
+  if (e.key === 'Tab') {                               // de focus blijft in het venster
+    const rijtje = [...venster.querySelectorAll('button')];
+    const eerste = rijtje[0], laatste = rijtje[rijtje.length - 1];
+    if (e.shiftKey && (document.activeElement === eerste || !venster.contains(document.activeElement))) { e.preventDefault(); laatste.focus(); }
+    else if (!e.shiftKey && (document.activeElement === laatste || !venster.contains(document.activeElement))) { e.preventDefault(); eerste.focus(); }
+  }
+});
+tik($('leeg'), () => { klank.tik(); openVenster($('leegVraag'), $('leegNee')); });
+tik($('leegNee'), () => { klank.tik(); sluitVenster(); });
+tik($('leegJa'), () => { sluitVenster(); maakLeeg(); meld('De plaat is weer leeg.'); });
+
+function toonKlaar() {
+  if (!plaat) return;
+  for (const a of bezig.values()) a.af();
+  $('klaarPlaat').innerHTML = maakSvg(plaat, rij);
+  inst.gevierd[plaat.id] = true;
+  bewaarNu();
+  openVenster($('klaar'), $('klaarKop'));
+  klank.feest(); startFeest();
+  meld('Klaar! De hele plaat is gekleurd.');
+}
+tik($('klaarVerder'), () => { klank.tik(); sluitVenster(); });
+tik($('klaarAnder'), () => { klank.tik(); sluitVenster(); sluit(); });
+tik($('klaarBewaar'), () => { bewaarPlaatje(); });
+tik($('bewaar'), () => { bewaarPlaatje(); });
+
+/* ---------- slingers bij het Klaar-moment ---------- */
+let feestRaf = 0;
+function stopFeest() { cancelAnimationFrame(feestRaf); feestRaf = 0; }
+function startFeest() {
+  stopFeest();
+  const cv = $('feest'), ctx = cv.getContext('2d');
+  const dpr = Math.min(2, devicePixelRatio || 1), w = cv.width = innerWidth * dpr, h = cv.height = innerHeight * dpr;
+  ctx.clearRect(0, 0, w, h);
+  if (rustig.matches) return;
+  const kl = ['#e8262d', '#ff8a00', '#ffe600', '#3ac23a', '#1e88e5', '#7a4be0', '#ff7eb6'];
+  const st = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * w, y: -Math.random() * h * .6, vx: (Math.random() - .5) * 2 * dpr, vy: (2 + Math.random() * 3) * dpr, r: (5 + Math.random() * 6) * dpr, a: Math.random() * 6, va: (Math.random() - .5) * .3, k: kl[i % kl.length] }));
+  let vorige = performance.now(), duur = 0;
+  const stap = nu => {
+    const dt = Math.min(50, nu - vorige) / 16.7; vorige = nu; duur += dt;      // staat stil zolang het tabblad niet te zien is
+    ctx.clearRect(0, 0, w, h);
+    let nog = false;
+    for (const s of st) {
+      s.x += s.vx * dt; s.y += s.vy * dt; s.a += s.va * dt;
+      if (s.y < h + 20) nog = true;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a); ctx.fillStyle = s.k; ctx.fillRect(-s.r, -s.r * .45, s.r * 2, s.r * .9); ctx.restore();
+    }
+    feestRaf = nog && duur < 600 ? requestAnimationFrame(stap) : 0;
+    if (!feestRaf) ctx.clearRect(0, 0, w, h);
+  };
+  feestRaf = requestAnimationFrame(stap);
+}
+
+/* ======================= bewaar als plaatje ======================= */
+/* Hetzelfde als op het scherm: eerst de kleurlaag, daarna de inktlaag er vermenigvuldigd overheen. Beide lagen gaan als
+   losse SVG naar een canvas; er is geen lettertype en geen netwerk bij nodig. */
+function laadBeeld(svgTekst) {
+  return new Promise((goed, fout) => {
+    const im = new Image();
+    im.onload = () => goed(im); im.onerror = () => fout(new Error('plaatje maken lukt niet'));
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgTekst);
+  });
+}
+async function maakCanvas(p, vulling, breed = 1600) {
+  const hoog = Math.round(breed * H / B);
+  const kop = `<svg xmlns="http://www.w3.org/2000/svg" width="${breed}" height="${hoog}" viewBox="0 0 ${B} ${H}">`;
+  const laagKleur = kleurLaag(p, vulling);            // maakt meteen de patronen aan die nodig zijn
+  const a = await laadBeeld(`${kop}<defs>${pot.innerHTML}</defs><rect width="${B}" height="${H}" fill="#fff"/>${laagKleur}</svg>`);
+  const b = await laadBeeld(`${kop}<rect width="${B}" height="${H}" fill="#fff"/><g fill="#fff" stroke="${INKT}" stroke-linejoin="round" stroke-linecap="round">${lijnLaag(p)}</g></svg>`);
+  const cv = document.createElement('canvas'); cv.width = breed; cv.height = hoog;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, breed, hoog);
+  ctx.drawImage(a, 0, 0, breed, hoog);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.drawImage(b, 0, 0, breed, hoog);
+  ctx.globalCompositeOperation = 'source-over';
+  return cv;
+}
+let bewaart = false, bewaarSlot = 0;                     // na een gelukt plaatje even niets: een dubbele tik geeft geen twee plaatjes
+async function bewaarPlaatje() {
+  if (!plaat || bewaart || performance.now() < bewaarSlot) return false;
+  bewaart = true;
+  try {
+    const p = plaat, cv = await maakCanvas(p, rij);
+    const blob = await new Promise(goed => cv.toBlob(goed, 'image/png'));
+    if (!blob) throw new Error('geen plaatje');
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = `kleurplaat-${p.id}.png`; a.style.display = 'none';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    bewaarSlot = performance.now() + 1500;
+    klank.verras(); briefje('Bewaard als plaatje');
+    return true;
+  } catch (e) {
+    briefje('Bewaren lukt nu niet');
+    return false;
+  } finally { bewaart = false; }
+}
+
+/* ======================= begin ======================= */
+laad();
+bouwPalet();
+tekenOverzicht();
+toonGeluidKnop();
+document.addEventListener('visibilitychange', () => { if (document.hidden) { bewaarNu(); wijzers.clear(); knijp = null; } });
+addEventListener('pagehide', bewaarNu);
+
+/* Voor wie het spel wil nakijken: alles wat een tester rechtstreeks kan aanroepen. */
+self.kleurplaat = {
+  platen: PLATEN, kleuren: KLEUREN, inst, zoom,
+  open, sluit, zet, gebruik, ongedaan, opnieuw, maakLeeg, kiesKleur, kiesSoort, nuVerf, verf,
+  zoomRond, zetZoom, maakKaart, meetKaart, maakCanvas, bewaarNu, toonKlaar, tikOp,
+  herlaad() { inst.geluid = true; inst.veeg = false; inst.kleur = KLEUREN[0][0]; inst.soort = 'e'; inst.platen = {}; inst.gevierd = {}; laad(); return inst; },
+  sluitVenster, bewaarPlaatje, stapWijzer, maakBuren,
+  wijzer() { return wijzerOp; },
+  kiesGereedschap(g) { gereedschap = g === 'gum' ? 'gum' : 'vul'; toonGereedschap(); },
+  staat() { return { plaat: plaat ? plaat.id : null, rij: rij ? rij.slice() : null, gereedschap, kleur: inst.kleur, soort: inst.soort, veeg: inst.veeg, zoom: { s: zoom.s, x: zoom.x, y: zoom.y }, terug: plaat ? stapel().terug.length : 0, verder: plaat ? stapel().verder.length : 0, klaarOpen: !$('klaar').hidden, vraagOpen: !$('leegVraag').hidden }; }
+};
+})();
+</script>
+</body>
+</html>

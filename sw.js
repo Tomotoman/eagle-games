@@ -2,7 +2,7 @@
    Daarna: eerst uit de opslag tonen (snel), en op de achtergrond de nieuwste versie ophalen voor de volgende keer. */
 importScripts('apps.js');
 const OPSLAG = 'eagle-games-v' + self.VERSIE;
-const SCHIL = ['./', 'index.html', 'apps.js', 'platform.js', 'manifest.webmanifest',
+const SCHIL = ['./', 'index.html', 'apps.js', 'platform.js', 'spel.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => {
