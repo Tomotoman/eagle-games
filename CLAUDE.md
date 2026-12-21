@@ -8,7 +8,7 @@ Een eigen spelletjesplatform voor een gezin: een installeerbare web-app (PWA) op
 - `apps.js` is de enige lijst van spellen. Het startscherm en `sw.js` lezen hem allebei. Bij elke wijziging aan de lijst: `VERSIE` verhogen.
 - `sw.js` bewaart alles uit `apps.js` voor gebruik zonder internet. Een nieuwe versie verschijnt op een toestel bij de tweede keer openen.
 - `platform.js` zit in elk spel: zet de offline-opslag aan en toont het huisje terug naar het startscherm.
-- `spel.js` bevat gedeelde bouwstenen voor nieuwe spellen (`Spel.opslag`, `Spel.geluid`, `Spel.toon`, `Spel.tik`, `Spel.pauzelipje`, `Spel.opAchtergrond`). De uitleg staat bovenaan elk onderdeel in het bestand.
+- `spel.js` bevat gedeelde bouwstenen voor nieuwe spellen (`Spel.opslag`, `Spel.geluid`, `Spel.toon`, `Spel.tik`, `Spel.slot`, `Spel.pauzelipje`, `Spel.opAchtergrond`). De uitleg staat bovenaan elk onderdeel in het bestand.
 - `_sjabloon/` is het startpunt voor een nieuw spel. Het staat niet in `apps.js`.
 - Elk spel staat in een eigen map: `index.html` (CSS en JS in de pagina zelf), eventueel een databestand `.js`, en `tegel.svg`.
 - `BACKLOG.md` bevat de ideeën die nog niet gebouwd zijn.
@@ -32,13 +32,14 @@ Techniek
 - Een lettertype van Google Fonts mag, met systeemlettertypen als terugval. Het spel past en ziet er ook zonder dat lettertype goed uit.
 - Bewaren in `localStorage` onder `<map>-v1`, via `Spel.opslag`. Kapotte of oude inhoud geeft nooit een fout of een vastgelopen spel.
 - Geluid alleen zelf gemaakt via `Spel.geluid`, met een aan/uit-knop.
-- Klokken en spelverloop lopen op echte tijd (niet op het aantal beeldjes) en staan stil bij pauze en als de app op de achtergrond staat.
-- Geen `alert()`, `confirm()` of `prompt()`; gebruik een eigen venster.
+- Klokken en spelverloop lopen op echte tijd (niet op het aantal beeldjes) en staan stil bij pauze en als de app op de achtergrond staat. Uitzondering: een wekker of zandloper voor iets buiten het scherm loopt door op de echte klok.
+- Geen `alert()`, `confirm()` of `prompt()`; gebruik een eigen venster. Roep bij het openen en sluiten `Spel.slot()` aan, en zet een knop die iets weggooit nooit op de plek van de knop die het venster opent.
 
 Scherm
 - Het huisje staat bovenaan in het midden (64x34px). Die plek blijft op elke schermbreedte vrij.
 - Een pauze- of menuknop die tijdens het spelen in beeld is, is een lipje direct rechts naast het huisje (`Spel.pauzelipje`). Niet in of naast het speelveld.
 - Werkt liggend en staand, op tablet en telefoon, zonder horizontaal scrollen. Het speelveld is zo groot mogelijk.
+- Een lijst die kan scrollen begint onder het huisje (eigen bak met `top:44px`), zodat er niets onder het huisje door schuift.
 - Tekst wordt nergens afgekapt en valt nooit buiten een knop.
 
 Bediening

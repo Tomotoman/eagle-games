@@ -37,21 +37,26 @@
      Spel.geluid.toon(660, 0.12);                 één piepje (frequentie in Hz, duur in seconden)
      Spel.geluid.reeks([523, 659, 784], 0.1);     een melodietje
      Spel.geluid.aan = false;                     uitzetten (bewaar die keuze zelf in je opslag)
+     toon en reeks geven true terug als er echt iets klonk (niet als de app uit beeld is of nog niemand tikte).
      De AudioContext ontstaat pas bij de eerste echte tik of toets, dus nooit een waarschuwing bij het laden. */
   let ac = null, aangeraakt = false;
   const wek = () => {
     aangeraakt = true;
+    /* Bij een vinger telt pointerdown nog niet als "de speler deed iets"; dan zou de browser waarschuwen. Even wachten dus. */
+    const ua = navigator.userActivation;
+    if (!ac && ua && !ua.hasBeenActive) return;
     if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { try { ac = new AC(); } catch (e) { ac = null; } } }
     if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   };
   addEventListener('pointerdown', wek, true);
+  addEventListener('pointerup', wek, true);
   addEventListener('keydown', wek, true);
   const geluid = {
     aan: true,
     toon(hz, duur = 0.12, vorm = 'sine', sterkte = 0.18, over = 0) {
-      if (!this.aan || !aangeraakt || document.hidden) return;
+      if (!this.aan || !aangeraakt || document.hidden) return false;
       wek();
-      if (!ac) return;
+      if (!ac) return false;
       try {
         const t = ac.currentTime + over, o = ac.createOscillator(), g = ac.createGain();
         o.type = vorm; o.frequency.value = hz;
@@ -60,15 +65,18 @@
         g.gain.exponentialRampToValueAtTime(0.0001, t + duur);
         o.connect(g).connect(ac.destination);
         o.start(t); o.stop(t + duur + 0.03);
-      } catch (e) { /* geluid is nooit belangrijk genoeg om het spel te laten vallen */ }
+        return true;
+      } catch (e) { return false; /* geluid is nooit belangrijk genoeg om het spel te laten vallen */ }
     },
-    reeks(tonen, duur = 0.11, vorm = 'triangle') { tonen.forEach((hz, i) => this.toon(hz, duur * 1.4, vorm, 0.18, i * duur)); }
+    reeks(tonen, duur = 0.11, vorm = 'triangle') { return tonen.map((hz, i) => this.toon(hz, duur * 1.4, vorm, 0.18, i * duur)).some(Boolean); }
   };
 
   /* ---------- Schermen ----------
      In de pagina: <section data-scherm="start">, <section data-scherm="spelen">, ...
      Spel.toon('spelen') laat er precies één zien. Daarna reageren tikken een halve seconde niet,
-     zodat een dubbele tik niet meteen een knop raakt die op dezelfde plek verschijnt. */
+     zodat een dubbele tik niet meteen een knop raakt die op dezelfde plek verschijnt.
+     Opent of sluit je een eigen venster (pauze, "weet je het zeker?"), roep dan zelf Spel.slot() aan:
+     dat geeft hetzelfde slot zonder van scherm te wisselen. */
   let slotTot = 0, huidig = null;
   const opSlot = () => performance.now() < slotTot;
   const luisteraars = [];
@@ -80,7 +88,7 @@
     const vorig = huidig; huidig = naam;
     slotTot = performance.now() + 500;
     document.body.dataset.nu = naam;   // voor CSS: body[data-nu="spelen"] ...
-    const kop = gevonden.querySelector('h1,h2,[autofocus]');
+    const kop = [...gevonden.querySelectorAll('h1,h2,[autofocus]')].find(k => !k.closest('[hidden]'));
     if (kop) { if (!kop.hasAttribute('tabindex')) kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
     luisteraars.forEach(f => f(naam, vorig));
     return gevonden;
@@ -106,7 +114,7 @@
     el.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
-      if (e.repeat || opSlot() || el.disabled) return;
+      if (e.repeat || opSlot() || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
       doe(e);
     });
     el.addEventListener('click', e => e.preventDefault()); // de tik is al afgehandeld; voorkomt een dubbele actie
@@ -137,19 +145,21 @@
   }
 
   /* ---------- Achtergrond ----------
-     Spel.opAchtergrond(() => pauzeer())   wordt aangeroepen zodra het tabblad of de app uit beeld gaat. */
+     Spel.opAchtergrond(() => pauzeer())   wordt aangeroepen zodra het tabblad of de app uit beeld gaat.
+     Gebruik dit om te pauzeren, niet om te bewaren: bewaar meteen bij elke wijziging. */
   function opAchtergrond(doe) {
     document.addEventListener('visibilitychange', () => { if (document.hidden) doe(); });
     addEventListener('pagehide', () => doe());
   }
 
   /* ---------- Speelvlak ----------
-     Zet op het speelvlak class="spel-vlak": geen tekstselectie, geen lang-indrukken-menu, geen zoomen of scrollen met de vinger. */
+     Zet op het speelvlak class="spel-vlak": geen tekstselectie, geen lang-indrukken-menu, geen zoomen of scrollen met de vinger.
+     De pagina zelf zoomt nergens mee (geen knijpen, geen dubbeltik-zoom); scrollen in een lijst blijft gewoon werken. */
   const stijl = document.createElement('style');
-  stijl.textContent = 'html{touch-action:manipulation;-webkit-text-size-adjust:100%}' +
+  stijl.textContent = 'html,body{touch-action:pan-x pan-y}html{-webkit-text-size-adjust:100%}' +
     '[hidden]{display:none!important}' +
     '.spel-vlak{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
-    '.spel-lipje:focus-visible{outline:3px solid #fff;outline-offset:-5px}';
+    '.spel-lipje:focus-visible{outline:3px solid currentColor;outline-offset:-5px}';
   document.head.appendChild(stijl);
   addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.spel-vlak')) e.preventDefault(); });
 
@@ -160,6 +170,7 @@
     bijSchermwissel(f) { luisteraars.push(f); },
     get scherm() { return huidig; },
     get opSlot() { return opSlot(); },
+    slot(ms = 500) { slotTot = Math.max(slotTot, performance.now() + ms); },   // na het openen of sluiten van een eigen venster
     get rustig() { return rustig.matches; },        // true = de speler wil weinig beweging: animaties overslaan
     kies(lijst) { return lijst[Math.floor(Math.random() * lijst.length)]; },
     schud(lijst) { const a = lijst.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
