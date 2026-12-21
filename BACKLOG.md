@@ -50,12 +50,14 @@ De drie die het meeste toevoegen aan wat er nu staat.
 | **Woordzoeker** | Woorden zoeken in een letterveld, per thema, elke keer nieuw gemaakt. | 7+ | klein |
 | **Slang** | De slang eet en groeit; besturen door te vegen. Rustige stand zonder muren voor de jongsten. | 6+ | klein |
 | **Bellen knallen** | Rustig tikspel zonder verliezen: tel de bellen, knal alleen de rode, knal ze op volgorde van 1 tot 10. | 4–6 | klein |
+| **Kleuren op nummer** | Elk vlak heeft een nummer en elk nummer een kleur; tik de kleur en dan de vlakken. Aan het eind verschijnt de plaat. Eigen platen in oplopende moeilijkheid; de techniek van Kleurplaat (vlakken, inzoomen, bewaren) is te hergebruiken. | 5–9 | middel |
 
 ## Apps (nog leeg kopje op het startscherm)
 
 | Idee | Wat het is | Voor wie | Omvang |
 |------|-----------|----------|--------|
 | **Klusjesbord** | Taken per kind afvinken en sterren sparen voor een zelfgekozen beloning. | gezin | middel |
+| **Activiteitenrad** | Voor als het scherm uit moet: een rad dat met één druk op de knop iets voorstelt om te doen, zoals knutselen, kleuren, puzzelen, buiten spelen of op je kamer spelen met de blokken. Het kind draait helemaal willekeurig of kiest eerst een categorie. Per categorie staan er al activiteiten in; ouders kunnen categorieën en activiteiten zelf toevoegen, aanpassen en weghalen. | 4–10 en ouders | middel |
 | **Wie is aan de beurt?** | Een rad of dobbelsteen om eerlijk te kiezen wie begint, plus een kookwekker en zandloper voor schermtijd of tandenpoetsen. | gezin | klein |
 | **Scorebord** | Punten bijhouden bij bordspellen en kaartspellen op tafel, met namen en een telling per ronde. | gezin | klein |
 | **Zakgeldpotje** | Bijhouden wat elk kind heeft gespaard en waarvoor. | gezin | klein |
